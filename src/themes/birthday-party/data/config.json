@@ -1,0 +1,88 @@
+{
+  "intro": {
+    "hint": "¡Toca el regalo para abrirlo!"
+  },
+  "event": {
+    "type": "Fiesta de Cumpleaños",
+    "name": "Mateo",
+    "age": 8,
+    "theme": "¡Una tarde de juegos, pastel y mucha diversión!",
+    "date": "2026-12-12T16:00:00",
+    "hashtag": "#Mateo8Años",
+    "message": "Quiero celebrar mi cumpleaños contigo. Ven con ganas de jugar, reír y comer mucho pastel. ¡No faltes!"
+  },
+  "locations": [
+    {
+      "name": "Jardín de Eventos Los Pinos",
+      "address": "Calle 25 de Calacoto, Zona Sur",
+      "time": "16:00 hrs",
+      "mapsUrl": "https://maps.google.com/?q=Calacoto+Calle+25"
+    },
+    {
+      "name": "Salón Principal Los Pinos",
+      "address": "Av. Costanera #340",
+      "time": "18:30 hrs",
+      "mapsUrl": "https://maps.google.com/?q=Av+Costanera+La+Paz"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "16:00 hrs",
+      "activity": "Llegada y Bienvenida",
+      "description": "Recibimos a los invitados con snacks y jugos."
+    },
+    {
+      "time": "17:00 hrs",
+      "activity": "Show y Juegos",
+      "description": "Animación en vivo, concursos y premios."
+    },
+    {
+      "time": "18:30 hrs",
+      "activity": "¡Cantamos el Cumpleaños Feliz!",
+      "description": "Corte de pastel, piñata y apertura de regalos."
+    }
+  ],
+  "entertainment": {
+    "music": [
+      "DJ Fiesta Mix en vivo (16:30 hrs)",
+      "Show musical infantil (18:00 hrs)"
+    ],
+    "games": [
+      "Piñata sorpresa",
+      "Carrera de sacos y juegos por equipos",
+      "Cabina de fotos con disfraces",
+      "Ruleta de premios"
+    ]
+  },
+  "honorees": [
+    "Organizan: Familia Fernández",
+    "Padrinos del pastel: Tíos Jorge y Lucía"
+  ],
+  "gallery": [
+    "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?q=80&w=800&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1464349153735-7db50ed83c84?q=80&w=800&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1558636508-e0db3814bd1d?q=80&w=800&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1513151233558-d860c5398176?q=80&w=800&auto=format&fit=crop"
+  ],
+  "logistics": {
+    "dressCode": "Ropa cómoda y colorida. ¡Se vale ir disfrazado!",
+    "rules": [
+      "Avísanos si tu hijo tiene alguna alergia alimentaria",
+      "Los niños deben venir acompañados de un adulto",
+      "Habrá área segura de juegos con supervisión"
+    ]
+  },
+  "protocol": {
+    "gifts": "Mesa de regalos disponible en la entrada del jardín",
+    "accommodations": "Parqueo habilitado frente al jardín de eventos"
+  },
+  "extras": {
+    "hashtag": "#Mateo8Años",
+    "wifi": "Red: FiestaMateo / Pass: Feliz2026"
+  },
+  "rsvp": {
+    "_help": "Escribe tu número de WhatsApp con código de país y sin signos (Bolivia: 591 + número). Si está vacío, el botón de confirmar asistencia no aparece.",
+    "whatsapp": "",
+    "message": "¡Hola! Confirmo mi asistencia al cumpleaños de Mateo."
+  }
+}

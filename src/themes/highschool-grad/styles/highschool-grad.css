@@ -1,0 +1,477 @@
+/* ==========================================================================
+   TEMA: Graduación de Secundaria  (prefijo: hsg-)
+   Azul noche + acentos dorados/plateados. Mobile-first.
+   ========================================================================== */
+
+.hsg-theme {
+  --hsg-bg-1: #04060f;
+  --hsg-bg-2: #0a1030;
+  --hsg-bg-3: #131d4d;
+  --hsg-gold: #f5c84c;
+  --hsg-gold-soft: #ffe08a;
+  --hsg-silver: #c9d1e3;
+  --hsg-muted: #96a2c4;
+  --hsg-text: #f4f6ff;
+  --hsg-card: rgba(10, 16, 44, 0.72);
+  --hsg-border: rgba(245, 200, 76, 0.32);
+
+  color: var(--hsg-text);
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--hsg-bg-3) 0%, var(--hsg-bg-2) 45%, var(--hsg-bg-1) 100%);
+}
+
+/* ---------- Capa de decoración ---------- */
+.hsg-decor {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hsg-glow {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.4;
+  animation: hsg-glow-drift 18s ease-in-out infinite alternate;
+}
+.hsg-glow--a {
+  top: -38vmax;
+  left: -28vmax;
+  background: radial-gradient(circle, rgba(245, 200, 76, 0.32), transparent 65%);
+}
+.hsg-glow--b {
+  bottom: -42vmax;
+  right: -32vmax;
+  background: radial-gradient(circle, rgba(91, 120, 255, 0.34), transparent 65%);
+  animation-delay: -9s;
+}
+
+.hsg-star {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.2;
+  animation: hsg-twinkle var(--dur) ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+
+.hsg-confetti {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--w);
+  height: var(--h);
+  background: var(--c);
+  border-radius: 1px;
+  opacity: 0;
+  animation: hsg-confetti-fall var(--dur) linear infinite;
+  animation-delay: var(--delay);
+  will-change: transform;
+}
+
+/* Birretes lanzados al aire (lanzamiento de graduación) */
+.hsg-cap {
+  position: absolute;
+  left: var(--x);
+  bottom: -60px;
+  width: var(--size);
+  height: auto;
+  color: var(--c);
+  opacity: 0;
+  filter: drop-shadow(0 0 8px rgba(245, 200, 76, 0.55));
+  animation: hsg-cap-toss var(--dur) infinite;
+  animation-delay: var(--delay);
+  will-change: transform, opacity;
+}
+
+/* ---------- Destello entre diapositivas ---------- */
+.hsg-sweep {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hsg-sweep::before {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(245, 200, 76, 0) 20%,
+    rgba(255, 224, 138, 0.3) 50%,
+    rgba(245, 200, 76, 0) 80%,
+    transparent 100%
+  );
+  will-change: transform;
+  animation: hsg-sweep 0.9s ease-out forwards;
+}
+
+/* ---------- Tipografía y utilidades ---------- */
+.hsg-eyebrow {
+  font-family: 'Cinzel', serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--hsg-gold);
+  margin-bottom: 0.25rem;
+}
+
+.hsg-gold-text {
+  background: linear-gradient(100deg, #b8860b 0%, #f5c84c 25%, #fff1b8 50%, #f5c84c 75%, #b8860b 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: hsg-shimmer 4.5s ease-in-out infinite alternate;
+}
+
+.hsg-outline-number {
+  font-family: 'Playfair Display', serif;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--hsg-gold);
+  filter: drop-shadow(0 0 10px rgba(245, 200, 76, 0.35));
+}
+
+.hsg-date-core {
+  border-left: 1px solid var(--hsg-border);
+  border-right: 1px solid var(--hsg-border);
+}
+
+.hsg-hero-cap {
+  filter: drop-shadow(0 0 14px rgba(245, 200, 76, 0.55));
+  animation: hsg-float 4s ease-in-out infinite;
+  transform-origin: 50% 80%;
+}
+
+/* ---------- Tarjetas y botones ---------- */
+.hsg-card {
+  background: rgba(10, 16, 44, 0.88);
+  border: 1px solid var(--hsg-border);
+  border-radius: 1rem;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.hsg-count {
+  border-radius: 0.75rem;
+}
+
+.hsg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  font-family: 'Cinzel', serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #1a1400;
+  background: linear-gradient(135deg, #ffe08a, #f5c84c 55%, #d9a520);
+  box-shadow: 0 6px 20px rgba(245, 200, 76, 0.35);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hsg-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 10px 26px rgba(245, 200, 76, 0.5);
+}
+.hsg-btn:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Navegación ---------- */
+.hsg-nav {
+  color: var(--hsg-gold);
+  background: rgba(10, 16, 44, 0.8);
+  border: 1px solid var(--hsg-border);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.hsg-nav:hover {
+  background: rgba(19, 29, 77, 0.95);
+  box-shadow: 0 0 14px rgba(245, 200, 76, 0.45);
+}
+
+.hsg-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(245, 200, 76, 0.3);
+  cursor: pointer;
+  will-change: transform, opacity;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+.hsg-dot[data-active='true'] {
+  transform: scaleX(2.6);
+  background: var(--hsg-gold);
+}
+
+/* ---------- Entrada escalonada de contenido ---------- */
+.hsg-rise {
+  opacity: 0;
+  animation: hsg-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--d, 0ms);
+}
+
+/* ---------- Galería ---------- */
+.hsg-photo img {
+  transition: transform 0.6s ease;
+}
+.hsg-photo:hover img {
+  transform: scale(1.08);
+}
+.hsg-photo-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: hsg-photo-shine 5s ease-in-out infinite;
+}
+
+/* ---------- Línea de tiempo ---------- */
+.hsg-timeline {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.6rem;
+}
+.hsg-timeline::before {
+  content: '';
+  position: absolute;
+  left: 0.45rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--hsg-gold), rgba(245, 200, 76, 0.1));
+}
+.hsg-tl-item {
+  position: relative;
+  margin-bottom: 0.75rem;
+}
+.hsg-tl-item::before {
+  content: '';
+  position: absolute;
+  left: -1.6rem;
+  top: 1rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background: var(--hsg-gold);
+  box-shadow: 0 0 0 0 rgba(245, 200, 76, 0.6);
+  animation: hsg-pulse 2.4s ease-out infinite;
+}
+
+/* ---------- Explosión de celebración (Logistics) ---------- */
+.hsg-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.hsg-burst-cap {
+  position: absolute;
+  left: -18px;
+  top: -10px;
+  width: 36px;
+  height: auto;
+  color: var(--hsg-gold);
+  opacity: 0;
+  filter: drop-shadow(0 0 6px rgba(245, 200, 76, 0.7));
+  animation: hsg-burst-cap 1.9s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+  animation-delay: var(--bd);
+}
+.hsg-pop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 8px;
+  height: 12px;
+  background: var(--c);
+  opacity: 0;
+  animation: hsg-pop 1.4s ease-out forwards;
+  animation-delay: var(--bd);
+}
+
+/* ==========================================================================
+   KEYFRAMES
+   ========================================================================== */
+@keyframes hsg-glow-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6vmax, 4vmax, 0) scale(1.12);
+  }
+}
+
+@keyframes hsg-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes hsg-confetti-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotateZ(0) rotateX(0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(var(--sway), 50vh, 0) rotateZ(260deg) rotateX(360deg);
+  }
+  92% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(calc(var(--sway) * -1), 108vh, 0) rotateZ(560deg) rotateX(720deg);
+    opacity: 0;
+  }
+}
+
+/* Sube con fuerza, flota en el punto más alto y cae girando */
+@keyframes hsg-cap-toss {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  8% {
+    opacity: 0.95;
+  }
+  45% {
+    transform: translate3d(var(--drift), -78vh, 0) rotate(var(--spin));
+    opacity: 0.95;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+  90% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(calc(var(--drift) * 1.6), 12vh, 0) rotate(calc(var(--spin) * 1.8));
+    opacity: 0;
+  }
+}
+
+@keyframes hsg-sweep {
+  from {
+    transform: translate3d(-140%, 0, 0) skewX(-18deg);
+  }
+  to {
+    transform: translate3d(290%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes hsg-shimmer {
+  from {
+    opacity: 0.92;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hsg-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(3deg);
+  }
+}
+
+@keyframes hsg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hsg-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+}
+
+@keyframes hsg-photo-shine {
+  0%,
+  60% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes hsg-burst-cap {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0) scale(0.5);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate3d(var(--bx), var(--by), 0) rotate(var(--br)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(calc(var(--bx) * 1.25), calc(var(--by) * 0.2), 0) rotate(calc(var(--br) * 1.6))
+      scale(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes hsg-pop {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--px), var(--py)) rotate(540deg);
+    opacity: 0;
+  }
+}

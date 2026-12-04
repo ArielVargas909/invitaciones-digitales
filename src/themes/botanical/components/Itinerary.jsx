@@ -2,8 +2,9 @@ import { motion } from 'framer-motion';
 import { Clock, Music, PartyPopper } from 'lucide-react';
 import config from '../data/config.json';
 
-export default function Itinerary() {
-  const { timeline, entertainment } = config;
+export default function Itinerary({ data }) {
+  const activeData = data || config.boda || config;
+  const { timeline, entertainment } = activeData;
 
   return (
     <div className="flex flex-col justify-center min-h-full px-5 py-10 max-w-md mx-auto w-full">

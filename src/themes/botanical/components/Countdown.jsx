@@ -1,31 +1,33 @@
-import { useState, useEffect } from 'react';
+import { memo, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import config from '../data/config.json';
 
-export default function Countdown() {
-  const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+function calculateTimeLeft(eventDate) {
+  const difference = +new Date(eventDate) - +new Date();
+  let timeLeft = {};
 
-  function calculateTimeLeft() {
-    const difference = +new Date(config.event.date) - +new Date();
-    let timeLeft = {};
-
-    if (difference > 0) {
-      timeLeft = {
-        Días: Math.floor(difference / (1000 * 60 * 60 * 24)),
-        Horas: Math.floor((difference / (1000 * 60 * 60)) % 24),
-        Minutos: Math.floor((difference / 1000 / 60) % 60),
-        Segundos: Math.floor((difference / 1000) % 60)
-      };
-    }
-    return timeLeft;
+  if (difference > 0) {
+    timeLeft = {
+      Días: Math.floor(difference / (1000 * 60 * 60 * 24)),
+      Horas: Math.floor((difference / (1000 * 60 * 60)) % 24),
+      Minutos: Math.floor((difference / 1000 / 60) % 60),
+      Segundos: Math.floor((difference / 1000) % 60)
+    };
   }
+  return timeLeft;
+}
+
+const Countdown = memo(function Countdown({ date }) {
+  const targetDate = date || config.boda?.event?.date || config.event?.date;
+  const [timeLeft, setTimeLeft] = useState(() => calculateTimeLeft(targetDate));
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setTimeLeft(calculateTimeLeft());
+    setTimeLeft(calculateTimeLeft(targetDate));
+    const timer = setInterval(() => {
+      setTimeLeft(calculateTimeLeft(targetDate));
     }, 1000);
-    return () => clearTimeout(timer);
-  });
+    return () => clearInterval(timer);
+  }, [targetDate]);
 
   const timerComponents = Object.keys(timeLeft).map((interval, index) => (
     <div key={index} className="flex flex-col items-center mx-3 md:mx-5">
@@ -55,4 +57,6 @@ export default function Countdown() {
       </motion.div>
     </section>
   );
-}
+});
+
+export default Countdown;

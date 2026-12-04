@@ -1,0 +1,289 @@
+import { memo, useEffect, useState } from 'react';
+import { Clock, MapPin, Navigation, Music, Sparkles, Shirt, ShieldAlert, Gift, Car, Hash, MessageCircle } from 'lucide-react';
+import { ICONS } from './icons';
+import { fmtDate } from './defaults';
+
+const pad = (n) => String(n).padStart(2, '0');
+
+function calcCountdown(target) {
+  const diff = Math.max(0, new Date(target).getTime() - Date.now());
+  return {
+    done: diff === 0,
+    days: Math.floor(diff / 86400000),
+    hours: Math.floor((diff / 3600000) % 24),
+    minutes: Math.floor((diff / 60000) % 60),
+    seconds: Math.floor((diff / 1000) % 60)
+  };
+}
+
+const PackCountdown = memo(function PackCountdown({ target }) {
+  const [cd, setCd] = useState(() => calcCountdown(target));
+
+  useEffect(() => {
+    setCd(calcCountdown(target));
+    const id = setInterval(() => setCd(calcCountdown(target)), 1000);
+    return () => clearInterval(id);
+  }, [target]);
+
+  if (cd.done) {
+    return <p className="eng-h2">¡Hoy es el gran día!</p>;
+  }
+
+  const units = [
+    ['Días', cd.days],
+    ['Horas', pad(cd.hours)],
+    ['Min', pad(cd.minutes)],
+    ['Seg', pad(cd.seconds)]
+  ];
+
+  return (
+    <div className="mx-auto grid max-w-xs grid-cols-4 gap-2">
+      {units.map(([label, value]) => (
+        <div key={label} className="eng-card eng-count">
+          <b>{value}</b>
+          <span>{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+});
+
+function Heading({ eyebrow, title }) {
+  return (
+    <div className="text-center">
+      <p className="eng-kicker">{eyebrow}</p>
+      <h2 className="eng-h2">{title}</h2>
+    </div>
+  );
+}
+
+function InfoRow({ icon: Icon, title, children, delay }) {
+  return (
+    <div className={`eng-card eng-rise flex items-start gap-3`} style={{ '--d': delay }}>
+      <Icon className="eng-ico mt-0.5" />
+      <div className="min-w-0 text-left">
+        <p className="eng-card-title">{title}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------ Inicio ------------------------------ */
+export function Hero({ t }) {
+  const c = t.content;
+  const Icon = ICONS[t.look.icon] ?? ICONS.Sparkles;
+  const date = new Date(c.date);
+  const weekday = date.toLocaleDateString('es-ES', { weekday: 'long' });
+  const month = date.toLocaleDateString('es-ES', { month: 'long' });
+  const main = c.locations[0];
+
+  return (
+    <section className="eng-slide text-center">
+      <div className="eng-rise" style={{ '--d': '0ms' }}>
+        <span className="eng-emblem">
+          <Icon />
+        </span>
+      </div>
+      <p className="eng-kicker eng-rise" style={{ '--d': '100ms' }}>
+        {c.kicker}
+      </p>
+      <h1 className="eng-name eng-rise" style={{ '--d': '200ms' }}>
+        {c.name}
+      </h1>
+      {c.sub && (
+        <p className="eng-sub eng-rise" style={{ '--d': '300ms' }}>
+          {c.sub}
+        </p>
+      )}
+
+      <div className="eng-date eng-rise" style={{ '--d': '400ms' }}>
+        <span className="eng-soft text-right text-sm capitalize">{weekday}</span>
+        <div className="eng-date-core">
+          <span className="text-[11px] uppercase tracking-[0.25em] eng-soft">{month}</span>
+          <span className="eng-day">{date.getDate()}</span>
+          <span className="text-[11px] tracking-widest text-[color:var(--e-accent)]">{date.getFullYear()}</span>
+        </div>
+        <span className="eng-soft text-left text-sm">{main.time}</span>
+      </div>
+
+      <div className="eng-rise" style={{ '--d': '480ms' }}>
+        <p className="text-sm font-semibold">{main.name}</p>
+        <p className="eng-soft text-xs">{main.address}</p>
+      </div>
+
+      <div className="eng-rise" style={{ '--d': '560ms' }}>
+        <PackCountdown target={c.date} />
+      </div>
+
+      <p className="eng-soft eng-rise mx-auto max-w-sm text-xs leading-relaxed" style={{ '--d': '640ms' }}>
+        {c.message}
+      </p>
+    </section>
+  );
+}
+
+/* ----------------------------- Detalles ----------------------------- */
+export function Logistics({ t }) {
+  const c = t.content;
+  const l = c.logistics;
+
+  return (
+    <section className="eng-slide">
+      <Heading eyebrow="Lo que debes saber" title={c.labels.logistics} />
+      {l.dress && (
+        <InfoRow icon={Shirt} title="Vestimenta" delay="80ms">
+          <p className="eng-soft eng-text">{l.dress}</p>
+        </InfoRow>
+      )}
+      {l.rules?.length > 0 && (
+        <InfoRow icon={ShieldAlert} title="Importante" delay="160ms">
+          <ul className="eng-soft eng-text list-inside list-disc space-y-1">
+            {l.rules.map((r, i) => (
+              <li key={i}>{r}</li>
+            ))}
+          </ul>
+        </InfoRow>
+      )}
+      {l.gifts && (
+        <InfoRow icon={Gift} title="Regalos" delay="240ms">
+          <p className="eng-soft eng-text">{l.gifts}</p>
+        </InfoRow>
+      )}
+      {l.parking && (
+        <InfoRow icon={Car} title="Estacionamiento" delay="320ms">
+          <p className="eng-soft eng-text">{l.parking}</p>
+        </InfoRow>
+      )}
+      {l.hashtag && (
+        <div className="eng-card eng-rise flex items-center gap-2" style={{ '--d': '400ms' }}>
+          <Hash className="eng-ico" />
+          <b className="text-sm">{l.hashtag}</b>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------ Galería ------------------------------ */
+export function Gallery({ t }) {
+  const c = t.content;
+  const Icon = ICONS[t.look.icon] ?? ICONS.Sparkles;
+  const [failed, setFailed] = useState({});
+  const tiles = c.gallery.length > 0 ? c.gallery : [null, null, null, null];
+
+  return (
+    <section className="eng-slide">
+      <Heading eyebrow="Recuerdos" title={c.labels.gallery} />
+      <div className="grid grid-cols-2 gap-3">
+        {tiles.map((src, i) => (
+          <div key={i} className="eng-photo eng-rise" style={{ '--d': `${100 + i * 110}ms`, '--i': i }}>
+            {src && !failed[i] ? (
+              <img src={src} alt={`Foto ${i + 1}`} loading="lazy" onError={() => setFailed((f) => ({ ...f, [i]: true }))} />
+            ) : (
+              <div className="eng-photo-ph">
+                <Icon />
+                <span>Tu foto aquí</span>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {c.honorees.length > 0 && (
+        <div className="eng-card eng-rise text-center" style={{ '--d': '560ms' }}>
+          <ul className="eng-text space-y-1">
+            {c.honorees.map((h, i) => (
+              <li key={i}>{h}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------ Programa ------------------------------ */
+export function Itinerary({ t }) {
+  const c = t.content;
+
+  return (
+    <section className="eng-slide">
+      <Heading eyebrow="Cronograma" title={c.labels.itinerary} />
+      <ol className="eng-timeline">
+        {c.timeline.map((item, i) => (
+          <li key={i} className="eng-tl-item eng-rise" style={{ '--d': `${100 + i * 110}ms`, '--i': i }}>
+            <div className="eng-card">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-[color:var(--e-accent)]">
+                <Clock className="h-3.5 w-3.5" /> {item.time}
+              </p>
+              <p className="eng-card-title mt-0.5">{item.activity}</p>
+              <p className="eng-soft eng-text">{item.description}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      {c.music?.length > 0 && (
+        <div className="eng-card eng-rise" style={{ '--d': '600ms' }}>
+          <p className="eng-card-title mb-1 flex items-center gap-2">
+            <Music className="eng-ico" /> Música
+          </p>
+          <ul className="eng-soft eng-text space-y-1">
+            {c.music.map((m, i) => (
+              <li key={i}>• {m}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {c.games?.length > 0 && (
+        <div className="eng-card eng-rise" style={{ '--d': '680ms' }}>
+          <p className="eng-card-title mb-1 flex items-center gap-2">
+            <Sparkles className="eng-ico" /> Actividades
+          </p>
+          <ul className="eng-soft eng-text space-y-1">
+            {c.games.map((g, i) => (
+              <li key={i}>• {g}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------ Ubicación ------------------------------ */
+export function Location({ t }) {
+  const c = t.content;
+  const whatsapp = c.rsvp?.whatsapp?.replace(/\D/g, '');
+  const rsvpUrl = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(c.rsvp.message)}` : null;
+
+  return (
+    <section className="eng-slide text-center">
+      <Heading eyebrow="Te esperamos" title={c.labels.location} />
+      <p className="eng-soft text-xs">{fmtDate(c.date)}</p>
+
+      {c.locations.map((loc, i) => (
+        <div key={i} className="eng-card eng-rise" style={{ '--d': `${100 + i * 140}ms` }}>
+          <p className="eng-card-title">{loc.name}</p>
+          <p className="eng-text mt-1 flex items-center justify-center gap-1.5">
+            <MapPin className="eng-ico" /> {loc.address}
+          </p>
+          <p className="eng-soft eng-text mt-1 flex items-center justify-center gap-1.5">
+            <Clock className="eng-ico" /> {loc.time}
+          </p>
+          <a href={loc.mapsUrl} target="_blank" rel="noopener noreferrer" className="eng-btn mt-3">
+            <Navigation className="h-3.5 w-3.5" />
+            Ver en Google Maps
+          </a>
+        </div>
+      ))}
+
+      {rsvpUrl && (
+        <a href={rsvpUrl} target="_blank" rel="noopener noreferrer" className="eng-btn eng-btn--alt mx-auto">
+          <MessageCircle className="h-4 w-4" />
+          Confirmar asistencia
+        </a>
+      )}
+    </section>
+  );
+}

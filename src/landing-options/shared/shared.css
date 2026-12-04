@@ -1,0 +1,344 @@
+/* ==========================================================================
+   Estilos compartidos de las opciones de página principal
+   - eyp-protect: limita user-select/arrastre solo a imágenes decorativas
+   - tp-*: vistas previas temáticas de las plantillas
+   (Fuentes cargadas de forma unificada y no bloqueante desde index.html)
+   ========================================================================== */
+
+.eyp-protect img {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+/* ---------- Escena base ---------- */
+.tp {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  contain: layout style paint;
+  color: var(--ink);
+  isolation: isolate;
+}
+
+.tp.is-paused .tp-p {
+  animation-play-state: paused !important;
+}
+
+.tp-p {
+  position: absolute;
+  left: var(--x);
+  top: 0;
+  width: var(--s);
+  height: var(--s);
+  background: var(--pc);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  animation-duration: var(--dur);
+  animation-delay: var(--delay);
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+
+/* Nieve */
+.tp--snow .tp-p {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+  animation-name: tp-fall;
+}
+/* Pétalos */
+.tp--petals .tp-p {
+  width: calc(var(--s) * 1.5);
+  border-radius: 100% 0 100% 0;
+  animation-name: tp-fall-rot;
+}
+/* Confeti */
+.tp--confetti .tp-p {
+  width: calc(var(--s) * 0.7);
+  height: calc(var(--s) * 1.5);
+  border-radius: 1px;
+  animation-name: tp-fall-rot;
+}
+/* Destellos dorados que suben */
+.tp--gold .tp-p {
+  top: auto;
+  bottom: -4cqh;
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--pc);
+  animation-name: tp-rise;
+}
+/* Estrellas que titilan */
+.tp--stars .tp-p {
+  top: var(--y);
+  width: calc(var(--s) * 2);
+  height: calc(var(--s) * 2);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation-name: tp-twinkle;
+  animation-timing-function: ease-in-out;
+}
+/* Globos que suben */
+.tp--balloons .tp-p {
+  top: auto;
+  bottom: -14cqh;
+  width: calc(var(--s) * 2.2);
+  height: calc(var(--s) * 2.6);
+  border-radius: 50% 50% 48% 48% / 55% 55% 45% 45%;
+  animation-name: tp-rise-sway;
+}
+.tp--balloons .tp-p::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: 70%;
+  background: rgba(59, 30, 84, 0.3);
+}
+/* Rombos corporativos */
+.tp--lines .tp-p {
+  top: var(--y);
+  width: calc(var(--s) * 1.6);
+  height: calc(var(--s) * 1.6);
+  background: transparent;
+  border: 1px solid var(--pc);
+  border-radius: 1px;
+  animation-name: tp-float;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate;
+}
+
+/* Corazones y notas musicales que suben */
+.tp--hearts .tp-p,
+.tp--notes .tp-p {
+  top: auto;
+  bottom: -8cqh;
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--pc);
+  font-size: calc(var(--s) * 2.4);
+  line-height: 1;
+  animation-name: tp-rise-sway;
+}
+.tp--hearts .tp-p::before {
+  content: '\2665';
+}
+.tp--notes .tp-p::before {
+  content: '\266A';
+}
+/* Burbujas */
+.tp--bubbles .tp-p {
+  top: auto;
+  bottom: -10cqh;
+  width: calc(var(--s) * 2);
+  height: calc(var(--s) * 2);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.12) 60%);
+  animation-name: tp-rise;
+}
+/* Luciérnagas */
+.tp--fireflies .tp-p {
+  top: var(--y);
+  border-radius: 50%;
+  box-shadow: 0 0 10px 2px var(--pc);
+  animation-name: tp-wander;
+  animation-timing-function: ease-in-out;
+}
+/* Píxeles retro */
+.tp--pixels .tp-p {
+  width: calc(var(--s) * 1.4);
+  height: calc(var(--s) * 1.4);
+  border-radius: 0;
+  animation-name: tp-fall;
+  animation-timing-function: steps(14);
+}
+/* Nubes que se desplazan */
+.tp--clouds .tp-p {
+  top: var(--y);
+  left: -30%;
+  width: calc(var(--s) * 9);
+  height: calc(var(--s) * 3.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  filter: blur(2px);
+  animation-name: tp-drift;
+}
+
+/* ---------- Mini invitación ---------- */
+.tp-card {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.6cqw;
+  padding: 8cqw;
+  text-align: center;
+}
+.tp-ring {
+  display: grid;
+  place-items: center;
+  width: 15cqw;
+  height: 15cqw;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  background: rgba(255, 255, 255, 0.08);
+}
+.tp-ring svg {
+  width: 50%;
+  height: 50%;
+}
+.tp-kicker {
+  font-family: 'Cinzel', serif;
+  font-size: 8px;
+  font-size: max(7px, 3.4cqw);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.tp-name {
+  font-family: 'Great Vibes', cursive;
+  font-size: 18px;
+  font-size: max(16px, calc(11.5cqw * var(--ns, 1)));
+  line-height: 1;
+}
+.tp-date {
+  font-size: 8px;
+  font-size: max(7px, 3.2cqw);
+  letter-spacing: 0.18em;
+  opacity: 0.8;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes tp-fall {
+  0% {
+    transform: translate3d(0, -8cqh, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  90% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(var(--dx), 108cqh, 0);
+    opacity: 0;
+  }
+}
+@keyframes tp-fall-rot {
+  0% {
+    transform: translate3d(0, -8cqh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.95;
+  }
+  90% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(var(--dx), 108cqh, 0) rotate(540deg);
+    opacity: 0;
+  }
+}
+@keyframes tp-rise {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(var(--dx), -112cqh, 0);
+    opacity: 0;
+  }
+}
+@keyframes tp-rise-sway {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate3d(var(--dx), -62cqh, 0) rotate(4deg);
+  }
+  88% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(0, -128cqh, 0) rotate(-4deg);
+    opacity: 0;
+  }
+}
+@keyframes tp-twinkle {
+  0%,
+  100% {
+    transform: scale(0.5);
+    opacity: 0.15;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+}
+@keyframes tp-float {
+  from {
+    transform: translate3d(0, 0, 0) rotate(45deg);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate3d(var(--dx), -5cqh, 0) rotate(135deg);
+    opacity: 0.15;
+  }
+}
+
+@keyframes tp-wander {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.2;
+  }
+  25% {
+    transform: translate3d(var(--dx), -3cqh, 0);
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(calc(var(--dx) * -0.6), 2cqh, 0);
+    opacity: 0.3;
+  }
+  75% {
+    transform: translate3d(calc(var(--dx) * 0.5), -2cqh, 0);
+    opacity: 1;
+  }
+}
+@keyframes tp-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.8;
+  }
+  92% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(160cqw, 0, 0);
+    opacity: 0;
+  }
+}

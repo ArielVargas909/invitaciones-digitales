@@ -1,8 +1,9 @@
 import { ShieldAlert, Gift, Hotel, Wifi, Hash } from 'lucide-react';
 import config from '../data/config.json';
 
-export default function Logistics() {
-  const { logistics, protocol, extras } = config;
+export default function Logistics({ data }) {
+  const activeData = data || config.boda || config;
+  const { logistics, protocol, extras } = activeData;
 
   return (
     <div className="flex flex-col justify-center h-full px-6 py-10 max-w-lg mx-auto w-full">
@@ -40,7 +41,7 @@ export default function Logistics() {
           <div className="botanical-card p-5 rounded-xl shadow-sm flex items-start gap-3">
             <Hotel className="w-5 h-5 botanical-accent shrink-0 mt-0.5" />
             <div>
-              <p className="font-serif font-semibold botanical-accent">Hospedaje Sugerido</p>
+              <p className="font-serif font-semibold botanical-accent">Hospedaje & Estancia</p>
               <p className="opacity-85 mt-1">{protocol.accommodations}</p>
             </div>
           </div>

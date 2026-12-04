@@ -1,0 +1,15 @@
+// Datos de contacto y marca (los mismos de tu LandingPage actual)
+export const BRAND_NAME = 'Eventos & Papel';
+export const BRAND_LOGO = '/logo-64.webp';
+export const BRAND_LOGO_2X = '/logo-128.webp';
+export const BRAND_LOGO_SRCSET = '/logo-64.webp 1x, /logo-128.webp 2x';
+
+export const WHATSAPP_NUMBER = '59162138948';
+export const TIKTOK_URL = 'https://www.tiktok.com/@eventosypapel_oficial?_r=1&_t=ZS-9BPEWMclgwh';
+
+export const whatsappUrl = (text = 'Hola Eventos & Papel, deseo cotizar una invitación digital.') =>
+  `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+
+// Mensaje de WhatsApp específico para una plantilla del catálogo
+export const whatsappForTemplate = (title) =>
+  whatsappUrl(`Hola Eventos & Papel, me interesa la plantilla "${title}". ¿Me pueden cotizar?`);

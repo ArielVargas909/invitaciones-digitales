@@ -1,7 +1,11 @@
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Sparkles } from 'lucide-react';
 import config from '../data/config.json';
 import Countdown from './Countdown';
+import { QuinceaneraSilhouetteSVG } from '../../botanical/components/InteractiveExperience';
 
-// Mariposa delicada en tonos rosa pastel y oro rosa (idéntica a la referencia)
+// Mariposa delicada en tonos rosa pastel y oro rosa
 const ButterflySVG = ({ className }) => (
   <svg viewBox="0 0 80 70" fill="none" className={className}>
     <path
@@ -32,46 +36,74 @@ const ButterflySVG = ({ className }) => (
   </svg>
 );
 
-// Rosa color durazno/coral para adornar el medallón circular dorado
-const PeachRoseBadge = ({ className }) => (
-  <svg viewBox="0 0 80 80" fill="none" className={className}>
-    <ellipse cx="22" cy="56" rx="16" ry="8" transform="rotate(-30 22 56)" fill="#4D7C0F" />
-    <ellipse cx="58" cy="54" rx="16" ry="8" transform="rotate(30 58 54)" fill="#3F6212" />
-    <circle cx="40" cy="38" r="24" fill="#FDBA74" />
-    <circle cx="40" cy="38" r="18" fill="#FB7185" />
-    <circle cx="39" cy="37" r="11" fill="#F43F5E" />
-    <circle cx="38" cy="36" r="5" fill="#FFE4E6" />
-  </svg>
-);
-
 export default function Hero() {
-  const { event, locations, gallery } = config;
-  const portraitUrl = gallery && gallery[0];
+  const { event, locations } = config;
   const mainLocation = locations && locations[1] ? locations[1] : locations?.[0];
+
+  const dressColors = [
+    { name: 'Dorado Real', color: '#C58F2B' },
+    { name: 'Rosa Princesa', color: '#DB2777' },
+    { name: 'Silueta Clásica', color: '#27272A' },
+    { name: 'Azul Estelar', color: '#2563EB' }
+  ];
+  const [dressIdx, setDressIdx] = useState(0);
+  const [magicSparks, setMagicSparks] = useState([]);
+
+  const handleSilhouetteClick = () => {
+    setDressIdx((prev) => (prev + 1) % dressColors.length);
+    const sparks = Array.from({ length: 7 }).map((_, i) => ({
+      id: Date.now() + i,
+      x: Math.random() * 200 - 100,
+      y: -(Math.random() * 140 + 40),
+      emoji: i % 2 === 0 ? '🦋' : '✨'
+    }));
+    setMagicSparks((prev) => [...prev, ...sparks]);
+    setTimeout(() => {
+      setMagicSparks((prev) => prev.slice(sparks.length));
+    }, 1600);
+  };
 
   return (
     <div className="flex flex-col items-center justify-center h-full px-6 py-8 text-center max-w-lg mx-auto w-full">
-      {/* Medallón Circular con Doble Aro Dorado y Flores (estilo imagen 3) */}
-      <div className="relative w-52 h-52 md:w-64 md:h-64 mb-4 flex items-center justify-center">
-        {/* Aro dorado exterior */}
-        <div className="absolute -inset-2 rounded-full border-2 border-[#D4AF37]/80 shadow-[0_0_25px_rgba(212,175,55,0.25)]" />
-        {/* Aro dorado interior */}
-        <div className="w-full h-full rounded-full border-4 border-[#E5C158] overflow-hidden shadow-xl bg-pink-100">
-          {portraitUrl && (
-            <img
-              src={portraitUrl}
-              alt={event.title}
-              className="w-full h-full object-cover"
-            />
-          )}
-        </div>
+      {/* Silueta Interactiva de Quinceañera (claramente visible y animada al tocar) */}
+      <div
+        onClick={handleSilhouetteClick}
+        className="relative cursor-pointer flex flex-col items-center mb-2 group"
+        title="Toca para cambiar el color del vestido y liberar mariposas"
+      >
+        <motion.div
+          key={dressIdx}
+          initial={{ scale: 0.93 }}
+          animate={{ scale: 1 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 16 }}
+          className="drop-shadow-[0_10px_20px_rgba(197,143,43,0.3)]"
+        >
+          <QuinceaneraSilhouetteSVG
+            className="w-44 h-56 md:w-52 md:h-64 transition-transform duration-300 group-hover:scale-105"
+            dressColor={dressColors[dressIdx].color}
+            foldColor="#FFFFFF"
+          />
+        </motion.div>
 
-        {/* Rosa coral superior izquierda en el borde del medallón */}
-        <PeachRoseBadge className="absolute -top-4 left-4 w-16 h-16 drop-shadow" />
+        <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-sans uppercase tracking-wider px-3 py-1 rounded-full gala-card gala-accent font-semibold shadow-sm">
+          <Sparkles className="w-3 h-3" />
+          Toca el vestido ({dressColors[dressIdx].name})
+        </span>
 
-        {/* Rosa coral y mariposa inferior derecha en el borde del medallón */}
-        <PeachRoseBadge className="absolute -bottom-3 right-2 w-20 h-20 drop-shadow" />
-        <ButterflySVG className="absolute bottom-2 right-16 w-12 h-12 transform -rotate-12 drop-shadow" />
+        <AnimatePresence>
+          {magicSparks.map((s) => (
+            <motion.span
+              key={s.id}
+              initial={{ opacity: 1, x: 0, y: 0, scale: 0.6 }}
+              animate={{ opacity: 0, x: s.x, y: s.y, scale: 1.4 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 1.4, ease: 'easeOut' }}
+              className="pointer-events-none absolute top-1/2 left-1/2 text-xl"
+            >
+              {s.emoji}
+            </motion.span>
+          ))}
+        </AnimatePresence>
       </div>
 
       {/* Tipografía Dorada 3D "Mis 15 años" con mariposa lateral */}
@@ -80,7 +112,7 @@ export default function Hero() {
         <span className="font-script gala-gold-3d-text text-5xl md:text-6xl leading-tight px-2">
           Mis
         </span>
-        <span className="font-serif italic gala-gold-3d-text text-6xl md:text-7xl font-bold leading-none my-0.5 px-2">
+        <span className="font-serif italic gala-gold-3d-text text-5xl md:text-6xl font-bold leading-none my-0.5 px-2">
           15
         </span>
         <span className="font-script gala-gold-3d-text text-5xl md:text-6xl leading-tight -mt-1 px-2">
@@ -89,11 +121,11 @@ export default function Hero() {
       </div>
 
       {/* Nombre de la Quinceañera y lugar */}
-      <h1 className="font-serif text-2xl md:text-3xl tracking-[0.2em] uppercase gala-accent font-semibold mt-2 mb-1">
+      <h1 className="font-serif text-2xl md:text-3xl tracking-[0.2em] uppercase gala-accent font-semibold mt-1 mb-1">
         {event.title}
       </h1>
       {mainLocation && (
-        <p className="font-sans text-xs tracking-widest uppercase opacity-80 mb-4">
+        <p className="font-sans text-xs tracking-widest uppercase opacity-80 mb-3">
           {mainLocation.name} • {mainLocation.time}
         </p>
       )}

@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { ChevronLeft, ChevronRight, Volume2, VolumeX } from 'lucide-react';
+import '../../landing-options/shared/shared.css';
+import './engine.css';
+import Particles from './Particles';
+import { Hero, Logistics, Gallery, Itinerary, Location } from './Sections';
+import { INTROS } from './Intros';
+import { TRANSITIONS } from './transitions';
+import { buildVars } from './defaults';
+
+const SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
+
+/**
+ * Motor genérico de invitación. Recibe una definición de tema (ver themes-pack/themes/*)
+ * y construye: apertura (sobre / telón / regalo / sello) → invitación de 5 secciones
+ * con transiciones, partículas, tarjetas y marco según el estilo del tema.
+ */
+export default function InvitationEngine({ theme }) {
+  const vars = useMemo(() => buildVars(theme), [theme]);
+  const Intro = INTROS[theme.intro.type];
+
+  const [revealed, setRevealed] = useState(!Intro);
+  const [introDone, setIntroDone] = useState(!Intro);
+  const [[current, dir], setPage] = useState([0, 0]);
+  const [playing, setPlaying] = useState(false);
+  const touchStart = useRef(null);
+  const audioRef = useRef(null);
+
+  const paginate = useCallback(
+    (step) => {
+      if (!revealed) return;
+      setPage(([prev]) => [(prev + step + SLIDES.length) % SLIDES.length, step]);
+    },
+    [revealed]
+  );
+  const goTo = (i) => setPage(([prev]) => [i, i >= prev ? 1 : -1]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'ArrowRight') paginate(1);
+      if (e.key === 'ArrowLeft') paginate(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [paginate]);
+
+  // La música (si el tema define "music") arranca con el primer toque de la apertura
+  const handleReveal = () => {
+    setRevealed(true);
+    audioRef.current?.play().catch(() => {});
+  };
+
+  const onTouchStart = (e) => {
+    const t = e.touches[0];
+    touchStart.current = { x: t.clientX, y: t.clientY };
+  };
+  const onTouchEnd = (e) => {
+    if (!touchStart.current) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.current.x;
+    const dy = t.clientY - touchStart.current.y;
+    touchStart.current = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) paginate(dx < 0 ? 1 : -1);
+  };
+
+  const variants = TRANSITIONS[theme.look.transition] ?? TRANSITIONS.rise;
+  const CurrentSlide = SLIDES[current];
+
+  return (
+    <main
+      className={`eng-root eng-card--${theme.look.card}`}
+      style={vars}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
+      <Particles t={theme} />
+      {theme.look.frame !== 'none' && <div className={`eng-frame eng-frame--${theme.look.frame}`} aria-hidden="true" />}
+
+      {theme.music && (
+        <>
+          <audio
+            ref={audioRef}
+            src={theme.music}
+            loop
+            preload="auto"
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+          />
+          <button
+            type="button"
+            className="eng-music"
+            aria-label={playing ? 'Silenciar música' : 'Reproducir música'}
+            onClick={() => (audioRef.current?.paused ? audioRef.current.play().catch(() => {}) : audioRef.current?.pause())}
+          >
+            {playing ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+          </button>
+        </>
+      )}
+
+      {revealed && (
+        <>
+          <AnimatePresence mode="wait" custom={dir} initial={false}>
+            <motion.div
+              key={current}
+              custom={dir}
+              variants={variants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="eng-view"
+            >
+              <CurrentSlide t={theme} />
+            </motion.div>
+          </AnimatePresence>
+
+          <button type="button" onClick={() => paginate(-1)} aria-label="Anterior" className="eng-nav-btn eng-nav-btn--l">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button type="button" onClick={() => paginate(1)} aria-label="Siguiente" className="eng-nav-btn eng-nav-btn--r">
+            <ChevronRight className="h-5 w-5" />
+          </button>
+
+          <div className="eng-dots">
+            {SLIDES.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => goTo(i)}
+                aria-label={`Ir a la sección ${i + 1}`}
+                data-active={i === current}
+                className="eng-dot"
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {Intro && !introDone && <Intro t={theme} onReveal={handleReveal} onDone={() => setIntroDone(true)} />}
+    </main>
+  );
+}

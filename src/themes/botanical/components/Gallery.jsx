@@ -2,8 +2,9 @@ import { motion } from 'framer-motion';
 import { Users, Images, Heart } from 'lucide-react';
 import config from '../data/config.json';
 
-export default function Gallery() {
-  const { gallery, honorees } = config;
+export default function Gallery({ data }) {
+  const activeData = data || config.boda || config;
+  const { gallery, honorees } = activeData;
 
   return (
     <div className="flex flex-col justify-center min-h-full px-5 py-10 max-w-md mx-auto w-full">
@@ -79,6 +80,8 @@ export default function Gallery() {
                 <img
                   src={imgUrl}
                   alt={`Recuerdo ${idx + 1}`}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';

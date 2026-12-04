@@ -1,0 +1,94 @@
+{
+  "music": {
+    "_help": "Pon tu archivo de música en la carpeta public/musica/ (por ejemplo public/musica/navidad.mp3) y escribe aquí la ruta: \"/musica/navidad.mp3\". Si src está vacío, el botón de música no aparece.",
+    "src": "",
+    "volume": 0.6,
+    "loop": true
+  },
+  "intro": {
+    "title": "Una sorpresa navideña te espera",
+    "hint": "Abre los regalos y toca el árbol para descubrir tu invitación"
+  },
+  "event": {
+    "type": "Fiesta Navideña",
+    "title": "Posada de Navidad",
+    "host": "Familia Quispe",
+    "date": "2026-12-24T20:00:00",
+    "hashtag": "#NavidadQuispe2026",
+    "message": "Que la magia de la Navidad llene tu hogar de paz y alegría. Te esperamos con chocolate caliente, villancicos y mucho cariño."
+  },
+  "locations": [
+    {
+      "name": "Casa de la Familia Quispe",
+      "address": "Calle 12 #210, Obrajes, Zona Sur",
+      "time": "20:00 hrs",
+      "mapsUrl": "https://maps.google.com/?q=Obrajes+La+Paz"
+    },
+    {
+      "name": "Plaza del Barrio",
+      "address": "Av. Hernando Siles, frente a la plaza",
+      "time": "23:30 hrs",
+      "mapsUrl": "https://maps.google.com/?q=Av+Hernando+Siles+La+Paz"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "20:00 hrs",
+      "activity": "Recibimiento y Chocolatada",
+      "description": "Bienvenida con chocolate caliente y panetón."
+    },
+    {
+      "time": "21:30 hrs",
+      "activity": "Cena de Nochebuena",
+      "description": "Plato navideño servido en familia."
+    },
+    {
+      "time": "23:00 hrs",
+      "activity": "Villancicos y Amigo Secreto",
+      "description": "Cantamos juntos y abrimos los regalos."
+    },
+    {
+      "time": "00:00 hrs",
+      "activity": "Brindis de Medianoche",
+      "description": "¡Feliz Navidad! Abrazos, brindis y visita de Papá Noel."
+    }
+  ],
+  "entertainment": {
+    "music": [
+      "Coro de villancicos (21:00 hrs)",
+      "Música para bailar (00:30 hrs)"
+    ],
+    "games": [
+      "Amigo secreto",
+      "Concurso del suéter navideño",
+      "Foto con Papá Noel"
+    ]
+  },
+  "honorees": [
+    "Anfitriones: Familia Quispe",
+    "Chef de la cena: Abuela Rosa",
+    "Papá Noel invitado: Tío Marcos"
+  ],
+  "gallery": [
+    "https://images.unsplash.com/photo-1512389142860-9c449e58a543?q=80&w=800&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1543589077-47d81606c1bf?q=80&w=800&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1482517967863-00e15c9b44be?q=80&w=800&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1481391032119-d89fee407e44?q=80&w=800&auto=format&fit=crop"
+  ],
+  "logistics": {
+    "dressCode": "Rojo, verde, dorado o blanco. ¡Suéteres navideños bienvenidos!",
+    "rules": [
+      "Trae un regalo envuelto para el amigo secreto",
+      "Avísanos si tienes alguna restricción alimentaria",
+      "Ven con ganas de cantar y celebrar"
+    ]
+  },
+  "protocol": {
+    "gifts": "Amigo secreto: regalo de aprox. Bs 50 con el nombre en la etiqueta",
+    "accommodations": "Parqueo disponible frente a la casa."
+  },
+  "extras": {
+    "hashtag": "#NavidadQuispe2026",
+    "wifi": "Red: Navidad2026 / Pass: PazyAmor"
+  }
+}

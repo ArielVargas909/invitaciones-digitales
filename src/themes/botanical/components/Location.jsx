@@ -1,8 +1,9 @@
 import { MapPin, Navigation, Clock } from 'lucide-react';
 import config from '../data/config.json';
 
-export default function Location() {
-  const { locations } = config;
+export default function Location({ data }) {
+  const activeData = data || config.boda || config;
+  const { locations } = activeData;
 
   return (
     <div className="flex flex-col justify-center h-full px-6 py-10 max-w-2xl mx-auto w-full text-center">

@@ -54,7 +54,7 @@ export default function AcademicTheme() {
   const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
 
   return (
-    <div className={`academic-theme relative h-[100dvh] w-full overflow-hidden font-serif select-none ${currentStyle.wrapper}`}>
+    <div className={`academic-theme relative h-[100dvh] w-full overflow-hidden font-serif ${currentStyle.wrapper}`}>
       {/* Marco doble Art Déco estático en capa inferior (z-0) inspirado en la referencia */}
       <div className="pointer-events-none fixed inset-0 z-0 p-3 md:p-6 flex items-center justify-center">
         <div className="relative w-full max-w-xl h-full academic-accent">

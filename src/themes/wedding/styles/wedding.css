@@ -1,0 +1,287 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&display=swap');
+
+:root {
+  --wedding-ivory: #FAF6F0;
+  --wedding-ivory-pure: #FFFDF9;
+  --wedding-rose-pale: #F4E3E6;
+  --wedding-rose: #D8A7B1;
+  --wedding-rose-deep: #B67686;
+  --wedding-gold: #C5A059;
+  --wedding-gold-light: #E5C98B;
+  --wedding-gold-dark: #967334;
+  --wedding-ink: #3B2E32;
+  --wedding-muted: #756268;
+  --wedding-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wedding-theme {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  background: radial-gradient(circle at 50% 20%, var(--wedding-ivory-pure) 0%, var(--wedding-ivory) 58%, var(--wedding-rose-pale) 100%);
+  color: var(--wedding-ink);
+  font-family: 'Montserrat', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wedding-serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.wedding-script {
+  font-family: 'Great Vibes', cursive;
+}
+
+/* ==========================================================================
+   COREOGRAFÍA DE ENTRADA (STAGGERING) - HERO & SECCIONES
+   ========================================================================== */
+@keyframes weddingFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes weddingFloralReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Paso 1: Detalles florales (0s) */
+.wedding-stagger-floral {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: weddingFloralReveal 1.1s var(--wedding-ease) 0s forwards;
+}
+
+/* Paso 2: Nombres de los novios (+0.2s después, fade-in hacia arriba) */
+.wedding-stagger-names {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: weddingFadeUp 1.15s var(--wedding-ease) 0.2s forwards;
+}
+
+/* Paso 3: Fecha y ubicación (+0.2s después -> 0.4s total) */
+.wedding-stagger-date {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: weddingFadeUp 1.15s var(--wedding-ease) 0.4s forwards;
+}
+
+/* Paso 4: Frase / detalles finales (+0.2s después -> 0.6s total) */
+.wedding-stagger-quote {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: weddingFadeUp 1.15s var(--wedding-ease) 0.6s forwards;
+}
+
+/* ==========================================================================
+   CARRUSEL DE PROFUNDIDAD (SCALE-FADE OVERLAP)
+   ========================================================================== */
+.wedding-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  perspective: 1200px;
+}
+
+.wedding-slide-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  will-change: transform, opacity;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Ocultar barra de scroll manteniendo desplazamiento suave */
+.wedding-slide-layer::-webkit-scrollbar {
+  width: 4px;
+}
+.wedding-slide-layer::-webkit-scrollbar-thumb {
+  background: rgba(197, 160, 89, 0.3);
+  border-radius: 9999px;
+}
+
+/* ==========================================================================
+   LLUVIA ORGÁNICA DE PÉTALOS EN CSS PURO (60FPS TRANSFORM + OPACITY)
+   ========================================================================== */
+.wedding-decorations-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes weddingPetalFallLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12vh, 0) rotate(0deg) scale(0.85);
+  }
+  15% {
+    opacity: 0.78;
+    transform: translate3d(-18px, 15vh, 0) rotate(45deg) scale(0.95);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(24px, 52vh, 0) rotate(140deg) scale(1);
+  }
+  85% {
+    opacity: 0.65;
+    transform: translate3d(-16px, 88vh, 0) rotate(235deg) scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(12px, 112vh, 0) rotate(310deg) scale(0.82);
+  }
+}
+
+@keyframes weddingPetalFallRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12vh, 0) rotate(0deg) scale(0.9);
+  }
+  20% {
+    opacity: 0.72;
+    transform: translate3d(22px, 22vh, 0) rotate(-60deg) scale(1);
+  }
+  60% {
+    opacity: 0.82;
+    transform: translate3d(-20px, 62vh, 0) rotate(-175deg) scale(0.94);
+  }
+  90% {
+    opacity: 0.55;
+    transform: translate3d(15px, 94vh, 0) rotate(-260deg) scale(0.88);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-8px, 112vh, 0) rotate(-330deg) scale(0.8);
+  }
+}
+
+.wedding-petal {
+  position: absolute;
+  top: -8%;
+  will-change: transform, opacity;
+  animation-timing-function: var(--wedding-ease);
+  animation-iteration-count: infinite;
+}
+
+.wedding-petal--drift-left {
+  animation-name: weddingPetalFallLeft;
+}
+
+.wedding-petal--drift-right {
+  animation-name: weddingPetalFallRight;
+}
+
+/* Flotación sutil para las aves / encaje */
+@keyframes weddingGentleFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) scale(1.03);
+    opacity: 0.62;
+  }
+}
+
+.wedding-bird-float {
+  will-change: transform, opacity;
+  animation: weddingGentleFloat 6.5s var(--wedding-ease) infinite;
+}
+
+/* ==========================================================================
+   TARJETAS, BOTONES Y CONTROLES CON INERCIA REAL
+   ========================================================================== */
+.wedding-card {
+  background: rgba(255, 253, 249, 0.94);
+  border: 1px solid rgba(197, 160, 89, 0.36);
+  box-shadow: 0 14px 34px -14px rgba(140, 100, 112, 0.14);
+  transition: transform 0.65s var(--wedding-ease),
+              opacity 0.65s var(--wedding-ease);
+}
+
+.wedding-card:hover {
+  transform: translate3d(0, -4px, 0);
+}
+
+.wedding-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: linear-gradient(135deg, #C5A059 0%, #D9B872 50%, #B38A42 100%);
+  color: #FFFDF9;
+  border: 1px solid rgba(255, 253, 249, 0.45);
+  box-shadow: 0 12px 28px -8px rgba(197, 160, 89, 0.5);
+  transition: transform 0.5s var(--wedding-ease),
+              opacity 0.5s var(--wedding-ease);
+  will-change: transform, opacity;
+}
+
+.wedding-btn-gold:hover {
+  transform: translate3d(0, -3px, 0) scale(1.02);
+}
+
+.wedding-btn-gold:active {
+  transform: translate3d(0, 1px, 0) scale(0.98);
+}
+
+.wedding-nav-btn {
+  background: rgba(255, 253, 249, 0.88);
+  color: var(--wedding-gold-dark);
+  border: 1px solid rgba(197, 160, 89, 0.45);
+  box-shadow: 0 10px 25px -6px rgba(59, 46, 50, 0.14);
+  backdrop-filter: blur(8px);
+  transition: transform 0.45s var(--wedding-ease),
+              opacity 0.45s var(--wedding-ease);
+  will-change: transform, opacity;
+}
+
+.wedding-nav-btn:hover {
+  transform: translate3d(0, -50%, 0) scale(1.1);
+}
+
+.wedding-nav-btn:active {
+  transform: translate3d(0, -50%, 0) scale(0.94);
+}
+
+.wedding-dot {
+  height: 8px;
+  border-radius: 9999px;
+  background: rgba(197, 160, 89, 0.35);
+  transition: transform 0.5s var(--wedding-ease),
+              opacity 0.5s var(--wedding-ease);
+  will-change: transform, opacity;
+}
+
+.wedding-dot[data-active="true"] {
+  background: var(--wedding-gold);
+  transform: scaleX(2.4);
+  opacity: 1;
+}
+
+.wedding-gold-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(197, 160, 89, 0.65) 50%, transparent 100%);
+}

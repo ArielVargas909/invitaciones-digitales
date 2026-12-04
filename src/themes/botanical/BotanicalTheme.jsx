@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import config from './data/config.json';
 import Decorations from './components/Decorations';
@@ -33,31 +33,59 @@ const variantStyles = {
 
 const slides = [Hero, Logistics, Gallery, Itinerary, Location];
 
-export default function BotanicalTheme() {
+export default function BotanicalTheme({ tipoEvento = 'boda' }) {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const variant = config.variant || 'crystal';
+  const prefersReducedMotion = useReducedMotion();
+
+  // Selecciona dinámicamente los datos según la prop tipoEvento ('boda' | '15-anos' | 'graduacion' | 'cumpleanos')
+  const eventData = config[tipoEvento] || config.boda;
+  const variant = eventData.variant || 'crystal';
   const currentStyle = variantStyles[variant] || variantStyles.crystal;
   const CurrentSlideComponent = slides[currentSlide];
 
   const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slides.length);
   const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
 
+  // Reinicia a la primera diapositiva cuando cambia la ruta / tipoEvento
+  useEffect(() => {
+    setCurrentSlide(0);
+  }, [tipoEvento]);
+
+  // Carrusel automático cada 6 segundos (se desactiva si el usuario prefiere reducir movimiento)
+  useEffect(() => {
+    if (prefersReducedMotion) return undefined;
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % slides.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [prefersReducedMotion]);
+
+  // Navegación con flechas del teclado
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'ArrowRight') setCurrentSlide((prev) => (prev + 1) % slides.length);
+      if (e.key === 'ArrowLeft') setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
-    <div className={`botanical-theme relative h-[100dvh] w-full overflow-hidden font-sans select-none ${currentStyle.wrapper}`}>
+    <main className={`botanical-theme relative h-[100dvh] w-full overflow-hidden font-sans ${currentStyle.wrapper}`}>
       {/* Capa de decoraciones estáticas al fondo (z-0) */}
-      <Decorations />
+      <Decorations tipoEvento={tipoEvento} />
 
       {/* Diapositivas en capa superior (z-10) */}
       <AnimatePresence mode="wait">
         <motion.div
-          key={currentSlide}
+          key={`${tipoEvento}-${currentSlide}`}
           initial={{ opacity: 0, x: 80 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -80 }}
           transition={{ duration: 0.45, ease: 'easeInOut' }}
           className="relative z-10 h-full w-full overflow-y-auto pb-20 flex items-center justify-center"
         >
-          <CurrentSlideComponent />
+          <CurrentSlideComponent data={eventData} tipoEvento={tipoEvento} />
         </motion.div>
       </AnimatePresence>
 
@@ -91,6 +119,6 @@ export default function BotanicalTheme() {
           />
         ))}
       </div>
-    </div>
+    </main>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import config from './data/config.json';
@@ -44,8 +44,17 @@ export default function CorporateTheme() {
   const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slides.length);
   const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'ArrowRight') setCurrentSlide((prev) => (prev + 1) % slides.length);
+      if (e.key === 'ArrowLeft') setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
-    <div className={`corporate-theme relative h-[100dvh] w-full overflow-hidden font-sans select-none ${currentStyle.wrapper}`}>
+    <main className={`corporate-theme relative h-[100dvh] w-full overflow-hidden font-sans ${currentStyle.wrapper}`}>
       {/* Fondo decorativo estático en capa inferior (z-0) */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <div className={`absolute -top-[20%] -right-[10%] w-[65%] h-[65%] rounded-full blur-[130px] ${currentStyle.glow}`} />
@@ -95,6 +104,6 @@ export default function CorporateTheme() {
           />
         ))}
       </div>
-    </div>
+    </main>
   );
 }

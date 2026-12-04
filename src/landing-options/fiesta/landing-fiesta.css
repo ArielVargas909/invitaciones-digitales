@@ -1,0 +1,589 @@
+/* ==========================================================================
+   OPCIÓN B · "Fiesta"  (prefijo: ff-)
+   Claro, colorido y juguetón: bordes oscuros + sombras duras (estilo pop).
+   ========================================================================== */
+
+.ff-root {
+  --ink: #1b1230;
+  --soft: #5d5470;
+  --coral: #c82848;
+  --coral-light: #ff5c7a;
+  --violet: #6742f5;
+  --teal: #09726a;
+  --sun: #ffc93c;
+
+  color: var(--ink);
+  background: #fff8f1;
+}
+
+/* ---------- Compensación de scroll para que el Header flotante no tape títulos ---------- */
+#eventos,
+#tu-evento,
+#catalogo,
+#como-funciona {
+  scroll-margin-top: 5.5rem;
+}
+
+/* ---------- Barra flotante ---------- */
+.ff-nav {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: calc(100% - 1.5rem);
+  max-width: 64rem;
+  padding: 0.45rem 0.6rem 0.45rem 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: translateX(-50%);
+}
+.ff-link {
+  position: relative;
+  transition: color 0.2s ease;
+}
+.ff-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--sun);
+  transform: scaleX(0);
+  transition: transform 0.25s ease;
+}
+.ff-link:hover {
+  color: var(--violet);
+}
+.ff-link:hover::after {
+  transform: scaleX(1);
+}
+
+/* ---------- Botones y etiquetas ---------- */
+.ff-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--ink);
+  box-shadow: 4px 4px 0 var(--sun);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.ff-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--sun);
+}
+.ff-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--sun);
+}
+.ff-btn--green {
+  color: var(--ink);
+  background: #25d366;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.ff-btn--green:hover {
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.ff-btn--green:active {
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.ff-btn--light {
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.ff-btn--light:hover {
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.ff-btn--light:active {
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.ff-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: var(--sun);
+}
+.ff-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--coral);
+}
+.ff-hl {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  color: var(--violet);
+}
+.ff-hl::after {
+  content: '';
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  bottom: 0.04em;
+  z-index: -1;
+  height: 0.28em;
+  background: var(--sun);
+  transform: skewX(-12deg) scaleX(0);
+  transform-origin: left;
+  animation: ff-underline 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
+}
+
+/* ---------- Hero ---------- */
+.ff-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fff1f4 0%, #fff8f1 70%);
+}
+.ff-hero.is-offscreen .ff-blob,
+.ff-hero.is-offscreen .ff-shape,
+.ff-hero.is-offscreen .ff-phone,
+.ff-hero.is-offscreen .ff-chip {
+  animation-play-state: paused !important;
+}
+.ff-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.5;
+  pointer-events: none;
+  animation: ff-drift 14s ease-in-out infinite alternate;
+}
+.ff-blob--a {
+  top: -10%;
+  left: -10%;
+  width: 26rem;
+  height: 26rem;
+  background: var(--coral-light);
+}
+.ff-blob--b {
+  top: 8%;
+  right: -8%;
+  width: 24rem;
+  height: 24rem;
+  background: var(--violet);
+  animation-delay: -5s;
+}
+.ff-blob--c {
+  bottom: -12%;
+  left: 32%;
+  width: 22rem;
+  height: 22rem;
+  background: var(--sun);
+  animation-delay: -9s;
+}
+
+.ff-shape {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--c);
+  opacity: 0.55;
+  animation: ff-float var(--dur) ease-in-out var(--delay) infinite alternate;
+}
+.ff-shape--ring {
+  background: transparent;
+  border: 3px solid var(--c);
+}
+.ff-shape--tri {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.ff-shape--sq {
+  border-radius: 5px;
+}
+
+/* ---------- Teléfono ---------- */
+.ff-showcase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ff-phone-wrap {
+  position: relative;
+  padding: 0 3rem;
+}
+.ff-phone {
+  position: relative;
+  width: min(62vw, 270px);
+  aspect-ratio: 9 / 18.5;
+  border: 2px solid var(--ink);
+  border-radius: 2.4rem;
+  background: var(--ink);
+  box-shadow: 8px 8px 0 var(--violet);
+  transform: rotate(3deg);
+  animation: ff-phone-bob 5s ease-in-out infinite alternate;
+}
+.ff-phone-screen {
+  position: absolute;
+  inset: 10px;
+  overflow: hidden;
+  border-radius: 1.9rem;
+  background: #000;
+}
+.ff-phone-notch {
+  position: absolute;
+  top: 17px;
+  left: 50%;
+  z-index: 5;
+  width: 30%;
+  height: 7px;
+  border-radius: 999px;
+  background: #000;
+  transform: translateX(-50%);
+}
+.ff-chip {
+  position: absolute;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--ink);
+  animation: ff-bob 3.6s ease-in-out infinite alternate;
+}
+.ff-chip svg {
+  color: var(--violet);
+}
+.ff-chip--1 {
+  top: 12%;
+  left: -2%;
+}
+.ff-chip--2 {
+  top: 30%;
+  right: -4%;
+  animation-delay: -1s;
+}
+.ff-chip--3 {
+  top: 62%;
+  left: -4%;
+  animation-delay: -2s;
+}
+.ff-chip--4 {
+  top: 80%;
+  right: -2%;
+  animation-delay: -0.5s;
+}
+.ff-showcase-label {
+  margin-top: 1.6rem;
+  min-height: 1.5rem;
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  text-align: center;
+}
+.ff-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(27, 18, 48, 0.2);
+  transition: width 0.3s ease, background 0.3s ease;
+}
+.ff-dot.is-active {
+  width: 22px;
+  background: var(--violet);
+}
+
+/* ---------- Mosaico de eventos ---------- */
+.ff-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  aspect-ratio: 1 / 1.05;
+  padding: 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 1.4rem;
+  text-align: center;
+  box-shadow: 5px 5px 0 var(--ink);
+  transform: rotate(var(--rot));
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.ff-tile:hover {
+  transform: rotate(0deg) translate(-3px, -3px);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+.ff-tile-ico {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 0.2rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- Beneficios ---------- */
+.ff-bento {
+  height: 100%;
+  padding: 1.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 1.6rem;
+  color: #fff;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.ff-bento--violet {
+  background: var(--violet);
+}
+.ff-bento--teal {
+  background: var(--teal);
+}
+.ff-bento--coral {
+  background: var(--coral);
+}
+.ff-bento-chip {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* ---------- Catálogo ---------- */
+.ff-catalog {
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  background-color: #fff;
+  background-image: radial-gradient(rgba(27, 18, 48, 0.09) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.ff-reset {
+  padding: 0.25rem 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: var(--sun);
+  cursor: pointer;
+}
+.ff-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--ink);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.ff-card:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 9px 9px 0 var(--violet);
+}
+.ff-card-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  contain: layout style paint;
+  border-bottom: 2px solid var(--ink);
+}
+.ff-new {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+  z-index: 3;
+  padding: 0.2rem 0.65rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: var(--sun);
+  animation: ff-wiggle 2.2s ease-in-out infinite;
+}
+.ff-card-open {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: #fff;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.ff-card:hover .ff-card-open,
+.ff-card-media:focus-visible .ff-card-open {
+  opacity: 1;
+  transform: none;
+}
+.ff-card-body {
+  flex: 1;
+  padding: 1.2rem 1.3rem 1.4rem;
+}
+.ff-pill {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border: 1.5px solid var(--violet);
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--violet);
+  background: #efe9ff;
+}
+
+/* ---------- Pasos ---------- */
+.ff-step {
+  position: relative;
+  height: 100%;
+  padding: 1.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 1.4rem;
+  background: #fff;
+  box-shadow: 5px 5px 0 var(--sun);
+}
+.ff-step-num {
+  position: absolute;
+  top: -1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font-family: 'Playfair Display', serif;
+  font-weight: 800;
+  color: #fff;
+  background: var(--coral);
+}
+
+/* ---------- Cierre, WhatsApp, pie ---------- */
+.ff-final {
+  padding: 3.5rem 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 2rem;
+  color: #fff;
+  background: linear-gradient(135deg, var(--violet), var(--coral));
+  box-shadow: 8px 8px 0 var(--ink);
+}
+.ff-wa {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.15rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ink);
+  background: #25d366;
+  box-shadow: 4px 4px 0 var(--ink);
+  animation: ff-wa-bounce 3s ease-in-out infinite;
+}
+.ff-footer {
+  color: #fff;
+  background: var(--ink);
+}
+
+/* ==========================================================================
+   KEYFRAMES
+   ========================================================================== */
+@keyframes ff-underline {
+  to {
+    transform: skewX(-12deg) scaleX(1);
+  }
+}
+@keyframes ff-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(40px, 30px, 0) scale(1.15);
+  }
+}
+@keyframes ff-float {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(0, -18px, 0) rotate(25deg);
+  }
+}
+@keyframes ff-bob {
+  from {
+    transform: translateY(-4px);
+  }
+  to {
+    transform: translateY(5px);
+  }
+}
+@keyframes ff-phone-bob {
+  from {
+    transform: rotate(3deg) translateY(-6px);
+  }
+  to {
+    transform: rotate(-1deg) translateY(6px);
+  }
+}
+@keyframes ff-wiggle {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg) scale(1.06);
+  }
+}
+@keyframes ff-wa-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}

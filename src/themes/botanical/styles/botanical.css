@@ -44,7 +44,6 @@
 .botanical-card {
   background: var(--theme-card-bg);
   border: 1px solid var(--theme-card-border);
-  backdrop-filter: blur(var(--theme-card-blur));
   color: var(--theme-text);
 }
 

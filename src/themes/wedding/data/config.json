@@ -1,0 +1,98 @@
+{
+  "event": {
+    "type": "Nuestra Boda",
+    "subtitle": "Con la bendición de Dios y de nuestros padres",
+    "bride": "Camila",
+    "groom": "Sebastián",
+    "connector": "&",
+    "date": "2027-02-14T17:30:00",
+    "displayDate": "14 de Febrero · 2027",
+    "displayTime": "17:30 HRS",
+    "city": "La Paz, Bolivia",
+    "hashtag": "#CamilaYSebastian2027",
+    "quote": "El amor no consiste en mirarse el uno al otro, sino en mirar juntos en la misma dirección.",
+    "quoteAuthor": "Antoine de Saint-Exupéry",
+    "message": "Hay momentos en la vida que son especiales por sí solos, pero compartirlos con las personas que más queremos los convierte en inolvidables."
+  },
+  "parents": {
+    "brideParents": [
+      "Sr. Alejandro Valdivia Morales",
+      "Sra. Elena Montenegro de Valdivia"
+    ],
+    "groomParents": [
+      "Sr. Ricardo Alcázar Sanjinés",
+      "Sra. Claudia Villarroel de Alcázar"
+    ],
+    "godparents": [
+      "Padrinos de Religión: Ing. Fernando Laredo & Sra. Sofía Terán",
+      "Padrinos de Aro: Dr. Mauricio Quiroga & Sra. Daniela Paz"
+    ]
+  },
+  "giftRegistry": {
+    "title": "Detalle de Cariño",
+    "description": "Nuestro mejor regalo es tu presencia en este día tan esperado. Si deseas hacernos llegar un obsequio adicional, dispondremos de recepción de sobres y cuenta bancaria.",
+    "bankName": "Banco Nacional de Bolivia (BNB)",
+    "accountHolder": "Sebastián Alcázar / Camila Valdivia",
+    "accountNumber": "150-2489103-02"
+  },
+  "gallery": [
+    {
+      "url": "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=80",
+      "caption": "El inicio de nuestro para siempre"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1000&q=80",
+      "caption": "Una promesa escrita en el alma"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1000&q=80",
+      "caption": "Caminando juntos hacia el altar"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=1000&q=80",
+      "caption": "Dos historias, un mismo destino"
+    }
+  ],
+  "itinerary": [
+    {
+      "time": "17:30 hrs",
+      "title": "Ceremonia Religiosa",
+      "subtitle": "Bendición Nupcial",
+      "description": "Uniremos nuestras vidas ante Dios en una ceremonia íntima llena de fe y emoción."
+    },
+    {
+      "time": "19:00 hrs",
+      "title": "Cóctel de Bienvenida",
+      "subtitle": "Jardines del Salón",
+      "description": "Recepción con música de cuerdas en vivo y bocaditos de autor."
+    },
+    {
+      "time": "20:00 hrs",
+      "title": "Entrada de los Novios & Vals",
+      "subtitle": "Salón Principal",
+      "description": "Nuestro primer baile como esposos y el tradicional brindis de honor."
+    },
+    {
+      "time": "21:15 hrs",
+      "title": "Cena de Gala & Celebración",
+      "subtitle": "Noche Inolvidable",
+      "description": "Banquete especial seguido de música en vivo y baile hasta el amanecer."
+    }
+  ],
+  "locations": [
+    {
+      "type": "Ceremonia Religiosa",
+      "name": "Iglesia de San Miguel Arcángel",
+      "address": "Av. Montenegro, San Miguel, Zona Sur",
+      "time": "17:30 hrs",
+      "mapsUrl": "https://maps.google.com/?q=Iglesia+San+Miguel+La+Paz+Bolivia"
+    },
+    {
+      "type": "Recepción Social",
+      "name": "Jardines & Salón Los Tajibos",
+      "address": "Calle 27 de Cota Cota #450, Zona Sur",
+      "time": "19:00 hrs",
+      "mapsUrl": "https://maps.google.com/?q=Cota+Cota+Calle+27+La+Paz+Bolivia"
+    }
+  ]
+}

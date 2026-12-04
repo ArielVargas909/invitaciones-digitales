@@ -1,0 +1,86 @@
+{
+  "event": {
+    "type": "Graduación de Secundaria",
+    "school": "Unidad Educativa Simón Bolívar",
+    "title": "Promoción 2026",
+    "graduate": "Mateo Alejandro Rojas",
+    "motto": "El futuro comienza hoy",
+    "date": "2026-12-05T19:00:00",
+    "hashtag": "#Promo2026",
+    "message": "Seis años de esfuerzo, risas y sueños compartidos llegan a su meta. Queremos celebrar este logro contigo, porque nada de esto habría sido posible sin tu apoyo."
+  },
+  "locations": [
+    {
+      "name": "Coliseo de la Unidad Educativa",
+      "address": "Av. Principal #123, Zona Central",
+      "time": "19:00 hrs",
+      "mapsUrl": "https://maps.google.com/?q=Coliseo+La+Paz"
+    },
+    {
+      "name": "Salón de Eventos Nueva Era",
+      "address": "Calle 15 de Calacoto, Zona Sur",
+      "time": "21:30 hrs",
+      "mapsUrl": "https://maps.google.com/?q=Calacoto+Calle+15"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "19:00 hrs",
+      "activity": "Ingreso de la Promoción",
+      "description": "Desfile de bachilleres con toga y birrete junto a sus padrinos."
+    },
+    {
+      "time": "20:00 hrs",
+      "activity": "Acto Académico y Juramento",
+      "description": "Palabras de la dirección, entrega de diplomas y juramento de la promoción."
+    },
+    {
+      "time": "21:30 hrs",
+      "activity": "Cena de Gala",
+      "description": "Brindis de honor y cena junto a familiares y amigos."
+    },
+    {
+      "time": "23:00 hrs",
+      "activity": "¡Lanzamiento de Birretes y Fiesta!",
+      "description": "El gran momento: birretes al aire y pista de baile abierta hasta el amanecer."
+    }
+  ],
+  "entertainment": {
+    "music": [
+      "Coro de la Promoción (20:30 hrs)",
+      "DJ en vivo y banda tropical (23:00 hrs)"
+    ],
+    "games": [
+      "Video recuerdo de los seis años de colegio",
+      "Cabina de fotos con accesorios de graduación",
+      "Lanzamiento de birretes"
+    ]
+  },
+  "honorees": [
+    "Padrino de Promoción: Lic. Roberto Morales",
+    "Madrina de Brindis: Prof. Elena Vargas",
+    "Director de la Unidad Educativa: Lic. Martín Alcázar"
+  ],
+  "gallery": [
+    "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop",
+    "/foto graduacion.webp",
+    "https://images.unsplash.com/photo-1627556704302-624286467c65?q=80&w=800&auto=format&fit=crop"
+  ],
+  "logistics": {
+    "dressCode": "Formal / Elegante. Los graduandos asisten con toga y birrete.",
+    "rules": [
+      "Puntualidad estricta para el ingreso al acto académico",
+      "Apagar o silenciar celulares durante el juramento",
+      "No se permite confeti metálico dentro del coliseo"
+    ]
+  },
+  "protocol": {
+    "gifts": "Buzón de sobres y mesa de presentes en la recepción",
+    "accommodations": "Parqueo disponible en el colegio. Sugerimos Hotel Presidente para familiares del interior."
+  },
+  "extras": {
+    "hashtag": "#Promo2026",
+    "wifi": "Red: Promo2026 / Pass: Bachilleres"
+  }
+}
