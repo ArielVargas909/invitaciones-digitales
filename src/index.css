@@ -2,3 +2,81 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   Accesibilidad global (WCAG 2.1 AA)
+   - Enlace de salto para teclado (.sr-skip-link)
+   - Indicador :focus-visible consistente y de alto contraste
+   - Respeto global a prefers-reduced-motion (sin animaciones infinitas)
+   ========================================================================== */
+
+.sr-skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 300;
+  padding: 0.65rem 1.1rem;
+  border: 2px solid #1b1230;
+  border-radius: 999px;
+  background: #ffc93c;
+  color: #1b1230;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 4px 4px 0 #1b1230;
+  transform: translateY(-200%);
+  transition: transform 0.15s ease;
+}
+
+.sr-skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+:where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [role='button'],
+    [tabindex]:not([tabindex='-1'])
+  ):focus-visible {
+  outline: 3px solid #6742f5;
+  outline-offset: 3px;
+}
+
+.ff-footer :where(a, button):focus-visible,
+.ff-bento :where(a, button):focus-visible,
+.ff-final :where(a, button):focus-visible {
+  outline-color: #ffc93c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Desactiva por completo capas decorativas y bucles infinitos */
+  .tp-p,
+  .ff-blob,
+  .ff-shape,
+  .ff-phone,
+  .ff-chip,
+  .ff-new,
+  .ff-wa,
+  .animate-pulse,
+  .animate-bounce,
+  .animate-ping,
+  .animate-spin {
+    animation: none !important;
+  }
+}

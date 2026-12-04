@@ -2,15 +2,81 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fff8f1" />
+    <title>Eventos &amp; Papel · Invitaciones Digitales Interactivas</title>
+    <meta
+      name="description"
+      content="Invitaciones digitales interactivas para bodas, 15 años, cumpleaños, graduaciones y más. Con animaciones, música, ubicación GPS y cuenta regresiva listas para compartir por WhatsApp."
+    />
+    <link rel="canonical" href="https://eventosypapel.com/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
+
+    <!-- Open Graph / WhatsApp / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Eventos &amp; Papel" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:url" content="https://eventosypapel.com/" />
+    <meta property="og:title" content="Eventos &amp; Papel · Invitaciones Digitales Interactivas" />
+    <meta
+      property="og:description"
+      content="Invitaciones digitales interactivas para bodas, 15 años, cumpleaños, graduaciones y más. Con animaciones, música, ubicación GPS y cuenta regresiva listas para compartir por WhatsApp."
+    />
+    <meta property="og:image" content="https://eventosypapel.com/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Eventos &amp; Papel · Invitaciones Digitales Interactivas" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Eventos &amp; Papel · Invitaciones Digitales Interactivas" />
+    <meta
+      name="twitter:description"
+      content="Invitaciones digitales interactivas para bodas, 15 años, cumpleaños, graduaciones y más. Con animaciones, música, ubicación GPS y cuenta regresiva listas para compartir por WhatsApp."
+    />
+    <meta name="twitter:image" content="https://eventosypapel.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="Eventos &amp; Papel · Invitaciones Digitales Interactivas" />
+
+    <!-- Compatibilidad con rutas GitHub Pages (404.html) y enlaces antiguos con #/ -->
+    <script>
+      (function () {
+        var l = window.location;
+        if (l.search) {
+          var params = new URLSearchParams(l.search);
+          var p = params.get('p');
+          if (p && p.charAt(0) === '/' && p.charAt(1) !== '/') {
+            params.delete('p');
+            var extra = params.toString();
+            var sep = p.indexOf('?') === -1 ? '?' : '&';
+            window.history.replaceState(null, '', p + (extra ? sep + extra : '') + l.hash);
+          }
+        }
+        if (l.hash && l.hash.indexOf('#/') === 0) {
+          var next = l.hash.slice(1);
+          if (next.charAt(1) !== '/') {
+            if (l.search && next.indexOf('?') === -1) next += l.search;
+            window.history.replaceState(null, '', next);
+          }
+        }
+      })();
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Great+Vibes&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap"
       rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Bangers&family=Caveat:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@500&family=Creepster&family=Dancing+Script:wght@700&family=Fredoka:wght@400;700&family=Great+Vibes&family=Inter:wght@400;600;700;800&family=Lora:ital,wght@0,400;1,400&family=Montserrat:wght@400;700;800&family=Orbitron:wght@800&family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,700;0,800;1,400;1,700;1,800&family=Righteous&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
-    <title>Invitación Digital</title>
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Bangers&family=Caveat:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@500&family=Creepster&family=Dancing+Script:wght@700&family=Fredoka:wght@400;700&family=Great+Vibes&family=Inter:wght@400;600;700;800&family=Lora:ital,wght@0,400;1,400&family=Montserrat:wght@400;700;800&family=Orbitron:wght@800&family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,700;0,800;1,400;1,700;1,800&family=Righteous&display=swap"
+      />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>
