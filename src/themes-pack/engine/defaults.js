@@ -193,7 +193,7 @@ function buildContent(category, c) {
     sub: c.sub ?? '',
     date: c.date,
     message: c.message ?? d.message,
-    labels: { ...d.labels, ...(c.labels ?? {}) },
+    labels: { ...d.labels, ...c.labels },
     locations,
     timeline: (c.timeline ?? d.timeline).map(([m, activity, description]) => ({
       time: fmtTime(base, m),
