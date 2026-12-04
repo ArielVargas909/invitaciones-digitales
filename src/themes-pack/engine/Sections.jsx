@@ -1,29 +1,11 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useState } from 'react';
 import { Clock, MapPin, Navigation, Music, Sparkles, Shirt, ShieldAlert, Gift, Car, Hash, MessageCircle } from 'lucide-react';
 import { ICONS } from './icons';
 import { fmtDate } from './defaults';
-
-const pad = (n) => String(n).padStart(2, '0');
-
-function calcCountdown(target) {
-  const diff = Math.max(0, new Date(target).getTime() - Date.now());
-  return {
-    done: diff === 0,
-    days: Math.floor(diff / 86400000),
-    hours: Math.floor((diff / 3600000) % 24),
-    minutes: Math.floor((diff / 60000) % 60),
-    seconds: Math.floor((diff / 1000) % 60)
-  };
-}
+import useCountdown, { padCountdown } from '../../hooks/useCountdown';
 
 const PackCountdown = memo(function PackCountdown({ target }) {
-  const [cd, setCd] = useState(() => calcCountdown(target));
-
-  useEffect(() => {
-    setCd(calcCountdown(target));
-    const id = setInterval(() => setCd(calcCountdown(target)), 1000);
-    return () => clearInterval(id);
-  }, [target]);
+  const cd = useCountdown(target);
 
   if (cd.done) {
     return <p className="eng-h2">¡Hoy es el gran día!</p>;
@@ -31,9 +13,9 @@ const PackCountdown = memo(function PackCountdown({ target }) {
 
   const units = [
     ['Días', cd.days],
-    ['Horas', pad(cd.hours)],
-    ['Min', pad(cd.minutes)],
-    ['Seg', pad(cd.seconds)]
+    ['Horas', padCountdown(cd.hours)],
+    ['Min', padCountdown(cd.minutes)],
+    ['Seg', padCountdown(cd.seconds)],
   ];
 
   return (

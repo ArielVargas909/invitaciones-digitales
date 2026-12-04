@@ -1,27 +1,9 @@
-import { memo, useEffect, useState } from 'react';
+import { memo } from 'react';
 import { PARTY_COLORS } from './Decorations';
-
-const pad = (n) => String(n).padStart(2, '0');
-
-function calc(target) {
-  const diff = Math.max(0, new Date(target).getTime() - Date.now());
-  return {
-    done: diff === 0,
-    days: Math.floor(diff / 86400000),
-    hours: Math.floor((diff / 3600000) % 24),
-    minutes: Math.floor((diff / 60000) % 60),
-    seconds: Math.floor((diff / 1000) % 60)
-  };
-}
+import useCountdown, { padCountdown } from '../../../hooks/useCountdown';
 
 const Countdown = memo(function Countdown({ target }) {
-  const [cd, setCd] = useState(() => calc(target));
-
-  useEffect(() => {
-    setCd(calc(target));
-    const id = setInterval(() => setCd(calc(target)), 1000);
-    return () => clearInterval(id);
-  }, [target]);
+  const cd = useCountdown(target);
 
   if (cd.done) {
     return <p className="bp-name text-3xl">¡Hoy es la fiesta!</p>;
@@ -29,9 +11,9 @@ const Countdown = memo(function Countdown({ target }) {
 
   const units = [
     ['Días', cd.days],
-    ['Horas', pad(cd.hours)],
-    ['Min', pad(cd.minutes)],
-    ['Seg', pad(cd.seconds)]
+    ['Horas', padCountdown(cd.hours)],
+    ['Min', padCountdown(cd.minutes)],
+    ['Seg', padCountdown(cd.seconds)],
   ];
 
   return (

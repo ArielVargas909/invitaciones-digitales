@@ -1,44 +1,18 @@
-import { memo, useState, useEffect } from 'react';
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import config from '../data/config.json';
-
-function calculateTimeLeft(eventDate) {
-  const difference = +new Date(eventDate) - +new Date();
-  let timeLeft = {};
-
-  if (difference > 0) {
-    timeLeft = {
-      Días: Math.floor(difference / (1000 * 60 * 60 * 24)),
-      Horas: Math.floor((difference / (1000 * 60 * 60)) % 24),
-      Minutos: Math.floor((difference / 1000 / 60) % 60),
-      Segundos: Math.floor((difference / 1000) % 60)
-    };
-  }
-  return timeLeft;
-}
+import useCountdown from '../../../hooks/useCountdown';
 
 const Countdown = memo(function Countdown({ date }) {
   const targetDate = date || config.boda?.event?.date || config.event?.date;
-  const [timeLeft, setTimeLeft] = useState(() => calculateTimeLeft(targetDate));
+  const { done, days, hours, minutes, seconds } = useCountdown(targetDate);
 
-  useEffect(() => {
-    setTimeLeft(calculateTimeLeft(targetDate));
-    const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft(targetDate));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [targetDate]);
-
-  const timerComponents = Object.keys(timeLeft).map((interval, index) => (
-    <div key={index} className="flex flex-col items-center mx-3 md:mx-5">
-      <span className="text-3xl md:text-5xl font-serif botanical-accent">
-        {timeLeft[interval]}
-      </span>
-      <span className="text-xs uppercase tracking-wider opacity-75 mt-1">
-        {interval}
-      </span>
-    </div>
-  ));
+  const units = [
+    ['Días', days],
+    ['Horas', hours],
+    ['Minutos', minutes],
+    ['Segundos', seconds],
+  ];
 
   return (
     <section className="py-6 botanical-card rounded-2xl flex flex-col items-center justify-center">
@@ -49,8 +23,17 @@ const Countdown = memo(function Countdown({ date }) {
         transition={{ duration: 0.8 }}
         className="flex"
       >
-        {timerComponents.length ? (
-          timerComponents
+        {!done ? (
+          units.map(([interval, value]) => (
+            <div key={interval} className="flex flex-col items-center mx-3 md:mx-5">
+              <span className="text-3xl md:text-5xl font-serif botanical-accent">
+                {value}
+              </span>
+              <span className="text-xs uppercase tracking-wider opacity-75 mt-1">
+                {interval}
+              </span>
+            </div>
+          ))
         ) : (
           <span className="text-xl font-serif botanical-accent">¡El gran día ha llegado!</span>
         )}

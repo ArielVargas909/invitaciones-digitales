@@ -1,42 +1,17 @@
-import { memo, useState, useEffect } from 'react';
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import config from '../data/config.json';
-
-function calculateTimeLeft() {
-  const difference = +new Date(config.event.date) - +new Date();
-  let timeLeft = {};
-
-  if (difference > 0) {
-    timeLeft = {
-      Días: Math.floor(difference / (1000 * 60 * 60 * 24)),
-      Horas: Math.floor((difference / (1000 * 60 * 60)) % 24),
-      Minutos: Math.floor((difference / 1000 / 60) % 60),
-      Segundos: Math.floor((difference / 1000) % 60)
-    };
-  }
-  return timeLeft;
-}
+import useCountdown from '../../../hooks/useCountdown';
 
 const Countdown = memo(function Countdown() {
-  const [timeLeft, setTimeLeft] = useState(() => calculateTimeLeft());
+  const { done, days, hours, minutes, seconds } = useCountdown(config.event.date);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const timerComponents = Object.keys(timeLeft).map((interval, index) => (
-    <div key={index} className="flex flex-col items-center mx-3 md:mx-5">
-      <span className="text-3xl md:text-5xl font-serif academic-accent">
-        {timeLeft[interval]}
-      </span>
-      <span className="text-xs uppercase tracking-wider opacity-75 mt-1 font-sans">
-        {interval}
-      </span>
-    </div>
-  ));
+  const units = [
+    ['Días', days],
+    ['Horas', hours],
+    ['Minutos', minutes],
+    ['Segundos', seconds],
+  ];
 
   return (
     <section className="py-6 academic-card flex flex-col items-center justify-center rounded-xl">
@@ -47,8 +22,17 @@ const Countdown = memo(function Countdown() {
         transition={{ duration: 0.8 }}
         className="flex"
       >
-        {timerComponents.length ? (
-          timerComponents
+        {!done ? (
+          units.map(([interval, value]) => (
+            <div key={interval} className="flex flex-col items-center mx-3 md:mx-5">
+              <span className="text-3xl md:text-5xl font-serif academic-accent">
+                {value}
+              </span>
+              <span className="text-xs uppercase tracking-wider opacity-75 mt-1 font-sans">
+                {interval}
+              </span>
+            </div>
+          ))
         ) : (
           <span className="text-xl font-serif academic-accent">¡Llegó el día de la graduación!</span>
         )}
