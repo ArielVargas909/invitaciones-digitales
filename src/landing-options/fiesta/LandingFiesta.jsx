@@ -24,10 +24,24 @@ import {
   Palette,
   PenLine,
   Share2,
-  Layers
+  Layers,
+  Check,
+  Plus,
+  QrCode,
+  Tag
 } from 'lucide-react';
-import { BRAND_LOGO, BRAND_LOGO_SRCSET, TIKTOK_URL, whatsappUrl, whatsappForTemplate } from '../shared/contact';
-import { CATEGORIES, TEMPLATES, categoryLabel } from '../shared/templates';
+import {
+  BRAND_LOGO,
+  BRAND_LOGO_SRCSET,
+  TIKTOK_URL,
+  whatsappUrl,
+  whatsappForTemplate,
+  whatsappForPackage
+} from '../shared/contact';
+import { CATEGORIES, STYLES, TEMPLATES, categoryLabel, styleLabel } from '../shared/templates';
+import { PRICING_PACKAGES, ORDER_SUMMARY, FAQ_ITEMS, formatPriceBs } from '../shared/pricing';
+import { TESTIMONIALS } from '../shared/testimonials';
+import { track } from '../shared/analytics';
 import TemplatePreview, { SCENES } from '../shared/TemplatePreview';
 import Reveal from '../shared/Reveal';
 import { WhatsAppIcon, TikTokIcon } from '../shared/Icons';
@@ -191,14 +205,17 @@ const CatalogCard = memo(function CatalogCard({ t, onOpenDemo }) {
     >
       <Link
         to={t.route}
-        onClick={onOpenDemo}
+        onClick={() => {
+          track('cta_catalog_demo', { placement: 'catalog_card_media', templateId: t.id, templateTitle: t.title });
+          onOpenDemo();
+        }}
         className="ff-card-media"
         aria-label={`Ver demo: ${t.title}`}
       >
         <TemplatePreview scene={t.scene} />
         {t.isNew && <span className="ff-new">¡Nuevo!</span>}
         <span className="ff-card-open">
-          Ver demo <ArrowUpRight className="h-4 w-4" />
+          Ver demo <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </span>
       </Link>
 
@@ -210,19 +227,29 @@ const CatalogCard = memo(function CatalogCard({ t, onOpenDemo }) {
         <div className="mt-4 flex items-center gap-2">
           <Link
             to={t.route}
-            onClick={onOpenDemo}
+            onClick={() => {
+              track('cta_catalog_demo', { placement: 'catalog_card_button', templateId: t.id, templateTitle: t.title });
+              onOpenDemo();
+            }}
             className="ff-btn !px-4 !py-2 !text-xs"
           >
             <span>Ver demo</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
           <a
             href={whatsappForTemplate(t.title)}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() =>
+              track('cta_whatsapp', {
+                placement: 'catalog_card',
+                templateId: t.id,
+                templateTitle: t.title,
+              })
+            }
             className="ff-btn ff-btn--green !px-4 !py-2 !text-xs"
           >
-            <WhatsAppIcon className="h-3.5 w-3.5" />
+            <WhatsAppIcon className="h-3.5 w-3.5" aria-hidden="true" />
             <span>La quiero</span>
           </a>
         </div>
@@ -241,6 +268,13 @@ export default function LandingFiesta() {
     const saved = readCatalogState();
     return saved?.category && CATEGORIES.some((c) => c.id === saved.category)
       ? saved.category
+      : 'todos';
+  });
+
+  const [styleFilter, setStyleFilter] = useState(() => {
+    const saved = readCatalogState();
+    return saved?.styleFilter && STYLES.some((s) => s.id === saved.styleFilter)
+      ? saved.styleFilter
       : 'todos';
   });
 
@@ -268,10 +302,10 @@ export default function LandingFiesta() {
     return () => observer.disconnect();
   }, []);
 
-  // Guardar categoría y cantidad de diseños visibles cuando cambian
+  // Guardar categoría, estilo y cantidad de diseños visibles cuando cambian
   useEffect(() => {
-    writeCatalogState({ category, shown });
-  }, [category, shown]);
+    writeCatalogState({ category, styleFilter, shown });
+  }, [category, styleFilter, shown]);
 
   // Restaurar la posición exacta del scroll al regresar desde una demo y limpiar scrollY después
   useEffect(() => {
@@ -299,10 +333,11 @@ export default function LandingFiesta() {
   const handleOpenDemo = useCallback(() => {
     writeCatalogState({
       category,
+      styleFilter,
       shown,
       scrollY: window.scrollY
     });
-  }, [category, shown]);
+  }, [category, styleFilter, shown]);
 
   const shapes = useMemo(() => {
     const r = seeded(909);
@@ -319,21 +354,34 @@ export default function LandingFiesta() {
   }, []);
 
   const pickCategories = CATEGORIES.filter((c) => c.id !== 'todos' && TEMPLATES.some((t) => t.category === c.id));
-  const filtered = category === 'todos' ? TEMPLATES : TEMPLATES.filter((t) => t.category === category);
+  const filtered = TEMPLATES.filter((t) => {
+    const matchCategory = category === 'todos' || t.category === category;
+    const matchStyle = styleFilter === 'todos' || t.style === styleFilter;
+    return matchCategory && matchStyle;
+  });
   const visible = filtered.slice(0, shown);
   const remaining = filtered.length - visible.length;
 
   const choose = (id) => {
+    track('catalog_filter_category', { category: id });
     setCategory(id);
     setShown(PAGE_SIZE);
     scrollToId('catalogo');
   };
 
-  const steps = [
-    { icon: Palette, title: 'Elige tu diseño', text: 'Abre las demos y prueba cada animación desde tu celular.' },
-    { icon: PenLine, title: 'La personalizamos', text: 'Nombres, fecha, fotos, ubicación con GPS, itinerario y música.' },
-    { icon: Share2, title: 'Compártela', text: 'Un solo enlace listo para enviar por WhatsApp a todos tus invitados.' }
-  ];
+  const chooseStyle = (id) => {
+    track('catalog_filter_style', { style: id });
+    setStyleFilter(id);
+    setShown(PAGE_SIZE);
+  };
+
+  const resetFilters = () => {
+    setCategory('todos');
+    setStyleFilter('todos');
+    setShown(PAGE_SIZE);
+  };
+
+  const stepIcons = [Palette, PenLine, Share2];
 
   return (
     <div className="ff-root eyp-protect min-h-screen overflow-x-clip font-sans">
@@ -363,13 +411,21 @@ export default function LandingFiesta() {
           </span>
         </button>
 
-        <nav aria-label="Navegación principal" className="hidden items-center gap-6 text-sm font-semibold md:flex">
+        <nav aria-label="Navegación principal" className="hidden items-center gap-5 text-sm font-semibold md:flex">
           <button type="button" onClick={() => scrollToId('eventos')} className="ff-link">Tu evento</button>
           <button type="button" onClick={() => scrollToId('catalogo')} className="ff-link">Catálogo</button>
-          <button type="button" onClick={() => scrollToId('como-funciona')} className="ff-link">Cómo funciona</button>
+          <button type="button" onClick={() => scrollToId('precios')} className="ff-link">Precios</button>
+          <button type="button" onClick={() => scrollToId('como-funciona')} className="ff-link">Cómo pedir</button>
+          <button type="button" onClick={() => scrollToId('preguntas')} className="ff-link">Preguntas</button>
         </nav>
 
-        <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className="ff-btn ff-btn--green !px-4 !py-2 !text-xs">
+        <a
+          href={whatsappUrl()}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => track('cta_whatsapp', { placement: 'header' })}
+          className="ff-btn ff-btn--green !px-4 !py-2 !text-xs"
+        >
           <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
           <span>Cotizar</span>
         </a>
@@ -408,12 +464,25 @@ export default function LandingFiesta() {
             </p>
 
             <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
-              <button type="button" onClick={() => scrollToId('catalogo')} className="ff-btn">
+              <button
+                type="button"
+                onClick={() => {
+                  track('cta_hero_catalog', { placement: 'hero' });
+                  scrollToId('catalogo');
+                }}
+                className="ff-btn"
+              >
                 <span>Ver catálogo</span>
-                <ArrowDown className="h-4 w-4" />
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
               </button>
-              <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className="ff-btn ff-btn--green">
-                <WhatsAppIcon className="h-4 w-4" />
+              <a
+                href={whatsappUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('cta_whatsapp', { placement: 'hero' })}
+                className="ff-btn ff-btn--green"
+              >
+                <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
                 <span>Cotizar por WhatsApp</span>
               </a>
             </div>
@@ -501,8 +570,14 @@ export default function LandingFiesta() {
                   Sin impresiones costosas ni esperas. Comparte tu invitación al instante por WhatsApp.
                 </p>
               </div>
-              <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className="ff-btn ff-btn--light shrink-0">
-                <WhatsAppIcon className="h-4 w-4" />
+              <a
+                href={whatsappUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('cta_whatsapp', { placement: 'bento_eco' })}
+                className="ff-btn ff-btn--light shrink-0"
+              >
+                <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
                 <span>Quiero la mía</span>
               </a>
             </div>
@@ -521,17 +596,20 @@ export default function LandingFiesta() {
             </p>
           </Reveal>
 
-          <div className="mb-8 flex flex-wrap items-center justify-center gap-3 text-sm font-semibold">
+          <div className="mb-5 flex flex-wrap items-center justify-center gap-3 text-sm font-semibold">
             <span>
               Mostrando: <b className="text-[var(--violet)]">{categoryLabel(category)}</b>
+              {styleFilter !== 'todos' && (
+                <>
+                  {' '}· <b className="text-[var(--coral)]">{styleLabel(styleFilter)}</b>
+                </>
+              )}
+              <span className="ml-1.5 text-xs font-bold text-[#5d5470]">({filtered.length})</span>
             </span>
-            {category !== 'todos' && (
+            {(category !== 'todos' || styleFilter !== 'todos') && (
               <button
                 type="button"
-                onClick={() => {
-                  setCategory('todos');
-                  setShown(PAGE_SIZE);
-                }}
+                onClick={resetFilters}
                 className="ff-reset"
               >
                 Ver todos
@@ -539,51 +617,276 @@ export default function LandingFiesta() {
             )}
             <button
               type="button"
-              onClick={() => setQuickSampleOpen(true)}
+              onClick={() => {
+                track('cta_quick_sample', { placement: 'catalog_header' });
+                setQuickSampleOpen(true);
+              }}
               className="ff-btn !bg-[#ffc93c] !text-[#1b1230] !px-4 !py-2 !text-xs !shadow-[3px_3px_0_#1b1230]"
             >
-              <Layers className="h-3.5 w-3.5" />
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Muestra rápida</span>
             </button>
           </div>
 
-          <motion.div layout className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            <AnimatePresence mode="popLayout">
-              {visible.map((t) => (
-                <CatalogCard key={t.id} t={t} onOpenDemo={handleOpenDemo} />
-              ))}
-            </AnimatePresence>
-          </motion.div>
+          {/* Filtro por estilo visual */}
+          <div
+            role="group"
+            aria-label="Filtrar plantillas por estilo"
+            className="mb-8 flex flex-wrap items-center justify-center gap-2"
+          >
+            {STYLES.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={styleFilter === s.id}
+                onClick={() => chooseStyle(s.id)}
+                className={`ff-style-chip ${styleFilter === s.id ? 'is-active' : ''}`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {visible.length === 0 ? (
+            <div className="mx-auto max-w-md rounded-3xl border-2 border-[#1b1230] bg-white p-8 text-center shadow-[5px_5px_0_#1b1230]">
+              <p className="font-serif text-lg font-bold">
+                No hay plantillas en esta combinación de evento y estilo.
+              </p>
+              <p className="mt-2 text-sm text-[#5d5470]">
+                Prueba otro estilo o restablece los filtros para ver toda la colección.
+              </p>
+              <button type="button" onClick={resetFilters} className="ff-btn mt-5 !px-5 !py-2.5 !text-xs">
+                Mostrar todos los diseños
+              </button>
+            </div>
+          ) : (
+            <motion.div layout className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <AnimatePresence mode="popLayout">
+                {visible.map((t) => (
+                  <CatalogCard key={t.id} t={t} onOpenDemo={handleOpenDemo} />
+                ))}
+              </AnimatePresence>
+            </motion.div>
+          )}
 
           {remaining > 0 && (
             <div className="mt-12 text-center">
-              <button type="button" onClick={() => setShown((n) => n + PAGE_SIZE)} className="ff-btn">
+              <button
+                type="button"
+                onClick={() => {
+                  track('catalog_load_more', { shownAfter: shown + PAGE_SIZE, remaining: remaining - PAGE_SIZE });
+                  setShown((n) => n + PAGE_SIZE);
+                }}
+                className="ff-btn"
+              >
                 <span>Ver más diseños ({remaining})</span>
-                <ArrowDown className="h-4 w-4" />
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           )}
         </div>
       </section>
 
-      {/* ---------- Cómo funciona ---------- */}
-      <section id="como-funciona" className="px-5 py-16 md:py-24">
+      {/* ---------- Precios (3 paquetes editables en shared/pricing.js) ---------- */}
+      <section id="precios" className="px-5 py-16 md:py-24">
+        <div className="mx-auto max-w-6xl">
+          <Reveal className="mb-12 text-center">
+            <p className="ff-eyebrow">Paquetes claros</p>
+            <h2 className="mt-2 font-serif text-3xl font-extrabold md:text-5xl">Elige tu paquete ideal</h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm text-[#5d5470] md:text-base">
+              Todas nuestras invitaciones se entregan listas para compartir por WhatsApp. Selecciona el paquete que necesitas y cotiza al instante.
+            </p>
+          </Reveal>
+
+          <div className="grid gap-6 lg:grid-cols-3">
+            {PRICING_PACKAGES.map((pkg, i) => (
+              <Reveal key={pkg.id} delay={i * 0.08}>
+                <article className={`ff-price-card ${pkg.highlight ? 'ff-price-card--highlight' : ''}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="ff-pill">{pkg.badge}</span>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#5d5470]">
+                      <Clock className="h-3.5 w-3.5 text-[var(--violet)]" aria-hidden="true" />
+                      {pkg.deliveryTime}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-4 font-serif text-2xl font-extrabold text-[#1b1230]">{pkg.name}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#5d5470]">{pkg.tagline}</p>
+
+                  <div className="mt-5 border-y-2 border-dashed border-[#1b1230]/20 py-4">
+                    <p className="font-serif text-2xl font-extrabold text-[#1b1230]">
+                      {formatPriceBs(pkg.priceBs)}
+                    </p>
+                  </div>
+
+                  <ul className="mt-5 flex-1 space-y-2.5 text-sm text-[#1b1230]">
+                    {pkg.includes.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[#1b1230] bg-[#ffc93c] text-[#1b1230]"
+                        >
+                          <Check className="h-3 w-3" />
+                        </span>
+                        <span className="leading-snug">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <a
+                    href={whatsappForPackage(pkg)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      track('cta_pricing_package', {
+                        placement: 'pricing_section',
+                        packageId: pkg.id,
+                        packageName: pkg.name,
+                        priceBs: pkg.priceBs,
+                      })
+                    }
+                    className={`ff-btn mt-7 w-full ${pkg.highlight ? 'ff-btn--green' : ''}`}
+                  >
+                    <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
+                    <span>{pkg.ctaLabel}</span>
+                  </a>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Qué incluye / Cómo pedir / Plazo ---------- */}
+      <section id="como-funciona" className="ff-catalog px-5 py-16 md:py-24">
         <div className="mx-auto max-w-6xl">
           <Reveal className="mb-12 text-center">
             <p className="ff-eyebrow">Así de fácil</p>
-            <h2 className="mt-2 font-serif text-3xl font-extrabold md:text-5xl">Tres pasos y listo</h2>
+            <h2 className="mt-2 font-serif text-3xl font-extrabold md:text-5xl">
+              {ORDER_SUMMARY.howToOrderTitle}
+            </h2>
           </Reveal>
 
           <div className="grid gap-6 md:grid-cols-3">
-            {steps.map((s, i) => (
-              <Reveal key={s.title} delay={i * 0.12}>
-                <div className="ff-step">
-                  <span className="ff-step-num">{i + 1}</span>
-                  <s.icon className="h-7 w-7 text-[#7c5cff]" />
-                  <h3 className="mt-3 font-serif text-xl font-bold">{s.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#5d5470]">{s.text}</p>
+            {ORDER_SUMMARY.howToOrderSteps.map((s, i) => {
+              const StepIcon = stepIcons[i] ?? Sparkles;
+              return (
+                <Reveal key={s.title} delay={i * 0.1}>
+                  <div className="ff-step">
+                    <span className="ff-step-num">{i + 1}</span>
+                    <StepIcon className="h-7 w-7 text-[var(--violet)]" aria-hidden="true" />
+                    <h3 className="mt-3 font-serif text-xl font-bold">{s.title}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#5d5470]">{s.text}</p>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <Reveal>
+              <div className="ff-info-box">
+                <div className="flex items-center gap-2.5">
+                  <Sparkles className="h-5 w-5 text-[var(--violet)]" aria-hidden="true" />
+                  <h3 className="font-serif text-xl font-extrabold">{ORDER_SUMMARY.includesTitle}</h3>
                 </div>
-              </Reveal>
+                <ul className="mt-4 space-y-2.5 text-sm text-[#1b1230]">
+                  {ORDER_SUMMARY.includesItems.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--teal)]" aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Reveal>
+
+            <Reveal delay={0.08}>
+              <div className="ff-info-box flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <QrCode className="h-5 w-5 text-[var(--coral)]" aria-hidden="true" />
+                    <h3 className="font-serif text-xl font-extrabold">{ORDER_SUMMARY.deliveryTitle}</h3>
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-[#5d5470]">{ORDER_SUMMARY.deliveryNote}</p>
+                  <p className="mt-3 text-sm leading-relaxed text-[#1b1230] font-semibold">
+                    {ORDER_SUMMARY.paymentNote}
+                  </p>
+                </div>
+
+                <div className="mt-5">
+                  <a
+                    href={whatsappUrl('Hola Eventos & Papel, quisiera confirmar plazo de entrega y el QR para hacer mi pedido.')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => track('cta_whatsapp', { placement: 'delivery_and_qr' })}
+                    className="ff-btn ff-btn--green !px-5 !py-2.5 !text-xs"
+                  >
+                    <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
+                    <span>Consultar plazo y QR</span>
+                  </a>
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Prueba social (alimentada por shared/testimonials.js; oculta si está vacía) ---------- */}
+      {TESTIMONIALS.length > 0 && (
+        <section id="testimonios" className="px-5 py-16 md:py-20">
+          <div className="mx-auto max-w-6xl">
+            <Reveal className="mb-10 text-center">
+              <p className="ff-eyebrow">Clientes reales</p>
+              <h2 className="mt-2 font-serif text-3xl font-extrabold md:text-5xl">
+                Lo que dicen quienes ya celebraron
+              </h2>
+            </Reveal>
+
+            <div className="grid gap-6 md:grid-cols-3">
+              {TESTIMONIALS.map((item, i) => (
+                <Reveal key={item.id} delay={i * 0.08}>
+                  <blockquote className="ff-info-box flex flex-col justify-between">
+                    <p className="text-sm leading-relaxed text-[#1b1230]">“{item.quote}”</p>
+                    <footer className="mt-4 border-t border-[#1b1230]/15 pt-3">
+                      <p className="font-serif text-base font-bold text-[#1b1230]">{item.author}</p>
+                      {item.event && <p className="text-xs font-semibold text-[#5d5470]">{item.event}</p>}
+                    </footer>
+                  </blockquote>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------- Preguntas frecuentes (6 temas clave) ---------- */}
+      <section id="preguntas" className="px-5 py-16 md:py-24">
+        <div className="mx-auto max-w-4xl">
+          <Reveal className="mb-10 text-center">
+            <p className="ff-eyebrow">Resolvemos tus dudas</p>
+            <h2 className="mt-2 font-serif text-3xl font-extrabold md:text-5xl">Preguntas frecuentes</h2>
+          </Reveal>
+
+          <div className="space-y-3.5">
+            {FAQ_ITEMS.map((item) => (
+              <details
+                key={item.id}
+                className="ff-faq-item"
+                onToggle={(e) => {
+                  if (e.currentTarget.open) {
+                    track('faq_open', { questionId: item.id });
+                  }
+                }}
+              >
+                <summary className="ff-faq-summary">
+                  <span>{item.question}</span>
+                  <span className="ff-faq-icon" aria-hidden="true">
+                    <Plus className="h-4 w-4" />
+                  </span>
+                </summary>
+                <p className="ff-faq-answer">{item.answer}</p>
+              </details>
             ))}
           </div>
         </div>
@@ -597,7 +900,13 @@ export default function LandingFiesta() {
             <p className="mx-auto mt-3 max-w-lg text-base text-white/95">
               Cuéntanos qué vas a celebrar y te preparamos una cotización por WhatsApp.
             </p>
-            <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className="ff-btn ff-btn--light mt-7">
+            <a
+              href={whatsappUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track('cta_whatsapp', { placement: 'final_cta' })}
+              className="ff-btn ff-btn--light mt-7"
+            >
               <WhatsAppIcon className="h-5 w-5" aria-hidden="true" />
               <span>Cotizar mi invitación</span>
             </a>
@@ -617,14 +926,46 @@ export default function LandingFiesta() {
         </Suspense>
       )}
 
-      {/* ---------- WhatsApp flotante ---------- */}
-      <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" aria-label="Cotizar por WhatsApp" className="ff-wa">
-        <WhatsAppIcon className="h-6 w-6" />
+      {/* ---------- Barra CTA fija en móvil (visible sin scroll en 360x640) ---------- */}
+      <div className="ff-mobile-bar" role="region" aria-label="Accesos rápidos de cotización">
+        <button
+          type="button"
+          onClick={() => {
+            track('cta_mobile_bar_prices', { placement: 'mobile_sticky_bar' });
+            scrollToId('precios');
+          }}
+          className="ff-btn ff-btn--light flex-1 !px-3 !py-2.5 !text-xs !shadow-[3px_3px_0_#1b1230]"
+        >
+          <Tag className="h-4 w-4" aria-hidden="true" />
+          <span>Precios</span>
+        </button>
+        <a
+          href={whatsappUrl()}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => track('cta_whatsapp', { placement: 'mobile_sticky_bar' })}
+          className="ff-btn ff-btn--green flex-[1.5] !px-3 !py-2.5 !text-xs !shadow-[3px_3px_0_#1b1230]"
+        >
+          <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
+          <span>Cotizar por WhatsApp</span>
+        </a>
+      </div>
+
+      {/* ---------- WhatsApp flotante (tablet y escritorio) ---------- */}
+      <a
+        href={whatsappUrl()}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Cotizar por WhatsApp"
+        onClick={() => track('cta_whatsapp', { placement: 'floating_desktop' })}
+        className="ff-wa"
+      >
+        <WhatsAppIcon className="h-6 w-6" aria-hidden="true" />
         <span className="hidden sm:inline">Cotizar Invitación</span>
       </a>
 
       {/* ---------- Pie de página ---------- */}
-      <footer className="ff-footer px-5 py-12">
+      <footer className="ff-footer px-5 pb-24 pt-12 sm:py-12">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 text-center sm:flex-row sm:text-left">
           <div className="flex flex-col items-center gap-3.5 sm:flex-row">
             <img
@@ -652,9 +993,10 @@ export default function LandingFiesta() {
             href={TIKTOK_URL}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => track('cta_tiktok', { placement: 'footer' })}
             className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] transition hover:bg-white/10"
           >
-            <TikTokIcon className="h-4 w-4 text-[#ffc93c]" />
+            <TikTokIcon className="h-4 w-4 text-[#ffc93c]" aria-hidden="true" />
             <span>Síguenos en TikTok</span>
           </a>
         </div>

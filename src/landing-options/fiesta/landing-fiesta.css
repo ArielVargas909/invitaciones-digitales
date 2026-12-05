@@ -20,7 +20,9 @@
 #eventos,
 #tu-evento,
 #catalogo,
-#como-funciona {
+#precios,
+#como-funciona,
+#preguntas {
   scroll-margin-top: 5.5rem;
 }
 
@@ -396,6 +398,26 @@
   background: var(--sun);
   cursor: pointer;
 }
+.ff-style-chip {
+  padding: 0.35rem 0.85rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--soft);
+  background: #fff;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.ff-style-chip:hover {
+  color: var(--ink);
+  background: #fff8f1;
+}
+.ff-style-chip.is-active {
+  color: var(--ink);
+  background: var(--sun);
+  box-shadow: 3px 3px 0 var(--ink);
+}
 .ff-card {
   display: flex;
   flex-direction: column;
@@ -497,6 +519,100 @@
   background: var(--coral);
 }
 
+/* ---------- Precios, información y FAQ ---------- */
+.ff-price-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.75rem 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 1.6rem;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--ink);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.ff-price-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+.ff-price-card--highlight {
+  background: #fffdf8;
+  box-shadow: 8px 8px 0 var(--violet);
+}
+.ff-price-card--highlight:hover {
+  box-shadow: 10px 10px 0 var(--violet);
+}
+.ff-info-box {
+  height: 100%;
+  padding: 1.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.ff-faq-item {
+  border: 2px solid var(--ink);
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--ink);
+  overflow: hidden;
+}
+.ff-faq-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.05rem 1.25rem;
+  font-family: 'Playfair Display', serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.ff-faq-summary::-webkit-details-marker {
+  display: none;
+}
+.ff-faq-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--ink);
+  transition: transform 0.2s ease;
+}
+.ff-faq-item[open] .ff-faq-icon {
+  transform: rotate(45deg);
+}
+.ff-faq-answer {
+  padding: 0 1.25rem 1.15rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+/* ---------- Barra fija CTA en móvil (visible sin scroll en 360x640) ---------- */
+.ff-mobile-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  border-top: 2px solid var(--ink);
+  background: rgba(255, 248, 241, 0.96);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
 /* ---------- Cierre, WhatsApp, pie ---------- */
 .ff-final {
   padding: 3.5rem 1.5rem;
@@ -511,7 +627,7 @@
   right: 24px;
   bottom: 24px;
   z-index: 50;
-  display: flex;
+  display: none;
   align-items: center;
   gap: 0.6rem;
   padding: 0.85rem 1.15rem;
@@ -523,6 +639,14 @@
   background: #25d366;
   box-shadow: 4px 4px 0 var(--ink);
   animation: ff-wa-bounce 3s ease-in-out infinite;
+}
+@media (min-width: 640px) {
+  .ff-mobile-bar {
+    display: none;
+  }
+  .ff-wa {
+    display: flex;
+  }
 }
 .ff-footer {
   color: #fff;

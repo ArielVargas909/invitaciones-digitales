@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { X, ChevronLeft, ChevronRight, ArrowUpRight, Layers } from 'lucide-react';
 import { TEMPLATES, categoryLabel } from '../shared/templates';
 import { whatsappForTemplate } from '../shared/contact';
+import { track } from '../shared/analytics';
 import TemplatePreview from '../shared/TemplatePreview';
 import { WhatsAppIcon } from '../shared/Icons';
 
@@ -166,7 +167,8 @@ const QuickSampleModal = memo(function QuickSampleModal({ open, onClose, onOpenD
   const prevPkg = () => setPkgIndex((i) => (i - 1 + packages.length) % packages.length);
   const nextPkg = () => setPkgIndex((i) => (i + 1) % packages.length);
 
-  const handleDemoClick = () => {
+  const handleDemoClick = (tpl) => {
+    track('cta_catalog_demo', { placement: 'quick_sample_modal', templateId: tpl.id, templateTitle: tpl.title });
     navigatingAwayRef.current = true;
     if (onOpenDemo) onOpenDemo();
     onClose();
@@ -263,7 +265,7 @@ const QuickSampleModal = memo(function QuickSampleModal({ open, onClose, onOpenD
                 {/* Vista parcial/recortada en vivo */}
                 <Link
                   to={tpl.route}
-                  onClick={handleDemoClick}
+                  onClick={() => handleDemoClick(tpl)}
                   aria-label={`Ver demo ${tpl.title}`}
                   className="relative w-[118px] min-h-[96px] sm:w-full sm:h-44 shrink-0 overflow-hidden border-r-2 sm:border-r-0 sm:border-b-2 border-[#1b1230]"
                 >
@@ -290,7 +292,7 @@ const QuickSampleModal = memo(function QuickSampleModal({ open, onClose, onOpenD
                   <div className="mt-2 flex flex-row sm:flex-col gap-1.5">
                     <Link
                       to={tpl.route}
-                      onClick={handleDemoClick}
+                      onClick={() => handleDemoClick(tpl)}
                       className="ff-btn flex-1 !px-2.5 !py-1.5 !text-[10px] sm:!text-[11px] !shadow-[2px_2px_0_#ffc93c]"
                     >
                       <span>Ver demo</span>
@@ -300,6 +302,13 @@ const QuickSampleModal = memo(function QuickSampleModal({ open, onClose, onOpenD
                       href={whatsappForTemplate(tpl.title)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        track('cta_whatsapp', {
+                          placement: 'quick_sample_modal',
+                          templateId: tpl.id,
+                          templateTitle: tpl.title,
+                        })
+                      }
                       className="ff-btn ff-btn--green flex-1 !px-2.5 !py-1.5 !text-[10px] sm:!text-[11px] !shadow-[2px_2px_0_#1b1230]"
                     >
                       <WhatsAppIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
