@@ -156,12 +156,23 @@ BEGIN
   IF v_count <> 0 THEN RAISE EXCEPTION 'FAIL: get_guest_pass devolvió datos con token inválido'; END IF;
 
   -- --------------------------------------------------------------------------
-  -- 5. RPC submit_rsvp: validación y límite de frecuencia (máx. 5 / 10 min)
+  -- 5. RPC submit_rsvp: validación, honeypot, upsert por token y límite de frecuencia
   -- --------------------------------------------------------------------------
+  -- Rechaza honeypot relleno (bots)
+  v_failed := false;
+  BEGIN
+    PERFORM public.submit_rsvp('boda-ana-luis-test', true, 1, v_guest_token, NULL, NULL, 'Hola', 'https://spam.bot');
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'spam_detected' THEN v_failed := true; END IF;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'FAIL: submit_rsvp no rechazó el honeypot relleno';
+  END IF;
+
   -- Rechaza party_size mayor al cupo del invitado (cupo = 3, pide 5)
   v_failed := false;
   BEGIN
-    PERFORM public.submit_rsvp('boda-ana-luis-test', true, 5, v_guest_token, NULL, 'Vamos 5');
+    PERFORM public.submit_rsvp('boda-ana-luis-test', true, 5, v_guest_token, NULL, NULL, 'Vamos 5', NULL);
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM = 'party_size_exceeds_limit' THEN v_failed := true; END IF;
   END;
@@ -169,22 +180,25 @@ BEGIN
     RAISE EXCEPTION 'FAIL: submit_rsvp permitió superar el cupo del invitado';
   END IF;
 
-  -- Envío válido #1 (cuenta como intento #2 por el intento fallido? No: el rollback del subbloque revierte el insert en rate_limits)
-  v_res := public.submit_rsvp('boda-ana-luis-test', true, 2, v_guest_token, NULL, '¡Ahí estaremos!');
-  IF (v_res ->> 'party_size')::integer <> 2 THEN
-    RAISE EXCEPTION 'FAIL: submit_rsvp devolvió party_size inesperado';
+  -- Envío válido #1 (con restricciones alimentarias)
+  v_res := public.submit_rsvp('boda-ana-luis-test', true, 2, v_guest_token, NULL, 'Sin gluten', '¡Ahí estaremos!', NULL);
+  IF (v_res ->> 'party_size')::integer <> 2 OR (v_res ->> 'updated')::boolean <> false THEN
+    RAISE EXCEPTION 'FAIL: submit_rsvp #1 devolvió resultado inesperado: %', v_res;
   END IF;
 
-  -- Completar hasta 5 envíos válidos
-  PERFORM public.submit_rsvp('boda-ana-luis-test', true, 2, v_guest_token, NULL, 'Intento 2');
-  PERFORM public.submit_rsvp('boda-ana-luis-test', true, 2, v_guest_token, NULL, 'Intento 3');
-  PERFORM public.submit_rsvp('boda-ana-luis-test', true, 2, v_guest_token, NULL, 'Intento 4');
-  PERFORM public.submit_rsvp('boda-ana-luis-test', false, 0, v_guest_token, NULL, 'Intento 5');
+  -- Reenvíos #2..#5 con el mismo token: ACTUALIZAN la misma fila (sin duplicar)
+  v_res := public.submit_rsvp('boda-ana-luis-test', true, 3, v_guest_token, NULL, 'Vegetariano', 'Actualizado 2', NULL);
+  IF (v_res ->> 'updated')::boolean <> true OR (v_res ->> 'party_size')::integer <> 3 THEN
+    RAISE EXCEPTION 'FAIL: submit_rsvp #2 debió actualizar la fila existente: %', v_res;
+  END IF;
+  PERFORM public.submit_rsvp('boda-ana-luis-test', true, 2, v_guest_token, NULL, NULL, 'Actualizado 3', NULL);
+  PERFORM public.submit_rsvp('boda-ana-luis-test', true, 2, v_guest_token, NULL, NULL, 'Actualizado 4', NULL);
+  PERFORM public.submit_rsvp('boda-ana-luis-test', false, 0, v_guest_token, NULL, 'Sin lácteos', 'Actualizado 5', NULL);
 
   -- El 6.º intento dentro de 10 minutos debe ser bloqueado por rate_limit_exceeded
   v_failed := false;
   BEGIN
-    PERFORM public.submit_rsvp('boda-ana-luis-test', true, 1, v_guest_token, NULL, 'Intento 6');
+    PERFORM public.submit_rsvp('boda-ana-luis-test', true, 1, v_guest_token, NULL, NULL, 'Intento 6', NULL);
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM = 'rate_limit_exceeded' THEN v_failed := true; END IF;
   END;
@@ -193,14 +207,19 @@ BEGIN
   END IF;
 
   -- --------------------------------------------------------------------------
-  -- 6. Organizador A SÍ ve las confirmaciones de su invitación; Organizador B NO
+  -- 6. Organizador A ve EXACTAMENTE 1 fila actualizada (no 5 duplicadas); Org B ve 0
   -- --------------------------------------------------------------------------
   RESET ROLE;
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_org_a::text, 'role', 'authenticated')::text, true);
 
   SELECT count(*) INTO v_count FROM public.rsvps WHERE invitation_id = v_inv_pub;
-  IF v_count <> 5 THEN RAISE EXCEPTION 'FAIL: Org A debería ver sus 5 RSVPs, vio %', v_count; END IF;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'FAIL: Reenviar con mismo token duplicó filas (esperaba 1, vio %)', v_count; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.rsvps
+  WHERE invitation_id = v_inv_pub AND attending = false AND party_size = 0 AND dietary_restrictions = 'Sin lácteos';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'FAIL: La fila actualizada en rsvps no tiene los últimos valores'; END IF;
 
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_org_b::text, 'role', 'authenticated')::text, true);
   SELECT count(*) INTO v_count FROM public.rsvps WHERE invitation_id = v_inv_pub;
