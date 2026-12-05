@@ -36,22 +36,46 @@ BEGIN
   END IF;
 
   -- --------------------------------------------------------------------------
-  -- 1. Organizador A crea invitaciones (published, draft, expired), invitado y orden
+  -- 1. Organizador A crea borradores, intenta publicar sin pago (bloqueado),
+  --    crea pedido QR y el admin lo aprueba (pending -> review -> paid)
   -- --------------------------------------------------------------------------
+  -- Crear un admin en fixture
+  UPDATE public.organizers SET is_admin = false WHERE id IN (v_org_a, v_org_b);
+
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_org_a::text, 'role', 'authenticated')::text, true);
 
-  INSERT INTO public.invitations (organizer_id, slug, theme_slug, content, status, expires_at)
-  VALUES (v_org_a, 'boda-ana-luis-test', 'boda-rustica', '{"title":"Ana & Luis"}'::jsonb, 'published', now() + interval '30 days')
+  -- Sin pago, crear directamente como 'published' debe fallar
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.invitations (organizer_id, slug, theme_slug, content, status)
+    VALUES (v_org_a, 'boda-sin-pago-fail', 'boda-rustica', '{}'::jsonb, 'published');
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'payment_required_to_publish' THEN v_failed := true; END IF;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'FAIL: Organizador A pudo publicar una invitación sin pago';
+  END IF;
+
+  INSERT INTO public.invitations (organizer_id, slug, theme_slug, content, status)
+  VALUES (v_org_a, 'boda-ana-luis-test', 'boda-rustica', '{"title":"Ana & Luis"}'::jsonb, 'draft')
   RETURNING id INTO v_inv_pub;
 
   INSERT INTO public.invitations (organizer_id, slug, theme_slug, content, status)
   VALUES (v_org_a, 'boda-borrador-test', 'boda-rustica', '{}'::jsonb, 'draft')
   RETURNING id INTO v_inv_draft;
 
-  INSERT INTO public.invitations (organizer_id, slug, theme_slug, content, status, expires_at)
-  VALUES (v_org_a, 'boda-expirada-test', 'boda-rustica', '{}'::jsonb, 'published', now() - interval '1 day')
+  INSERT INTO public.invitations (organizer_id, slug, theme_slug, content, status)
+  VALUES (v_org_a, 'boda-expirada-test', 'boda-rustica', '{}'::jsonb, 'draft')
   RETURNING id INTO v_inv_exp;
+
+  -- Activar v_inv_pub y v_inv_exp como superusuario para probar el resto de políticas
+  RESET ROLE;
+  UPDATE public.invitations SET is_paid = true, status = 'published', expires_at = now() + interval '30 days' WHERE id = v_inv_pub;
+  UPDATE public.invitations SET is_paid = true, status = 'published', expires_at = now() - interval '1 day' WHERE id = v_inv_exp;
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_org_a::text, 'role', 'authenticated')::text, true);
 
   INSERT INTO public.guests (invitation_id, name, party_size)
   VALUES (v_inv_pub, 'Familia Pérez', 3)
