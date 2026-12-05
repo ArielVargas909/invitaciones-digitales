@@ -62,7 +62,7 @@ function LegacyHashRedirect() {
 function BackToCatalogButton() {
   const location = useLocation();
 
-  if (location.pathname === '/' || location.pathname === '') {
+  if (location.pathname === '/' || location.pathname === '' || location.pathname.startsWith('/i/')) {
     return null;
   }
 

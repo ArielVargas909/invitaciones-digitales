@@ -3,6 +3,7 @@ import { Clock, MapPin, Navigation, Music, Sparkles, Shirt, ShieldAlert, Gift, C
 import { ICONS } from './icons';
 import { fmtDate } from './defaults';
 import useCountdown, { padCountdown } from '../../hooks/useCountdown';
+import LiveRsvpCard from './LiveRsvpCard';
 
 const PackCountdown = memo(function PackCountdown({ target }) {
   const cd = useCountdown(target);
@@ -52,7 +53,7 @@ function InfoRow({ icon: Icon, title, children, delay }) {
 }
 
 /* ------------------------------ Inicio ------------------------------ */
-export function Hero({ t }) {
+export function Hero({ t, guestPass = null }) {
   const c = t.content;
   const Icon = ICONS[t.look.icon] ?? ICONS.Sparkles;
   const date = new Date(c.date);
@@ -67,6 +68,11 @@ export function Hero({ t }) {
           <Icon />
         </span>
       </div>
+      {guestPass?.name && (
+        <p className="eng-guest-pill eng-rise" style={{ '--d': '60ms' }}>
+          Invitación para <strong>{guestPass.name}</strong>
+        </p>
+      )}
       <p className="eng-kicker eng-rise" style={{ '--d': '100ms' }}>
         {c.kicker}
       </p>
@@ -234,7 +240,7 @@ export function Itinerary({ t }) {
 }
 
 /* ------------------------------ Ubicación ------------------------------ */
-export function Location({ t }) {
+export function Location({ t, guestPass = null, liveSlug = null }) {
   const c = t.content;
   const whatsapp = c.rsvp?.whatsapp?.replace(/\D/g, '');
   const rsvpUrl = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(c.rsvp.message)}` : null;
@@ -260,11 +266,15 @@ export function Location({ t }) {
         </div>
       ))}
 
-      {rsvpUrl && (
-        <a href={rsvpUrl} target="_blank" rel="noopener noreferrer" className="eng-btn eng-btn--alt mx-auto">
-          <MessageCircle className="h-4 w-4" />
-          Confirmar asistencia
-        </a>
+      {liveSlug ? (
+        <LiveRsvpCard slug={liveSlug} guestPass={guestPass} />
+      ) : (
+        rsvpUrl && (
+          <a href={rsvpUrl} target="_blank" rel="noopener noreferrer" className="eng-btn eng-btn--alt mx-auto">
+            <MessageCircle className="h-4 w-4" />
+            Confirmar asistencia
+          </a>
+        )
       )}
     </section>
   );

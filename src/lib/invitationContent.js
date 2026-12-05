@@ -1,0 +1,177 @@
+import { z } from 'zod';
+
+const safeHttpUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (val) => {
+      try {
+        const u = new URL(val);
+        return u.protocol === 'https:' || u.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'La URL debe usar protocolo http:// o https://' }
+  );
+
+const safeMediaUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (val) => {
+      if (val.startsWith('/') && !val.startsWith('//')) return true;
+      try {
+        const u = new URL(val);
+        return u.protocol === 'https:' || u.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'URL de recurso no permitida' }
+  );
+
+const isoDateString = z
+  .string()
+  .trim()
+  .min(4)
+  .max(64)
+  .refine((val) => !Number.isNaN(new Date(val).getTime()), {
+    message: 'Fecha inválida',
+  });
+
+const locationSchema = z.object({
+  name: z.string().trim().min(1).max(140),
+  address: z.string().trim().max(240).default(''),
+  time: z.string().trim().max(80).default(''),
+  mapsUrl: safeHttpUrl.optional(),
+});
+
+const timelineItemSchema = z.object({
+  time: z.string().trim().min(1).max(40),
+  activity: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(260).default(''),
+});
+
+const labelsSchema = z.object({
+  logistics: z.string().trim().min(1).max(80).optional(),
+  gallery: z.string().trim().min(1).max(80).optional(),
+  itinerary: z.string().trim().min(1).max(80).optional(),
+  location: z.string().trim().min(1).max(80).optional(),
+});
+
+const logisticsSchema = z.object({
+  dress: z.string().trim().max(240).optional(),
+  rules: z.array(z.string().trim().min(1).max(200)).max(10).optional(),
+  gifts: z.string().trim().max(320).optional(),
+  parking: z.string().trim().max(240).optional(),
+  hashtag: z.string().trim().max(80).optional(),
+});
+
+const rsvpSchema = z.object({
+  whatsapp: z.string().trim().max(30).optional(),
+  message: z.string().trim().max(300).optional(),
+});
+
+const introSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
+  hint: z.string().trim().min(1).max(120).optional(),
+});
+
+/**
+ * Esquema Zod estricto para `invitations.content` almacenado en Supabase.
+ * Protege contra tipos inválidos, longitudes excesivas y URLs peligrosas (ej. javascript:).
+ */
+export const invitationContentSchema = z
+  .object({
+    kicker: z.string().trim().min(1).max(120).optional(),
+    name: z.string().trim().min(1).max(140).optional(),
+    sub: z.string().trim().max(180).optional(),
+    date: isoDateString.optional(),
+    message: z.string().trim().max(600).optional(),
+    labels: labelsSchema.optional(),
+    locations: z.array(locationSchema).min(1).max(4).optional(),
+    timeline: z.array(timelineItemSchema).max(12).optional(),
+    music: z.array(z.string().trim().min(1).max(140)).max(8).optional(),
+    musicUrl: safeMediaUrl.optional(),
+    games: z.array(z.string().trim().min(1).max(140)).max(10).optional(),
+    honorees: z.array(z.string().trim().min(1).max(160)).max(12).optional(),
+    gallery: z.array(safeMediaUrl).max(12).optional(),
+    logistics: logisticsSchema.optional(),
+    rsvp: rsvpSchema.optional(),
+    intro: introSchema.optional(),
+  })
+  .strict();
+
+/**
+ * Valida el JSON recibido desde la base de datos.
+ */
+export function parseInvitationContent(raw) {
+  const result = invitationContentSchema.safeParse(raw);
+  if (!result.success) {
+    return {
+      ok: false,
+      data: null,
+      error: result.error,
+    };
+  }
+  return {
+    ok: true,
+    data: result.data,
+    error: null,
+  };
+}
+
+/**
+ * Mezcla de forma inmutable el contenido validado de una invitación en BD con
+ * la definición visual del tema base (palette, look, intro, valores por defecto).
+ */
+export function mergeThemeWithInvitation(baseTheme, validContent) {
+  const baseContent = baseTheme.content;
+
+  const locations = validContent.locations
+    ? validContent.locations.map((loc) => ({
+        ...loc,
+        mapsUrl:
+          loc.mapsUrl ||
+          `https://maps.google.com/?q=${encodeURIComponent(`${loc.name} ${loc.address}`.trim())}`,
+      }))
+    : baseContent.locations;
+
+  return {
+    ...baseTheme,
+    music: validContent.musicUrl ?? baseTheme.music,
+    intro: {
+      ...baseTheme.intro,
+      ...validContent.intro,
+    },
+    content: {
+      ...baseContent,
+      kicker: validContent.kicker ?? baseContent.kicker,
+      name: validContent.name ?? baseContent.name,
+      sub: validContent.sub ?? baseContent.sub,
+      date: validContent.date ?? baseContent.date,
+      message: validContent.message ?? baseContent.message,
+      labels: {
+        ...baseContent.labels,
+        ...validContent.labels,
+      },
+      locations,
+      timeline: validContent.timeline ?? baseContent.timeline,
+      music: validContent.music ?? baseContent.music,
+      games: validContent.games ?? baseContent.games,
+      honorees: validContent.honorees ?? baseContent.honorees,
+      gallery: validContent.gallery ?? baseContent.gallery,
+      logistics: {
+        ...baseContent.logistics,
+        ...validContent.logistics,
+      },
+      rsvp: {
+        ...baseContent.rsvp,
+        ...validContent.rsvp,
+      },
+    },
+  };
+}

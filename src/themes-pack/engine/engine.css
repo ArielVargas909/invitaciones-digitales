@@ -1002,3 +1002,49 @@
     opacity: 0;
   }
 }
+
+/* ---------- Personalización de invitado (?g=token) y formulario RSVP en vivo (/i/:slug) ---------- */
+.eng-guest-pill {
+  display: inline-block;
+  margin: 0 auto;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--e-accent) 55%, transparent);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--e-ink);
+  background: color-mix(in srgb, var(--e-accent) 14%, transparent);
+}
+
+.eng-input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--e-accent) 40%, transparent);
+  border-radius: 0.65rem;
+  font-size: 0.85rem;
+  color: var(--e-ink);
+  background: color-mix(in srgb, var(--e-bg) 45%, transparent);
+}
+
+.eng-input option {
+  color: #1b1230;
+  background: #ffffff;
+}
+
+.eng-rsvp-choice {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--e-accent) 45%, transparent);
+  border-radius: 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--e-ink);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.eng-rsvp-choice.is-selected {
+  color: var(--e-btn-ink, #1b1230);
+  background: var(--e-accent);
+  border-color: var(--e-accent);
+}

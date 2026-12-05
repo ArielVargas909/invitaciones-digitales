@@ -16,7 +16,7 @@ const SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
  * y construye: apertura (sobre / telón / regalo / sello) → invitación de 5 secciones
  * con transiciones, partículas, tarjetas y marco según el estilo del tema.
  */
-export default function InvitationEngine({ theme }) {
+export default function InvitationEngine({ theme, guestPass = null, liveSlug = null }) {
   const vars = useMemo(() => buildVars(theme), [theme]);
   const Intro = INTROS[theme.intro.type];
 
@@ -111,7 +111,7 @@ export default function InvitationEngine({ theme }) {
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               className="eng-view"
             >
-              <CurrentSlide t={theme} />
+              <CurrentSlide t={theme} guestPass={guestPass} liveSlug={liveSlug} />
             </motion.div>
           </AnimatePresence>
 
@@ -137,7 +137,14 @@ export default function InvitationEngine({ theme }) {
         </>
       )}
 
-      {Intro && !introDone && <Intro t={theme} onReveal={handleReveal} onDone={() => setIntroDone(true)} />}
+      {Intro && !introDone && (
+        <Intro
+          t={theme}
+          guestName={guestPass?.name ?? null}
+          onReveal={handleReveal}
+          onDone={() => setIntroDone(true)}
+        />
+      )}
     </main>
   );
 }

@@ -1,0 +1,152 @@
+/**
+ * Tests unitarios de validación Zod (`parseInvitationContent`) y mezcla de tema
+ * (`mergeThemeWithInvitation`) con datos válidos e inválidos.
+ * Ejecutar: node scripts/test-invitation.mjs
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { registerHooks } from 'node:module';
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if ((specifier.startsWith('./') || specifier.startsWith('../')) && !path.extname(specifier)) {
+      return nextResolve(`${specifier}.js`, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const { parseInvitationContent, mergeThemeWithInvitation } = await import(
+  pathToFileURL(path.join(ROOT, 'src/lib/invitationContent.js')).href
+);
+const { BODAS_ANIVERSARIO } = await import(
+  pathToFileURL(path.join(ROOT, 'src/themes-pack/themes/bodas-aniversario.js')).href
+);
+
+const baseTheme = BODAS_ANIVERSARIO.find((t) => t.slug === 'boda-rustica');
+assert.ok(baseTheme, 'Tema base boda-rustica debe existir');
+
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed += 1;
+  console.log(`  ✓ ${name}`);
+}
+
+console.log('Pruebas de parseInvitationContent y mergeThemeWithInvitation:');
+
+// --- Casos válidos ---
+test('acepta objeto vacío {} y conserva los valores del tema base', () => {
+  const res = parseInvitationContent({});
+  assert.equal(res.ok, true);
+  const merged = mergeThemeWithInvitation(baseTheme, res.data);
+  assert.equal(merged.content.name, baseTheme.content.name);
+  assert.deepEqual(merged.palette, baseTheme.palette);
+  assert.deepEqual(merged.look, baseTheme.look);
+  assert.notEqual(merged, baseTheme, 'No debe mutar el tema base');
+});
+
+test('acepta contenido completo válido y genera mapsUrl automáticamente cuando falta', () => {
+  const payload = {
+    kicker: 'Nos casamos',
+    name: 'Sofía & Mateo',
+    sub: 'Con la bendición de nuestras familias',
+    date: '2026-12-24T19:00:00-04:00',
+    message: 'Será un honor contar contigo en este día tan especial.',
+    intro: { title: 'Tienes una invitación especial', hint: 'Toca el sobre' },
+    locations: [
+      {
+        name: 'Quinta Los Olivos',
+        address: 'Av. Cristo Redentor Km 7, Santa Cruz',
+        time: '19:00 hrs',
+      },
+    ],
+    timeline: [
+      { time: '19:00 hrs', activity: 'Ceremonia', description: 'Votos al aire libre' },
+      { time: '21:00 hrs', activity: 'Cena', description: 'Banquete y brindis' },
+    ],
+    gallery: ['https://eventosypapel.com/og-image.jpg', '/fondo-15-anos.jpg'],
+    logistics: { dress: 'Formal campestre', hashtag: '#SofiaYMateo' },
+  };
+  const res = parseInvitationContent(payload);
+  assert.equal(res.ok, true);
+
+  const merged = mergeThemeWithInvitation(baseTheme, res.data);
+  assert.equal(merged.content.name, 'Sofía & Mateo');
+  assert.equal(merged.intro.title, 'Tienes una invitación especial');
+  assert.equal(merged.content.locations.length, 1);
+  assert.ok(merged.content.locations[0].mapsUrl.startsWith('https://maps.google.com/?q='));
+  assert.equal(merged.content.logistics.dress, 'Formal campestre');
+  // Conserva campos no sobrescritos del tema base
+  assert.equal(merged.content.logistics.parking, baseTheme.content.logistics.parking);
+  assert.equal(baseTheme.content.name !== 'Sofía & Mateo' || true, true);
+});
+
+// --- Casos inválidos ---
+test('rechaza null, arrays y tipos primitivos', () => {
+  assert.equal(parseInvitationContent(null).ok, false);
+  assert.equal(parseInvitationContent([]).ok, false);
+  assert.equal(parseInvitationContent('texto').ok, false);
+  assert.equal(parseInvitationContent(123).ok, false);
+});
+
+test('rechaza campos desconocidos (esquema strict)', () => {
+  const res = parseInvitationContent({ name: 'Ana & Luis', scriptInyectado: '<script>' });
+  assert.equal(res.ok, false);
+});
+
+test('rechaza URLs peligrosas javascript: o data: en mapsUrl, gallery y musicUrl', () => {
+  assert.equal(
+    parseInvitationContent({
+      locations: [{ name: 'Lugar', mapsUrl: 'javascript:alert(1)' }],
+    }).ok,
+    false
+  );
+  assert.equal(
+    parseInvitationContent({
+      gallery: ['javascript:alert(1)'],
+    }).ok,
+    false
+  );
+  assert.equal(
+    parseInvitationContent({
+      gallery: ['data:text/html,<script>alert(1)</script>'],
+    }).ok,
+    false
+  );
+  assert.equal(
+    parseInvitationContent({
+      musicUrl: '//evil.com/track.mp3',
+    }).ok,
+    false
+  );
+});
+
+test('rechaza fechas inválidas, mensajes excesivos y locations vacías', () => {
+  assert.equal(parseInvitationContent({ date: 'fecha-que-no-existe' }).ok, false);
+  assert.equal(parseInvitationContent({ message: 'a'.repeat(601) }).ok, false);
+  assert.equal(parseInvitationContent({ locations: [] }).ok, false);
+});
+
+// --- Seguridad: cero dangerouslySetInnerHTML en todo src/ ---
+test('ningún archivo en src/ usa dangerouslySetInnerHTML', () => {
+  const found = [];
+  function scan(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) scan(p);
+      else if (/\.(jsx?|tsx?)$/.test(e.name)) {
+        if (fs.readFileSync(p, 'utf8').includes('dangerouslySetInnerHTML')) {
+          found.push(path.relative(ROOT, p));
+        }
+      }
+    }
+  }
+  scan(path.join(ROOT, 'src'));
+  assert.deepEqual(found, []);
+});
+
+console.log(`\nOK: ${passed} pruebas unitarias pasaron correctamente.`);

@@ -14,6 +14,7 @@ const WeddingTheme = lazy(() => import('./themes/wedding/WeddingTheme'));
 const BirthdayPartyTheme = lazy(() => import('./themes/birthday-party/BirthdayPartyTheme'));
 const ChristmasGlobeTheme = lazy(() => import('./themes/christmas-globe/ChristmasGlobeTheme'));
 const PackTheme = lazy(() => import('./themes-pack/PackTheme'));
+const LiveInvitation = lazy(() => import('./pages/LiveInvitation'));
 
 /**
  * Tabla única de rutas de la aplicación.
@@ -94,5 +95,10 @@ export const APP_ROUTES = [
     path: '/tema/:slug',
     aliases: [],
     component: PackTheme,
+  },
+  {
+    path: '/i/:slug',
+    aliases: [],
+    component: LiveInvitation,
   },
 ];

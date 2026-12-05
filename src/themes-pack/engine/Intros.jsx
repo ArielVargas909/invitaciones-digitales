@@ -25,9 +25,14 @@ function Shell({ t, leaving, children, withParticles = true, className = '' }) {
   );
 }
 
-function Titles({ t }) {
+function Titles({ t, guestName }) {
   return (
     <>
+      {guestName && (
+        <p className="eng-guest-pill">
+          Invitación para <strong>{guestName}</strong>
+        </p>
+      )}
       <p className="eng-intro-title">{t.intro.title}</p>
       <p className="eng-intro-name">{t.content.name}</p>
     </>
@@ -35,7 +40,7 @@ function Titles({ t }) {
 }
 
 /* ---------------- Sobre ---------------- */
-export function EnvelopeIntro({ t, onReveal, onDone }) {
+export function EnvelopeIntro({ t, guestName = null, onReveal, onDone }) {
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const later = useTimers();
@@ -51,7 +56,7 @@ export function EnvelopeIntro({ t, onReveal, onDone }) {
 
   return (
     <Shell t={t} leaving={leaving}>
-      <Titles t={t} />
+      <Titles t={t} guestName={guestName} />
       <div className="eng-env-wrap">
         <button
           type="button"
@@ -79,7 +84,7 @@ export function EnvelopeIntro({ t, onReveal, onDone }) {
 }
 
 /* ---------------- Telón ---------------- */
-export function CurtainIntro({ t, onReveal, onDone }) {
+export function CurtainIntro({ t, guestName = null, onReveal, onDone }) {
   const [open, setOpen] = useState(false);
   const later = useTimers();
   const Icon = ICONS[t.look.icon] ?? ICONS.Sparkles;
@@ -100,6 +105,11 @@ export function CurtainIntro({ t, onReveal, onDone }) {
         <span className="eng-emblem eng-emblem--lg">
           <Icon />
         </span>
+        {guestName && (
+          <span className="eng-guest-pill">
+            Invitación para <strong>{guestName}</strong>
+          </span>
+        )}
         <span className="eng-intro-title">{t.intro.title}</span>
         <span className="eng-intro-name">{t.content.name}</span>
         <span className="eng-intro-hint">{t.intro.hint}</span>
@@ -109,7 +119,7 @@ export function CurtainIntro({ t, onReveal, onDone }) {
 }
 
 /* ---------------- Regalo ---------------- */
-export function GiftIntro({ t, onReveal, onDone }) {
+export function GiftIntro({ t, guestName = null, onReveal, onDone }) {
   const [state, setState] = useState('idle'); // idle | shaking | open
   const [leaving, setLeaving] = useState(false);
   const [bursts, fire] = useBurst();
@@ -137,7 +147,7 @@ export function GiftIntro({ t, onReveal, onDone }) {
 
   return (
     <Shell t={t} leaving={leaving}>
-      <Titles t={t} />
+      <Titles t={t} guestName={guestName} />
       <button
         ref={giftRef}
         type="button"
@@ -158,7 +168,7 @@ export function GiftIntro({ t, onReveal, onDone }) {
 }
 
 /* ---------------- Sello / medallón ---------------- */
-export function SealIntro({ t, onReveal, onDone }) {
+export function SealIntro({ t, guestName = null, onReveal, onDone }) {
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [bursts, fire] = useBurst();
@@ -178,7 +188,7 @@ export function SealIntro({ t, onReveal, onDone }) {
 
   return (
     <Shell t={t} leaving={leaving}>
-      <Titles t={t} />
+      <Titles t={t} guestName={guestName} />
       <button
         ref={medalRef}
         type="button"
