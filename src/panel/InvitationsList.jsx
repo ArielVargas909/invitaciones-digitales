@@ -11,6 +11,7 @@ import {
   Copy,
   Check,
   Trash2,
+  QrCode,
 } from 'lucide-react';
 import { deleteInvitation, listMyInvitations, setInvitationStatus } from '../lib/panelApi';
 import TemplatePreview from '../landing-options/shared/TemplatePreview';
@@ -47,7 +48,11 @@ export default function InvitationsList() {
       const updated = await setInvitationStatus(inv.id, nextStatus);
       setItems((prev) => prev.map((it) => (it.id === inv.id ? { ...it, status: updated.status } : it)));
     } catch (err) {
-      setError(err?.message || 'No pudimos actualizar el estado.');
+      setError(
+        err?.message === 'payment_required_to_publish'
+          ? 'Para publicar tu invitación primero debes completar y aprobar el pago por QR.'
+          : err?.message || 'No pudimos actualizar el estado.'
+      );
     } finally {
       setBusyId(null);
     }
@@ -139,7 +144,7 @@ export default function InvitationsList() {
                       isPublished ? 'bg-[#25d366] text-[#1b1230]' : 'bg-[#ffc93c] text-[#1b1230]'
                     }`}
                   >
-                    {isPublished ? 'Publicada' : 'Borrador'}
+                    {isPublished ? 'Publicada' : inv.is_paid ? 'Borrador · Pagada' : 'Borrador · Sin pago'}
                   </span>
                 </div>
 
@@ -147,6 +152,12 @@ export default function InvitationsList() {
                   <div>
                     <h2 className="font-serif text-lg font-extrabold leading-snug">{title}</h2>
                     <p className="mt-1 text-xs font-mono text-[#5d5470] truncate">/i/{inv.slug}</p>
+                    {inv.is_paid && (
+                      <p className="mt-1 text-[11px] font-semibold text-[#09726a]">
+                        Cupo: {inv.max_guests} inv.
+                        {inv.expires_at ? ` · Vigente hasta ${new Date(inv.expires_at).toLocaleDateString('es-BO')}` : ''}
+                      </p>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -158,28 +169,38 @@ export default function InvitationsList() {
                       <span>Editar</span>
                     </Link>
 
-                    <button
-                      type="button"
-                      disabled={busyId === inv.id}
-                      onClick={() => handleTogglePublish(inv)}
-                      className={`inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-[#1b1230] px-3 py-2 text-xs font-extrabold ${
-                        isPublished
-                          ? 'bg-[#fff1f4] text-[#c82848]'
-                          : 'bg-[#6742f5] text-white'
-                      }`}
-                    >
-                      {isPublished ? (
-                        <>
-                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Despublicar</span>
-                        </>
-                      ) : (
-                        <>
-                          <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Publicar</span>
-                        </>
-                      )}
-                    </button>
+                    {inv.is_paid ? (
+                      <button
+                        type="button"
+                        disabled={busyId === inv.id}
+                        onClick={() => handleTogglePublish(inv)}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-[#1b1230] px-3 py-2 text-xs font-extrabold ${
+                          isPublished
+                            ? 'bg-[#fff1f4] text-[#c82848]'
+                            : 'bg-[#6742f5] text-white'
+                        }`}
+                      >
+                        {isPublished ? (
+                          <>
+                            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Despublicar</span>
+                          </>
+                        ) : (
+                          <>
+                            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Publicar</span>
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      <Link
+                        to={`/panel/invitacion/${inv.id}/pago`}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-3 py-2 text-xs font-extrabold text-[#1b1230]"
+                      >
+                        <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Pagar QR</span>
+                      </Link>
+                    )}
 
                     <Link
                       to={`/panel/invitacion/${inv.id}/invitados`}

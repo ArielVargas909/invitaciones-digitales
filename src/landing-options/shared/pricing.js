@@ -14,6 +14,8 @@ export const PRICING_PACKAGES = [
     badge: 'Práctico y rápido',
     tagline: 'Todo lo necesario para invitar por WhatsApp con diseño interactivo.',
     priceBs: null, // Reemplaza por tu precio numérico en Bs (ej. 80)
+    defaultDays: 60,
+    defaultMaxGuests: 100,
     deliveryTime: 'Plazo a confirmar por WhatsApp',
     accent: 'teal',
     highlight: false,
@@ -32,6 +34,8 @@ export const PRICING_PACKAGES = [
     badge: 'Recomendado',
     tagline: 'La experiencia interactiva completa con música, fotos e itinerario.',
     priceBs: null, // Reemplaza por tu precio numérico en Bs (ej. 130)
+    defaultDays: 120,
+    defaultMaxGuests: 250,
     deliveryTime: 'Plazo a confirmar por WhatsApp',
     accent: 'violet',
     highlight: true,
@@ -51,6 +55,8 @@ export const PRICING_PACKAGES = [
     badge: 'Personalizado',
     tagline: 'Adaptamos colores, temática y detalles especiales para tu evento.',
     priceBs: null, // Reemplaza por tu precio numérico en Bs (ej. 200)
+    defaultDays: 180,
+    defaultMaxGuests: 500,
     deliveryTime: 'Plazo según personalización',
     accent: 'coral',
     highlight: false,
@@ -72,6 +78,19 @@ export function formatPriceBs(priceBs) {
   }
   return 'Consultar precio (Bs)';
 }
+
+/**
+ * Configuración editable del QR bancario del negocio (Bolivia, Fase 1 manual).
+ * Coloca la imagen real del QR de tu banco en `public/qr-banco.png` o actualiza `qrImageUrl`.
+ */
+export const BUSINESS_QR_CONFIG = {
+  bankName: 'QR Simple Bancario (Bolivia)',
+  accountHolder: 'Eventos & Papel',
+  currency: 'BOB',
+  qrImageUrl: '/qr-banco.png',
+  instructions:
+    'Escanea el código QR desde la app de tu banco en Bolivia, paga el monto en Bs y sube tu comprobante aquí para activar tu invitación.',
+};
 
 /** Datos para el bloque "Qué incluye / Cómo pedir / Plazo". */
 export const ORDER_SUMMARY = {

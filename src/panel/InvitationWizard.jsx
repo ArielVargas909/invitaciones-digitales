@@ -7,6 +7,7 @@ import {
   Globe,
   ImagePlus,
   Music,
+  QrCode,
   Save,
   Trash2,
 } from 'lucide-react';
@@ -48,6 +49,7 @@ export default function InvitationWizard({ user }) {
 
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(isEdit);
+  const [isPaid, setIsPaid] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -93,6 +95,7 @@ export default function InvitationWizard({ user }) {
           return;
         }
         uploadFolderRef.current = inv.id;
+        setIsPaid(Boolean(inv.is_paid));
         setThemeSlug(inv.theme_slug);
         setSlug(inv.slug);
         setSlugTouched(true);
@@ -240,7 +243,7 @@ export default function InvitationWizard({ user }) {
     }
   };
 
-  const handleSave = async (targetStatus) => {
+  const handleSave = async (action) => {
     setError('');
     const cleanSlug = slugify(slug || name);
     if (cleanSlug.length < 3) {
@@ -265,25 +268,32 @@ export default function InvitationWizard({ user }) {
       return;
     }
 
+    const targetStatus = action === 'publish' && isPaid ? 'published' : 'draft';
+
     setSaving(true);
     try {
+      let saved;
       if (isEdit) {
-        await updateInvitation(id, {
+        saved = await updateInvitation(id, {
           slug: cleanSlug,
           theme_slug: themeSlug,
           content: parsed.data,
           status: targetStatus,
         });
       } else {
-        await createInvitation({
+        saved = await createInvitation({
           organizerId: user.id,
           slug: cleanSlug,
           themeSlug,
           content: parsed.data,
-          status: targetStatus,
+          status: 'draft',
         });
       }
-      navigate('/panel');
+      if (action === 'checkout') {
+        navigate(`/panel/invitacion/${saved.id}/pago`);
+      } else {
+        navigate('/panel');
+      }
     } catch (err) {
       const msg = err?.message?.includes('duplicate key')
         ? `El enlace "/i/${cleanSlug}" ya está en uso. Prueba otro.`
@@ -696,7 +706,7 @@ export default function InvitationWizard({ user }) {
                   </div>
                 }
               >
-                <InvitationEngine key={previewTheme.slug} theme={previewTheme} />
+                <InvitationEngine key={previewTheme.slug} theme={previewTheme} watermark={!isPaid} />
               </Suspense>
             </div>
           </div>
@@ -704,8 +714,9 @@ export default function InvitationWizard({ user }) {
           <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[5px_5px_0_#1b1230] space-y-4">
             <h2 className="font-serif text-2xl font-extrabold">¿Todo listo?</h2>
             <p className="text-sm text-[#5d5470]">
-              Prueba la apertura, las secciones y el formulario RSVP directamente en el visor. Puedes guardar como borrador o publicar de inmediato en{' '}
-              <code>/i/{slugify(slug || name) || 'tu-slug'}</code>.
+              {isPaid
+                ? `Tu invitación está pagada y lista. Puedes guardar cambios en borrador o publicarla en /i/${slugify(slug || name) || 'tu-slug'}.`
+                : 'Sin pago la invitación se guarda como borrador con marca de agua. Al guardar puedes pasar directamente al pago por QR bancario para activarla.'}
             </p>
 
             <div className="flex flex-wrap gap-3 pt-2">
@@ -719,15 +730,27 @@ export default function InvitationWizard({ user }) {
                 <span>{saving ? 'Guardando...' : 'Guardar borrador'}</span>
               </button>
 
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSave('published')}
-                className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-6 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
-              >
-                <Globe className="h-4 w-4" aria-hidden="true" />
-                <span>{saving ? 'Publicando...' : 'Guardar y publicar'}</span>
-              </button>
+              {isPaid ? (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSave('publish')}
+                  className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-6 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
+                >
+                  <Globe className="h-4 w-4" aria-hidden="true" />
+                  <span>{saving ? 'Publicando...' : 'Guardar y publicar'}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSave('checkout')}
+                  className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-6 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
+                >
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                  <span>{saving ? 'Guardando...' : 'Guardar y pagar con QR'}</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -183,7 +183,7 @@ if (supabaseUp) {
       assert.ok(upB.error, 'Organizador B NO debe poder subir a la carpeta de A');
     });
 
-    await test('Crear borrador → Publicar → Despublicar → Republicar', async () => {
+    await test('Crear borrador → Pago aprobado → Publicar / Despublicar / Republicar', async () => {
       const { data: pubUrl } = clientA.storage.from('invitation-media').getPublicUrl(storagePath);
       const created = await clientA
         .from('invitations')
@@ -199,17 +199,29 @@ if (supabaseUp) {
       assert.ok(!created.error && created.data, created.error?.message);
       invId = created.data.id;
 
-      // Borrador invisible al público
+      // Borrador sin pago: invisible al público y no se puede publicar directamente
       const draftCheck = await anon.rpc('get_published_invitation', { p_slug: slug });
       assert.equal(draftCheck.data?.length, 0);
+      const pubWithoutPay = await clientA.from('invitations').update({ status: 'published' }).eq('id', invId);
+      assert.equal(pubWithoutPay.error?.message, 'payment_required_to_publish');
 
-      // Publicar
-      const pub = await clientA.from('invitations').update({ status: 'published' }).eq('id', invId).select().single();
-      assert.equal(pub.data?.status, 'published');
+      // Simular aprobación administrativa del pago para continuar el flujo del panel
+      execFileSync('docker', [
+        'exec',
+        'supabase_db_eventos-y-papel',
+        'psql',
+        '-U',
+        'postgres',
+        '-d',
+        'postgres',
+        '-c',
+        `UPDATE public.invitations SET is_paid = true, status = 'published', max_guests = 100 WHERE id = '${invId}';`,
+      ]);
+
       const liveCheck = await anon.rpc('get_published_invitation', { p_slug: slug });
       assert.equal(liveCheck.data?.length, 1);
 
-      // Despublicar y volver a publicar
+      // Ya pagada: el organizador puede despublicar y volver a publicar libremente
       await clientA.from('invitations').update({ status: 'draft' }).eq('id', invId);
       const unpubCheck = await anon.rpc('get_published_invitation', { p_slug: slug });
       assert.equal(unpubCheck.data?.length, 0);

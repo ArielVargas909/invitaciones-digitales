@@ -1,0 +1,319 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Check, Clock, ExternalLink, QrCode, Upload, AlertCircle } from 'lucide-react';
+import { getMyInvitation, listOrdersForInvitation } from '../lib/panelApi';
+import { BUSINESS_QR_CONFIG, formatPriceBs, PRICING_PACKAGES } from '../landing-options/shared/pricing';
+import { getPaymentProvider, ORDER_STATUS_META } from '../lib/payments/PaymentProvider';
+
+export default function OrderCheckout({ user }) {
+  const { id } = useParams();
+  const provider = getPaymentProvider();
+
+  const [invitation, setInvitation] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [creatingPkg, setCreatingPkg] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [paymentRef, setPaymentRef] = useState('');
+  const [qrImgError, setQrImgError] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const load = useCallback(async () => {
+    setError('');
+    setLoading(true);
+    try {
+      const [inv, list] = await Promise.all([
+        getMyInvitation(id),
+        listOrdersForInvitation(id),
+      ]);
+      if (!inv) {
+        setError('No encontramos esta invitación o no tienes permiso.');
+        return;
+      }
+      setInvitation(inv);
+      setOrders(list);
+    } catch (err) {
+      setError(err?.message || 'Error al cargar la información de pago.');
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const activeOrder = orders[0] ?? null;
+  const activeMeta = activeOrder ? ORDER_STATUS_META[activeOrder.status] ?? ORDER_STATUS_META.pending : null;
+
+  const handleSelectPackage = async (pkg) => {
+    setError('');
+    setNotice('');
+    setCreatingPkg(pkg.id);
+    try {
+      const { order } = await provider.createCheckout({
+        organizerId: user.id,
+        invitationId: id,
+        pkg,
+      });
+      setOrders((prev) => [order, ...prev]);
+      setNotice('Pedido creado. Escanea el QR bancario y sube tu comprobante para activarlo.');
+    } catch (err) {
+      setError(err?.message || 'No pudimos crear el pedido.');
+    } finally {
+      setCreatingPkg('');
+    }
+  };
+
+  const handleReceiptUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !activeOrder) return;
+
+    setError('');
+    setNotice('');
+    setUploading(true);
+    try {
+      const updated = await provider.submitProof({
+        userId: user.id,
+        orderId: activeOrder.id,
+        file,
+        paymentReference: paymentRef,
+      });
+      setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+      setPaymentRef('');
+      setNotice('¡Comprobante recibido! Tu pedido pasó a revisión y te avisaremos apenas se apruebe.');
+    } catch (err) {
+      setError(err?.message || 'No pudimos subir el comprobante.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <p role="status" className="text-sm font-semibold text-[#5d5470]">
+        Cargando opciones de pago...
+      </p>
+    );
+  }
+
+  if (!invitation) {
+    return (
+      <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-6 text-center">
+        <p className="text-sm font-bold text-[#c82848]">{error || 'Invitación no disponible.'}</p>
+        <Link to="/panel" className="mt-4 inline-block text-xs font-bold text-[#6742f5] underline">
+          Volver a mis invitaciones
+        </Link>
+      </div>
+    );
+  }
+
+  const canCreateNewOrder =
+    !invitation.is_paid && (!activeOrder || ['cancelled', 'refunded'].includes(activeOrder.status));
+  const canUploadProof = activeOrder && ['pending', 'rejected'].includes(activeOrder.status);
+
+  return (
+    <section className="space-y-6">
+      <div>
+        <Link to="/panel" className="inline-flex items-center gap-1 text-xs font-bold text-[#6742f5] underline">
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Mis invitaciones</span>
+        </Link>
+        <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-extrabold">
+          Activar con QR · {invitation.content?.name || invitation.slug}
+        </h1>
+        <p className="mt-1 text-sm text-[#5d5470]">
+          Pago local en Bolivia mediante <strong>{provider.label}</strong> (en Bs, sin datos de tarjetas).
+        </p>
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-2xl border-2 border-[#c82848] bg-white p-3.5 text-xs font-bold text-[#c82848]">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="rounded-2xl border-2 border-[#09726a] bg-white p-3.5 text-xs font-bold text-[#09726a]">
+          {notice}
+        </p>
+      )}
+
+      {/* Aviso de estado actual */}
+      {invitation.is_paid ? (
+        <div className="rounded-3xl border-2 border-[#1b1230] bg-[#25d366]/15 p-6 shadow-[5px_5px_0_#1b1230] space-y-3">
+          <div className="flex items-center gap-2 font-serif text-xl font-extrabold text-[#09726a]">
+            <Check className="h-6 w-6" aria-hidden="true" />
+            <span>Invitación pagada y activa</span>
+          </div>
+          <p className="text-sm text-[#1b1230]">
+            Límite habilitado: <strong>{invitation.max_guests} invitados</strong>
+            {invitation.expires_at && (
+              <>
+                {' '}· Vigente hasta{' '}
+                <strong>{new Date(invitation.expires_at).toLocaleDateString('es-BO')}</strong>
+              </>
+            )}
+          </p>
+          <a
+            href={`/i/${invitation.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#6742f5] px-5 py-2.5 text-xs font-extrabold text-white shadow-[3px_3px_0_#1b1230]"
+          >
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            <span>Abrir invitación publicada (/i/{invitation.slug})</span>
+          </a>
+        </div>
+      ) : (
+        <div className="rounded-2xl border-2 border-[#1b1230] bg-[#ffc93c]/35 p-4 text-xs font-semibold text-[#1b1230] flex items-start gap-2.5">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#1b1230]" aria-hidden="true" />
+          <span>
+            Mientras no se apruebe el pago, tu invitación permanece en <strong>borrador con marca de agua</strong> y no es visible públicamente en <code>/i/{invitation.slug}</code>.
+          </span>
+        </div>
+      )}
+
+      {/* Paso A: Elegir paquete si todavía no existe pedido activo */}
+      {canCreateNewOrder && (
+        <div className="space-y-4">
+          <h2 className="font-serif text-xl font-extrabold">1. Elige tu paquete</h2>
+          <div className="grid gap-4 lg:grid-cols-3">
+            {PRICING_PACKAGES.map((pkg) => (
+              <article
+                key={pkg.id}
+                className="flex flex-col justify-between rounded-3xl border-2 border-[#1b1230] bg-white p-5 shadow-[5px_5px_0_#1b1230]"
+              >
+                <div>
+                  <span className="inline-block rounded-full border border-[#6742f5] bg-[#efe9ff] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#6742f5]">
+                    {pkg.badge}
+                  </span>
+                  <h3 className="mt-2 font-serif text-xl font-extrabold">{pkg.name}</h3>
+                  <p className="mt-1 font-serif text-2xl font-extrabold text-[#1b1230]">
+                    {formatPriceBs(pkg.priceBs)}
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-[#5d5470]">
+                    Hasta {pkg.defaultMaxGuests} invitados · {pkg.defaultDays} días de vigencia
+                  </p>
+                  <ul className="mt-3 space-y-1.5 text-xs text-[#1b1230]">
+                    {pkg.includes.slice(0, 4).map((item) => (
+                      <li key={item} className="flex items-start gap-1.5">
+                        <Check className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#09726a]" aria-hidden="true" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={Boolean(creatingPkg)}
+                  onClick={() => handleSelectPackage(pkg)}
+                  className="mt-5 w-full inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#6742f5] px-4 py-2.5 text-xs font-extrabold text-white shadow-[3px_3px_0_#1b1230] disabled:opacity-60"
+                >
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                  <span>{creatingPkg === pkg.id ? 'Generando pedido...' : `Elegir ${pkg.name} y ver QR`}</span>
+                </button>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Paso B: Pedido activo -> QR del banco + subida de comprobante + estado */}
+      {activeOrder && !invitation.is_paid && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[5px_5px_0_#1b1230] space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-serif text-xl font-extrabold flex items-center gap-2">
+                <QrCode className="h-5 w-5 text-[#6742f5]" aria-hidden="true" />
+                <span>QR Bancario del negocio</span>
+              </h2>
+              <span className="rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-3 py-0.5 text-[11px] font-extrabold uppercase">
+                {activeMeta?.label}
+              </span>
+            </div>
+
+            <p className="text-xs leading-relaxed text-[#5d5470]">{BUSINESS_QR_CONFIG.instructions}</p>
+
+            <div className="mx-auto max-w-[240px] overflow-hidden rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-3 text-center">
+              {!qrImgError ? (
+                <img
+                  src={BUSINESS_QR_CONFIG.qrImageUrl}
+                  alt={`Código QR bancario de ${BUSINESS_QR_CONFIG.accountHolder}`}
+                  onError={() => setQrImgError(true)}
+                  className="mx-auto h-48 w-48 object-contain"
+                />
+              ) : (
+                <div className="flex h-48 flex-col items-center justify-center gap-2 p-3 text-xs text-[#5d5470]">
+                  <QrCode className="h-12 w-12 text-[#1b1230]" aria-hidden="true" />
+                  <p className="font-bold text-[#1b1230]">{BUSINESS_QR_CONFIG.bankName}</p>
+                  <p>Coloca la imagen QR real en <code>public/qr-banco.png</code></p>
+                </div>
+              )}
+              <p className="mt-2 text-xs font-extrabold text-[#1b1230]">{BUSINESS_QR_CONFIG.accountHolder}</p>
+              <p className="text-xs font-semibold text-[#5d5470]">
+                Paquete: {activeOrder.package_id} · {formatPriceBs(activeOrder.amount_bs !== null ? Number(activeOrder.amount_bs) : null)}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[5px_5px_0_#1b1230] space-y-4">
+            <h2 className="font-serif text-xl font-extrabold">Estado de tu pedido</h2>
+
+            <div className="rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-4 space-y-1.5">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#6742f5]">
+                {activeMeta?.label}
+              </p>
+              <p className="text-sm text-[#1b1230]">{activeMeta?.notice}</p>
+              {activeOrder.review_notes && (
+                <p className="text-xs font-bold text-[#c82848]">
+                  Motivo: {activeOrder.review_notes}
+                </p>
+              )}
+            </div>
+
+            {activeOrder.status === 'review' && (
+              <div className="flex items-center gap-2 text-xs font-bold text-[#6742f5]">
+                <Clock className="h-4 w-4" aria-hidden="true" />
+                <span>Comprobante enviado. Puedes recargar esta vista para consultar la aprobación.</span>
+              </div>
+            )}
+
+            {canUploadProof && (
+              <div className="space-y-3 pt-1">
+                <div>
+                  <label htmlFor="order-pay-ref" className="block text-xs font-extrabold mb-1">
+                    N.º de operación o referencia (opcional)
+                  </label>
+                  <input
+                    id="order-pay-ref"
+                    type="text"
+                    maxLength={80}
+                    value={paymentRef}
+                    onChange={(e) => setPaymentRef(e.target.value)}
+                    placeholder="Ej. QR-884512"
+                    className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <label className="w-full cursor-pointer inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-5 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]">
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  <span>{uploading ? 'Subiendo comprobante...' : 'Subir comprobante (JPG, PNG, WebP o PDF)'}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    disabled={uploading}
+                    onChange={handleReceiptUpload}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

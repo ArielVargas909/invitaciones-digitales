@@ -16,7 +16,7 @@ const SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
  * y construye: apertura (sobre / telón / regalo / sello) → invitación de 5 secciones
  * con transiciones, partículas, tarjetas y marco según el estilo del tema.
  */
-export default function InvitationEngine({ theme, guestPass = null, liveSlug = null }) {
+export default function InvitationEngine({ theme, guestPass = null, liveSlug = null, watermark = false }) {
   const vars = useMemo(() => buildVars(theme), [theme]);
   const Intro = INTROS[theme.intro.type];
 
@@ -144,6 +144,14 @@ export default function InvitationEngine({ theme, guestPass = null, liveSlug = n
           onReveal={handleReveal}
           onDone={() => setIntroDone(true)}
         />
+      )}
+
+      {watermark && (
+        <div className="eng-watermark" aria-label="Vista previa en borrador sin pago">
+          <span>BORRADOR · SIN PAGO · EVENTOS &amp; PAPEL</span>
+          <span>BORRADOR · SIN PAGO · EVENTOS &amp; PAPEL</span>
+          <span>BORRADOR · SIN PAGO · EVENTOS &amp; PAPEL</span>
+        </div>
       )}
     </main>
   );

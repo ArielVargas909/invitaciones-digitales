@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { RECEIPTS_BUCKET } from './payments/ManualQrProvider';
 
 function client() {
   if (!supabase) {
@@ -7,10 +8,20 @@ function client() {
   return supabase;
 }
 
+export async function getMyProfile(userId) {
+  const { data, error } = await client()
+    .from('organizers')
+    .select('id, full_name, email, whatsapp, is_admin')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export async function listMyInvitations() {
   const { data, error } = await client()
     .from('invitations')
-    .select('id, slug, theme_slug, content, status, expires_at, created_at, updated_at')
+    .select('id, slug, theme_slug, content, status, is_paid, max_guests, expires_at, created_at, updated_at')
     .order('updated_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
@@ -19,7 +30,7 @@ export async function listMyInvitations() {
 export async function getMyInvitation(id) {
   const { data, error } = await client()
     .from('invitations')
-    .select('id, organizer_id, slug, theme_slug, content, status, expires_at, created_at, updated_at')
+    .select('id, organizer_id, slug, theme_slug, content, status, is_paid, max_guests, expires_at, created_at, updated_at')
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
@@ -108,4 +119,51 @@ export async function listRsvps(invitationId) {
     .order('updated_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
+}
+
+export async function listOrdersForInvitation(invitationId) {
+  const { data, error } = await client()
+    .from('orders')
+    .select('*')
+    .eq('invitation_id', invitationId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getSignedReceiptUrl(receiptPath, expiresInSeconds = 300) {
+  const { data, error } = await client()
+    .storage
+    .from(RECEIPTS_BUCKET)
+    .createSignedUrl(receiptPath, expiresInSeconds);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
+export async function adminListOrders(status = null) {
+  const { data, error } = await client().rpc('admin_list_orders', {
+    p_status: status,
+  });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function adminApproveOrder({ orderId, expiresDays, maxGuests, reviewNotes = '' }) {
+  const { data, error } = await client().rpc('approve_order', {
+    p_order_id: orderId,
+    p_expires_days: Number(expiresDays),
+    p_max_guests: Number(maxGuests),
+    p_review_notes: reviewNotes.trim() || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminRejectOrder({ orderId, reviewNotes }) {
+  const { data, error } = await client().rpc('reject_order', {
+    p_order_id: orderId,
+    p_review_notes: reviewNotes,
+  });
+  if (error) throw error;
+  return data;
 }
