@@ -16,6 +16,7 @@ const ChristmasGlobeTheme = lazy(() => import('./themes/christmas-globe/Christma
 const PackTheme = lazy(() => import('./themes-pack/PackTheme'));
 const LiveInvitation = lazy(() => import('./pages/LiveInvitation'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const PanelApp = lazy(() => import('./panel/PanelApp'));
 
 /**
  * Tabla única de rutas de la aplicación.
@@ -106,5 +107,10 @@ export const APP_ROUTES = [
     path: '/privacidad',
     aliases: [],
     component: PrivacyPolicy,
+  },
+  {
+    path: '/panel/*',
+    aliases: [],
+    component: PanelApp,
   },
 ];

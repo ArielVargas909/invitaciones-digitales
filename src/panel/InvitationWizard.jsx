@@ -1,0 +1,761 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Globe,
+  ImagePlus,
+  Music,
+  Save,
+  Trash2,
+} from 'lucide-react';
+import { getTheme, PACK_THEMES } from '../themes-pack/registry';
+import { CATEGORIES } from '../landing-options/shared/templates';
+import TemplatePreview from '../landing-options/shared/TemplatePreview';
+import { createInvitation, getMyInvitation, updateInvitation } from '../lib/panelApi';
+import { mergeThemeWithInvitation, parseInvitationContent } from '../lib/invitationContent';
+import { uploadInvitationAudio, uploadInvitationImage } from '../lib/mediaUpload';
+import { slugify } from '../lib/panelCsv';
+import { validateWhatsappPhone } from '../lib/rsvp';
+
+const InvitationEngine = lazy(() => import('../themes-pack/engine/InvitationEngine'));
+
+const WIZARD_STEPS = [
+  { num: 1, label: 'Plantilla' },
+  { num: 2, label: 'Datos del evento' },
+  { num: 3, label: 'Fotos y música' },
+  { num: 4, label: 'Vista previa' },
+];
+
+function toDatetimeLocal(iso) {
+  if (!iso) return '2027-06-19T18:30';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '2027-06-19T18:30';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatKb(bytes) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+export default function InvitationWizard({ user }) {
+  const { id } = useParams();
+  const isEdit = Boolean(id);
+  const navigate = useNavigate();
+
+  const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(isEdit);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  // Carpeta estable en Storage antes de guardar la fila en BD
+  const uploadFolderRef = useRef(id || `draft-${Date.now()}`);
+
+  // Paso 1: plantilla
+  const [themeSlug, setThemeSlug] = useState(PACK_THEMES[0]?.slug || 'boda-rustica');
+  const [templateCategory, setTemplateCategory] = useState('todos');
+  const [templateSearch, setTemplateSearch] = useState('');
+
+  // Paso 2: datos del evento
+  const [slug, setSlug] = useState('');
+  const [slugTouched, setSlugTouched] = useState(isEdit);
+  const [kicker, setKicker] = useState('Nos casamos');
+  const [name, setName] = useState('');
+  const [sub, setSub] = useState('');
+  const [dateLocal, setDateLocal] = useState('2027-06-19T18:30');
+  const [message, setMessage] = useState('');
+  const [locName, setLocName] = useState('');
+  const [locAddress, setLocAddress] = useState('');
+  const [locTime, setLocTime] = useState('18:30 hrs');
+  const [locMapsUrl, setLocMapsUrl] = useState('');
+  const [dress, setDress] = useState('');
+  const [hostWhatsapp, setHostWhatsapp] = useState('');
+
+  // Paso 3: fotos y música (Storage)
+  const [gallery, setGallery] = useState([]);
+  const [musicUrl, setMusicUrl] = useState('');
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [uploadInfo, setUploadInfo] = useState('');
+
+  // Cargar datos si estamos editando
+  useEffect(() => {
+    if (!isEdit) return undefined;
+    let active = true;
+    setLoading(true);
+    getMyInvitation(id)
+      .then((inv) => {
+        if (!active) return;
+        if (!inv) {
+          setError('No encontramos esta invitación o no tienes permiso.');
+          return;
+        }
+        uploadFolderRef.current = inv.id;
+        setThemeSlug(inv.theme_slug);
+        setSlug(inv.slug);
+        setSlugTouched(true);
+        const c = inv.content || {};
+        setKicker(c.kicker || '');
+        setName(c.name || '');
+        setSub(c.sub || '');
+        if (c.date) setDateLocal(toDatetimeLocal(c.date));
+        setMessage(c.message || '');
+        const firstLoc = c.locations?.[0];
+        if (firstLoc) {
+          setLocName(firstLoc.name || '');
+          setLocAddress(firstLoc.address || '');
+          setLocTime(firstLoc.time || '');
+          setLocMapsUrl(firstLoc.mapsUrl || '');
+        }
+        setDress(c.logistics?.dress || '');
+        setHostWhatsapp(c.rsvp?.whatsapp || '');
+        setGallery(Array.isArray(c.gallery) ? c.gallery : []);
+        setMusicUrl(c.musicUrl || '');
+      })
+      .catch((err) => {
+        if (active) setError(err?.message || 'Error al cargar la invitación.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, isEdit]);
+
+  const baseTheme = useMemo(() => getTheme(themeSlug) || PACK_THEMES[0], [themeSlug]);
+
+  const filteredThemes = useMemo(() => {
+    const q = templateSearch.trim().toLowerCase();
+    return PACK_THEMES.filter((t) => {
+      const catOk = templateCategory === 'todos' || t.category === templateCategory;
+      const searchOk = !q || t.title.toLowerCase().includes(q) || t.slug.includes(q);
+      return catOk && searchOk;
+    });
+  }, [templateCategory, templateSearch]);
+
+  const buildContentPayload = () => {
+    const payload = {};
+    if (kicker.trim()) payload.kicker = kicker.trim();
+    if (name.trim()) payload.name = name.trim();
+    if (sub.trim()) payload.sub = sub.trim();
+    if (dateLocal) {
+      const parsedDate = new Date(dateLocal);
+      if (!Number.isNaN(parsedDate.getTime())) {
+        payload.date = parsedDate.toISOString();
+      }
+    }
+    if (message.trim()) payload.message = message.trim();
+    if (locName.trim()) {
+      const loc = {
+        name: locName.trim(),
+        address: locAddress.trim(),
+        time: locTime.trim(),
+      };
+      if (locMapsUrl.trim()) loc.mapsUrl = locMapsUrl.trim();
+      payload.locations = [loc];
+    }
+    if (dress.trim()) {
+      payload.logistics = { dress: dress.trim() };
+    }
+    if (hostWhatsapp.trim()) {
+      const check = validateWhatsappPhone(hostWhatsapp);
+      if (!check.ok) {
+        throw new Error(`Teléfono de WhatsApp inválido: ${check.error}`);
+      }
+      payload.rsvp = { whatsapp: check.normalized };
+    }
+    if (gallery.length > 0) {
+      payload.gallery = gallery;
+    }
+    if (musicUrl.trim()) {
+      payload.musicUrl = musicUrl.trim();
+    }
+    return payload;
+  };
+
+  const previewTheme = useMemo(() => {
+    try {
+      const raw = buildContentPayload();
+      const parsed = parseInvitationContent(raw);
+      return mergeThemeWithInvitation(baseTheme, parsed.ok ? parsed.data : {});
+    } catch {
+      return baseTheme;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseTheme, kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, hostWhatsapp, gallery, musicUrl]);
+
+  const handleNameChange = (val) => {
+    setName(val);
+    if (!slugTouched) {
+      setSlug(slugify(val));
+    }
+  };
+
+  const handlePhotoUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+
+    setUploadingMedia(true);
+    setError('');
+    setUploadInfo('');
+    try {
+      const uploadedUrls = [];
+      let totalOrig = 0;
+      let totalComp = 0;
+      for (const file of files.slice(0, Math.max(1, 12 - gallery.length))) {
+        const res = await uploadInvitationImage(user.id, uploadFolderRef.current, file);
+        uploadedUrls.push(res.publicUrl);
+        totalOrig += res.originalBytes;
+        totalComp += res.uploadedBytes;
+      }
+      setGallery((prev) => [...prev, ...uploadedUrls].slice(0, 12));
+      setUploadInfo(`Subida optimizada: ${formatKb(totalOrig)} → ${formatKb(totalComp)}`);
+    } catch (err) {
+      setError(err?.message || 'No pudimos comprimir o subir la imagen.');
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleAudioUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setUploadingMedia(true);
+    setError('');
+    setUploadInfo('');
+    try {
+      const res = await uploadInvitationAudio(user.id, uploadFolderRef.current, file);
+      setMusicUrl(res.publicUrl);
+      setUploadInfo(`Audio subido (${formatKb(res.uploadedBytes)})`);
+    } catch (err) {
+      setError(err?.message || 'No pudimos subir el audio.');
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleSave = async (targetStatus) => {
+    setError('');
+    const cleanSlug = slugify(slug || name);
+    if (cleanSlug.length < 3) {
+      setError('Define un enlace (slug) de al menos 3 caracteres en el Paso 2.');
+      setStep(2);
+      return;
+    }
+
+    let contentPayload;
+    try {
+      contentPayload = buildContentPayload();
+    } catch (err) {
+      setError(err.message);
+      setStep(2);
+      return;
+    }
+
+    const parsed = parseInvitationContent(contentPayload);
+    if (!parsed.ok) {
+      setError(`Revisa los datos del evento: ${parsed.error.issues[0]?.message || 'formato inválido'}`);
+      setStep(2);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (isEdit) {
+        await updateInvitation(id, {
+          slug: cleanSlug,
+          theme_slug: themeSlug,
+          content: parsed.data,
+          status: targetStatus,
+        });
+      } else {
+        await createInvitation({
+          organizerId: user.id,
+          slug: cleanSlug,
+          themeSlug,
+          content: parsed.data,
+          status: targetStatus,
+        });
+      }
+      navigate('/panel');
+    } catch (err) {
+      const msg = err?.message?.includes('duplicate key')
+        ? `El enlace "/i/${cleanSlug}" ya está en uso. Prueba otro.`
+        : err?.message || 'No pudimos guardar la invitación.';
+      setError(msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <p role="status" className="text-sm font-semibold text-[#5d5470]">
+        Cargando asistente...
+      </p>
+    );
+  }
+
+  return (
+    <section className="space-y-6">
+      <div>
+        <Link to="/panel" className="inline-flex items-center gap-1 text-xs font-bold text-[#6742f5] underline">
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Mis invitaciones</span>
+        </Link>
+        <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-extrabold">
+          {isEdit ? 'Editar invitación' : 'Crear nueva invitación'}
+        </h1>
+      </div>
+
+      {/* Barra de pasos mobile-first */}
+      <nav aria-label="Pasos del asistente" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {WIZARD_STEPS.map((s) => (
+          <button
+            key={s.num}
+            type="button"
+            onClick={() => setStep(s.num)}
+            aria-current={step === s.num ? 'step' : undefined}
+            className={`flex items-center gap-2 rounded-2xl border-2 border-[#1b1230] px-3 py-2.5 text-left text-xs font-extrabold transition ${
+              step === s.num
+                ? 'bg-[#ffc93c] text-[#1b1230] shadow-[3px_3px_0_#1b1230]'
+                : step > s.num
+                  ? 'bg-[#efe9ff] text-[#6742f5]'
+                  : 'bg-white text-[#5d5470]'
+            }`}
+          >
+            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[#1b1230] bg-white text-[11px] text-[#1b1230]">
+              {step > s.num ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : s.num}
+            </span>
+            <span className="truncate">{s.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      {error && (
+        <p role="alert" className="rounded-2xl border-2 border-[#c82848] bg-white p-3.5 text-xs font-bold text-[#c82848]">
+          {error}
+        </p>
+      )}
+
+      {/* PASO 1: Elegir plantilla */}
+      {step === 1 && (
+        <div className="space-y-4">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="search"
+              value={templateSearch}
+              onChange={(e) => setTemplateSearch(e.target.value)}
+              placeholder="Buscar plantilla (ej. rústica, quince, infantil)..."
+              aria-label="Buscar plantilla"
+              className="flex-1 rounded-xl border-2 border-[#1b1230] bg-white px-3.5 py-2 text-sm"
+            />
+            <select
+              value={templateCategory}
+              onChange={(e) => setTemplateCategory(e.target.value)}
+              aria-label="Filtrar por categoría"
+              className="rounded-xl border-2 border-[#1b1230] bg-white px-3 py-2 text-sm font-semibold"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {filteredThemes.map((t) => {
+              const selected = t.slug === themeSlug;
+              return (
+                <button
+                  key={t.slug}
+                  type="button"
+                  onClick={() => setThemeSlug(t.slug)}
+                  aria-pressed={selected}
+                  className={`overflow-hidden rounded-2xl border-2 text-left transition ${
+                    selected
+                      ? 'border-[#6742f5] bg-[#efe9ff] shadow-[4px_4px_0_#6742f5]'
+                      : 'border-[#1b1230] bg-white shadow-[3px_3px_0_#1b1230]'
+                  }`}
+                >
+                  <div className="relative h-28 border-b-2 border-[#1b1230] overflow-hidden">
+                    <TemplatePreview scene={t.slug} />
+                    {selected && (
+                      <span className="absolute right-2 top-2 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#1b1230] bg-[#ffc93c] text-[#1b1230]">
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    )}
+                  </div>
+                  <div className="p-2.5">
+                    <p className="font-serif text-xs font-extrabold leading-snug line-clamp-2">{t.title}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* PASO 2: Datos del evento */}
+      {step === 2 && (
+        <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-5 sm:p-6 shadow-[5px_5px_0_#1b1230] space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="wiz-name" className="block text-xs font-extrabold mb-1">
+                Nombres o título principal *
+              </label>
+              <input
+                id="wiz-name"
+                type="text"
+                required
+                maxLength={140}
+                value={name}
+                onChange={(e) => handleNameChange(e.target.value)}
+                placeholder="Ej. Sofía & Mateo"
+                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="wiz-slug" className="block text-xs font-extrabold mb-1">
+                Enlace público (/i/tu-slug) *
+              </label>
+              <input
+                id="wiz-slug"
+                type="text"
+                required
+                maxLength={80}
+                value={slug}
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setSlug(slugify(e.target.value));
+                }}
+                placeholder="boda-sofia-mateo"
+                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm font-mono"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="wiz-kicker" className="block text-xs font-extrabold mb-1">
+                Encabezado breve
+              </label>
+              <input
+                id="wiz-kicker"
+                type="text"
+                maxLength={120}
+                value={kicker}
+                onChange={(e) => setKicker(e.target.value)}
+                placeholder="Nos casamos / Mis XV años"
+                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="wiz-date" className="block text-xs font-extrabold mb-1">
+                Fecha y hora del evento
+              </label>
+              <input
+                id="wiz-date"
+                type="datetime-local"
+                value={dateLocal}
+                onChange={(e) => setDateLocal(e.target.value)}
+                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="wiz-sub" className="block text-xs font-extrabold mb-1">
+              Subtítulo (opcional)
+            </label>
+            <input
+              id="wiz-sub"
+              type="text"
+              maxLength={180}
+              value={sub}
+              onChange={(e) => setSub(e.target.value)}
+              placeholder="Con la bendición de nuestras familias"
+              className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="wiz-msg" className="block text-xs font-extrabold mb-1">
+              Mensaje de bienvenida
+            </label>
+            <textarea
+              id="wiz-msg"
+              rows={2}
+              maxLength={600}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Acompáñanos a celebrar este día tan especial..."
+              className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="wiz-loc-name" className="block text-xs font-extrabold mb-1">
+                Lugar del evento
+              </label>
+              <input
+                id="wiz-loc-name"
+                type="text"
+                maxLength={140}
+                value={locName}
+                onChange={(e) => setLocName(e.target.value)}
+                placeholder="Ej. Quinta Los Olivos"
+                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="wiz-loc-addr" className="block text-xs font-extrabold mb-1">
+                Dirección
+              </label>
+              <input
+                id="wiz-loc-addr"
+                type="text"
+                maxLength={240}
+                value={locAddress}
+                onChange={(e) => setLocAddress(e.target.value)}
+                placeholder="Av. Cristo Redentor Km 7"
+                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="wiz-loc-time" className="block text-xs font-extrabold mb-1">
+                Hora visible
+              </label>
+              <input
+                id="wiz-loc-time"
+                type="text"
+                maxLength={80}
+                value={locTime}
+                onChange={(e) => setLocTime(e.target.value)}
+                placeholder="18:30 hrs"
+                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="wiz-loc-maps" className="block text-xs font-extrabold mb-1">
+                Enlace Google Maps (opcional)
+              </label>
+              <input
+                id="wiz-loc-maps"
+                type="url"
+                maxLength={500}
+                value={locMapsUrl}
+                onChange={(e) => setLocMapsUrl(e.target.value)}
+                placeholder="https://maps.google.com/?q=..."
+                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="wiz-dress" className="block text-xs font-extrabold mb-1">
+                Código de vestimenta (opcional)
+              </label>
+              <input
+                id="wiz-dress"
+                type="text"
+                maxLength={240}
+                value={dress}
+                onChange={(e) => setDress(e.target.value)}
+                placeholder="Formal / Elegante"
+                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="wiz-wa" className="block text-xs font-extrabold mb-1">
+                WhatsApp opcional para aviso del anfitrión
+              </label>
+              <input
+                id="wiz-wa"
+                type="tel"
+                maxLength={30}
+                value={hostWhatsapp}
+                onChange={(e) => setHostWhatsapp(e.target.value)}
+                placeholder="59162138948"
+                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PASO 3: Fotos y música con compresión en navegador + Storage */}
+      {step === 3 && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-5 shadow-[5px_5px_0_#1b1230] space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-serif text-lg font-extrabold flex items-center gap-2">
+                <ImagePlus className="h-5 w-5 text-[#6742f5]" aria-hidden="true" />
+                <span>Fotos de galería ({gallery.length}/12)</span>
+              </h2>
+              <label className="cursor-pointer rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-3.5 py-1.5 text-xs font-extrabold text-[#1b1230]">
+                {uploadingMedia ? 'Optimizando...' : 'Subir fotos'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  disabled={uploadingMedia || gallery.length >= 12}
+                  onChange={handlePhotoUpload}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+            <p className="text-xs text-[#5d5470]">
+              Las imágenes se redimensionan y comprimen automáticamente a WebP (&lt; 2 MB) en tu navegador antes de subirse a Supabase Storage.
+            </p>
+
+            {uploadInfo && (
+              <p role="status" className="text-xs font-bold text-[#09726a]">
+                {uploadInfo}
+              </p>
+            )}
+
+            {gallery.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {gallery.map((url, idx) => (
+                  <div key={url} className="relative overflow-hidden rounded-xl border-2 border-[#1b1230] aspect-square">
+                    <img src={url} alt={`Foto de galería ${idx + 1}`} className="h-full w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setGallery((prev) => prev.filter((u) => u !== url))}
+                      aria-label={`Quitar foto ${idx + 1}`}
+                      className="absolute right-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#1b1230] bg-white text-[#c82848]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-5 shadow-[5px_5px_0_#1b1230] space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-serif text-lg font-extrabold flex items-center gap-2">
+                <Music className="h-5 w-5 text-[#09726a]" aria-hidden="true" />
+                <span>Música de fondo (opcional)</span>
+              </h2>
+              <label className="cursor-pointer rounded-full border-2 border-[#1b1230] bg-[#efe9ff] px-3.5 py-1.5 text-xs font-extrabold text-[#6742f5]">
+                {uploadingMedia ? 'Subiendo...' : 'Subir MP3'}
+                <input
+                  type="file"
+                  accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav"
+                  disabled={uploadingMedia}
+                  onChange={handleAudioUpload}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+            <p className="text-xs text-[#5d5470]">
+              Formatos MP3, M4A, OGG o WAV (máximo 5 MB). Se reproducirá al abrir la invitación con botón de silencio.
+            </p>
+
+            {musicUrl ? (
+              <div className="space-y-2 rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-3">
+                <audio controls src={musicUrl} className="w-full" />
+                <button
+                  type="button"
+                  onClick={() => setMusicUrl('')}
+                  className="text-xs font-bold text-[#c82848] underline"
+                >
+                  Quitar música
+                </button>
+              </div>
+            ) : (
+              <p className="text-xs italic text-[#5d5470]">Sin pista de audio seleccionada.</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* PASO 4: Vista previa en vivo con InvitationEngine */}
+      {step === 4 && (
+        <div className="grid gap-6 lg:grid-cols-[360px_1fr] items-start">
+          <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-[32px] border-4 border-[#1b1230] bg-black shadow-[8px_8px_0_#6742f5]">
+            <div style={{ transform: 'translateZ(0)' }} className="relative h-[640px] w-full overflow-hidden">
+              <Suspense
+                fallback={
+                  <div className="flex h-full items-center justify-center text-xs text-white">
+                    Cargando vista previa...
+                  </div>
+                }
+              >
+                <InvitationEngine key={previewTheme.slug} theme={previewTheme} />
+              </Suspense>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[5px_5px_0_#1b1230] space-y-4">
+            <h2 className="font-serif text-2xl font-extrabold">¿Todo listo?</h2>
+            <p className="text-sm text-[#5d5470]">
+              Prueba la apertura, las secciones y el formulario RSVP directamente en el visor. Puedes guardar como borrador o publicar de inmediato en{' '}
+              <code>/i/{slugify(slug || name) || 'tu-slug'}</code>.
+            </p>
+
+            <div className="flex flex-wrap gap-3 pt-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSave('draft')}
+                className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-white px-5 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
+              >
+                <Save className="h-4 w-4" aria-hidden="true" />
+                <span>{saving ? 'Guardando...' : 'Guardar borrador'}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSave('published')}
+                className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-6 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
+              >
+                <Globe className="h-4 w-4" aria-hidden="true" />
+                <span>{saving ? 'Publicando...' : 'Guardar y publicar'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Navegación inferior del asistente */}
+      <div className="flex items-center justify-between gap-3 pt-2">
+        <button
+          type="button"
+          disabled={step === 1}
+          onClick={() => setStep((s) => Math.max(1, s - 1))}
+          className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-white px-4 py-2.5 text-xs font-extrabold text-[#1b1230] disabled:opacity-40"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span>Anterior</span>
+        </button>
+
+        {step < 4 && (
+          <button
+            type="button"
+            onClick={() => setStep((s) => Math.min(4, s + 1))}
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#6742f5] px-5 py-2.5 text-xs font-extrabold text-white shadow-[3px_3px_0_#1b1230]"
+          >
+            <span>Siguiente</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
