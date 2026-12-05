@@ -1,20 +1,9 @@
 import { PACK_TEMPLATES } from '../../themes-pack/registry';
 
 /**
- * Catálogo de plantillas compartido por las dos opciones de página principal.
- *
- * INCLUDE_NEW_THEMES: pon false si todavía no registraste en App.jsx las rutas de
- * los 4 temas nuevos (graduación de secundaria, navidad, navidad esfera, cumpleaños
- * fiesta). Con false, esas tarjetas no aparecen y no habrá enlaces a rutas vacías.
+ * Catálogo de plantillas compartido.
  */
 export const INCLUDE_NEW_THEMES = true;
-
-/**
- * INCLUDE_PACK_THEMES: los 52 temas del paquete "themes-pack" (bodas, baby shower, infantiles,
- * temáticas, festividades, corporativo...). Requieren UNA sola ruta en App.jsx:
- *   <Route path="/tema/:slug" element={<PackTheme />} />
- * Pon false si todavía no la agregaste.
- */
 export const INCLUDE_PACK_THEMES = true;
 
 export const CATEGORIES = [
@@ -32,12 +21,22 @@ export const CATEGORIES = [
   { id: 'corporativo', label: 'Corporativo' }
 ];
 
+export const STYLES = [
+  { id: 'todos', label: 'Todos los estilos' },
+  { id: 'elegante', label: 'Elegante y Clásico' },
+  { id: 'romantico', label: 'Floral y Romántico' },
+  { id: 'fiesta', label: 'Colorido y Fiesta' },
+  { id: 'moderno', label: 'Moderno y Neón' },
+  { id: 'tierno', label: 'Tierno y Pastel' }
+];
+
 // "scene" es la clave de la vista previa dibujada en TemplatePreview.jsx
 const BASE_TEMPLATES = [
   {
     id: 'boda-botanica',
     scene: 'boda-botanica',
     category: 'bodas',
+    style: 'romantico',
     title: 'Boda · Estilo Botánico Oscuro',
     description: 'Ilustraciones florales, lluvia de pétalos interactiva y variantes visuales.',
     route: '/boda'
@@ -46,6 +45,7 @@ const BASE_TEMPLATES = [
     id: 'boda-cortina',
     scene: 'boda-cortina',
     category: 'bodas',
+    style: 'elegante',
     title: 'Boda · Premium Cortina',
     description: 'Apertura de telón en seda crema y oro, vuelo de palomas doradas y marca imperial.',
     route: '/boda-premium'
@@ -54,6 +54,7 @@ const BASE_TEMPLATES = [
     id: 'quince-magico',
     scene: 'quince-magico',
     category: 'quince',
+    style: 'tierno',
     title: '15 Años · Estilo Mágico',
     description: 'Lluvia de flores celestes en 3D que se dispersan al tocar, con atmósfera de ensueño.',
     route: '/15-anos'
@@ -62,6 +63,7 @@ const BASE_TEMPLATES = [
     id: 'quince-gala',
     scene: 'quince-gala',
     category: 'quince',
+    style: 'romantico',
     title: '15 Años · Gala Rosa & Oro',
     description: 'Rosas acuarela, mariposas doradas, silueta de vestido real y destellos interactivos.',
     route: '/15-anos-gala'
@@ -70,6 +72,7 @@ const BASE_TEMPLATES = [
     id: 'graduacion-academic',
     scene: 'graduacion-academic',
     category: 'graduacion',
+    style: 'elegante',
     title: 'Graduación · Académico Dorado',
     description: 'Art Déco en negro y oro con birrete imperial y lanzamiento interactivo de birretes.',
     route: '/graduacion'
@@ -78,6 +81,7 @@ const BASE_TEMPLATES = [
     id: 'cumpleanos-fiesta',
     scene: 'cumpleanos-fiesta',
     category: 'cumpleanos',
+    style: 'fiesta',
     title: 'Cumpleaños · Celebración Interactiva',
     description: 'Pastel interactivo para pedir un deseo, apagar la velita y lanzar confeti.',
     route: '/cumpleanos'
@@ -86,19 +90,19 @@ const BASE_TEMPLATES = [
     id: 'corporativo-ejecutivo',
     scene: 'corporativo-ejecutivo',
     category: 'corporativo',
+    style: 'elegante',
     title: 'Corporativo · Gala Ejecutiva',
     description: 'Sobria y moderna para cenas de gala, aniversarios empresariales y conferencias.',
     route: '/corporativo'
   }
 ];
 
-// Temas nuevos. Rutas elegidas para NO chocar con las que ya existen en App.jsx
-// (/graduacion y /cumpleanos ya están ocupadas por otras plantillas).
 const NEW_TEMPLATES = [
   {
     id: 'graduacion-secundaria',
     scene: 'graduacion-secundaria',
     category: 'graduacion',
+    style: 'moderno',
     title: 'Graduación de Secundaria · Noche de Logro',
     description: 'Azul noche con dorado, birretes que vuelan, confeti y transiciones dinámicas.',
     route: '/graduacion-secundaria',
@@ -108,6 +112,7 @@ const NEW_TEMPLATES = [
     id: 'navidad',
     scene: 'navidad',
     category: 'navidad',
+    style: 'elegante',
     title: 'Navidad · Luces y Nieve',
     description: 'Nieve cayendo, guirnalda de luces que parpadean y títulos con brillo cálido.',
     route: '/navidad',
@@ -117,6 +122,7 @@ const NEW_TEMPLATES = [
     id: 'navidad-esfera',
     scene: 'navidad-esfera',
     category: 'navidad',
+    style: 'fiesta',
     title: 'Navidad · Árbol y Esfera Mágica',
     description: 'Abre regalos al pie del árbol; al tocarlo, tu invitación aparece dentro de una esfera, con música.',
     route: '/navidad-esfera',
@@ -126,6 +132,7 @@ const NEW_TEMPLATES = [
     id: 'cumpleanos-party',
     scene: 'cumpleanos-party',
     category: 'cumpleanos',
+    style: 'fiesta',
     title: 'Cumpleaños · Regalo y Globos',
     description: 'Un regalo gigante que se abre, globos que suben y se revientan, y un pastel para pedir un deseo.',
     route: '/cumpleanos-fiesta',
@@ -140,3 +147,4 @@ export const TEMPLATES = [
 ];
 
 export const categoryLabel = (id) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
+export const styleLabel = (id) => STYLES.find((s) => s.id === id)?.label ?? id;

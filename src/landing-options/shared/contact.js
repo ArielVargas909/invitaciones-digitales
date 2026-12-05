@@ -1,4 +1,4 @@
-// Datos de contacto y marca (los mismos de tu LandingPage actual)
+// Datos de contacto y marca
 export const BRAND_NAME = 'Eventos & Papel';
 export const BRAND_LOGO = '/logo-64.webp';
 export const BRAND_LOGO_2X = '/logo-128.webp';
@@ -13,3 +13,14 @@ export const whatsappUrl = (text = 'Hola Eventos & Papel, deseo cotizar una invi
 // Mensaje de WhatsApp específico para una plantilla del catálogo
 export const whatsappForTemplate = (title) =>
   whatsappUrl(`Hola Eventos & Papel, me interesa la plantilla "${title}". ¿Me pueden cotizar?`);
+
+// Mensaje de WhatsApp específico para un paquete de precios
+export const whatsappForPackage = (pkg) => {
+  const priceNote =
+    typeof pkg?.priceBs === 'number' && Number.isFinite(pkg.priceBs)
+      ? ` (Bs ${pkg.priceBs})`
+      : '';
+  return whatsappUrl(
+    `Hola Eventos & Papel, me interesa el paquete "${pkg?.name ?? 'Personalizado'}"${priceNote}. ¿Me pueden indicar el plazo de entrega y cómo empezar?`
+  );
+};
