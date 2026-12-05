@@ -133,16 +133,20 @@ BEGIN
   END IF;
 
   -- --------------------------------------------------------------------------
-  -- 4. RPC get_published_invitation: solo devuelve invitaciones publicadas vigentes
+  -- 4. RPC get_published_invitation: distingue vigente vs expirada y oculta borrador
   -- --------------------------------------------------------------------------
-  SELECT count(*) INTO v_count FROM public.get_published_invitation('boda-ana-luis-test');
-  IF v_count <> 1 THEN RAISE EXCEPTION 'FAIL: anon no pudo leer invitación publicada por slug'; END IF;
+  SELECT count(*) INTO v_count
+  FROM public.get_published_invitation('boda-ana-luis-test')
+  WHERE is_expired = false;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'FAIL: anon no pudo leer invitación publicada vigente por slug'; END IF;
 
   SELECT count(*) INTO v_count FROM public.get_published_invitation('boda-borrador-test');
   IF v_count <> 0 THEN RAISE EXCEPTION 'FAIL: anon pudo leer invitación en borrador'; END IF;
 
-  SELECT count(*) INTO v_count FROM public.get_published_invitation('boda-expirada-test');
-  IF v_count <> 0 THEN RAISE EXCEPTION 'FAIL: anon pudo leer invitación expirada'; END IF;
+  SELECT count(*) INTO v_count
+  FROM public.get_published_invitation('boda-expirada-test')
+  WHERE is_expired = true AND content = '{}'::jsonb;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'FAIL: invitación expirada debe reportar is_expired=true y content vacío'; END IF;
 
   -- RPC get_guest_pass: devuelve solo al invitado que presenta su token
   SELECT count(*) INTO v_count FROM public.get_guest_pass('boda-ana-luis-test', v_guest_token);
