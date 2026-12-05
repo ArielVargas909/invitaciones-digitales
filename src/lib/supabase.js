@@ -66,7 +66,9 @@ export async function submitRsvp({
   partySize = 1,
   guestToken = null,
   guestName = null,
+  dietaryRestrictions = null,
   message = null,
+  honeypot = null,
 }) {
   const client = requireClient();
   const { data, error } = await client.rpc('submit_rsvp', {
@@ -75,7 +77,9 @@ export async function submitRsvp({
     p_party_size: attending ? partySize : 0,
     p_guest_token: guestToken,
     p_guest_name: guestName,
+    p_dietary_restrictions: dietaryRestrictions,
     p_message: message,
+    p_honeypot: honeypot,
   });
   if (error) throw error;
   return data;

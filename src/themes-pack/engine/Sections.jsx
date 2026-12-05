@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { Clock, MapPin, Navigation, Music, Sparkles, Shirt, ShieldAlert, Gift, Car, Hash, MessageCircle } from 'lucide-react';
+import { Clock, MapPin, Navigation, Music, Sparkles, Shirt, ShieldAlert, Gift, Car, Hash } from 'lucide-react';
 import { ICONS } from './icons';
 import { fmtDate } from './defaults';
 import useCountdown, { padCountdown } from '../../hooks/useCountdown';
@@ -242,8 +242,7 @@ export function Itinerary({ t }) {
 /* ------------------------------ Ubicación ------------------------------ */
 export function Location({ t, guestPass = null, liveSlug = null }) {
   const c = t.content;
-  const whatsapp = c.rsvp?.whatsapp?.replace(/\D/g, '');
-  const rsvpUrl = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(c.rsvp.message)}` : null;
+  const mainLocation = c.locations[0] ?? {};
 
   return (
     <section className="eng-slide text-center">
@@ -254,28 +253,31 @@ export function Location({ t, guestPass = null, liveSlug = null }) {
         <div key={i} className="eng-card eng-rise" style={{ '--d': `${100 + i * 140}ms` }}>
           <p className="eng-card-title">{loc.name}</p>
           <p className="eng-text mt-1 flex items-center justify-center gap-1.5">
-            <MapPin className="eng-ico" /> {loc.address}
+            <MapPin className="eng-ico" aria-hidden="true" /> {loc.address}
           </p>
           <p className="eng-soft eng-text mt-1 flex items-center justify-center gap-1.5">
-            <Clock className="eng-ico" /> {loc.time}
+            <Clock className="eng-ico" aria-hidden="true" /> {loc.time}
           </p>
           <a href={loc.mapsUrl} target="_blank" rel="noopener noreferrer" className="eng-btn mt-3">
-            <Navigation className="h-3.5 w-3.5" />
+            <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
             Ver en Google Maps
           </a>
         </div>
       ))}
 
-      {liveSlug ? (
-        <LiveRsvpCard slug={liveSlug} guestPass={guestPass} />
-      ) : (
-        rsvpUrl && (
-          <a href={rsvpUrl} target="_blank" rel="noopener noreferrer" className="eng-btn eng-btn--alt mx-auto">
-            <MessageCircle className="h-4 w-4" />
-            Confirmar asistencia
-          </a>
-        )
-      )}
+      <LiveRsvpCard
+        slug={liveSlug}
+        guestPass={guestPass}
+        hostWhatsapp={c.rsvp?.whatsapp ?? null}
+        eventMeta={{
+          slug: liveSlug || t.slug,
+          title: `${c.kicker ? `${c.kicker} · ` : ''}${c.name}`,
+          startIso: c.date,
+          locationName: mainLocation.name,
+          locationAddress: mainLocation.address,
+          description: c.message,
+        }}
+      />
     </section>
   );
 }

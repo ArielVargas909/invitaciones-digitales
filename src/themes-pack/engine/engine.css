@@ -1048,3 +1048,31 @@
   background: var(--e-accent);
   border-color: var(--e-accent);
 }
+
+.eng-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bp-rsvp-input {
+  color: #2f1b45;
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(47, 27, 69, 0.25);
+}
+
+.bp-rsvp-choice {
+  color: #2f1b45;
+  border-color: rgba(47, 27, 69, 0.3);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.bp-rsvp-choice.is-selected {
+  color: #ffffff;
+  background: #6742f5;
+  border-color: #6742f5;
+}

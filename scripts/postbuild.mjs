@@ -200,6 +200,12 @@ const FIXED_ROUTES = [
     description:
       'Invitación digital interactiva de Navidad: abre regalos al pie del árbol y descubre tu invitación dentro de una esfera mágica con música.',
   },
+  {
+    path: '/privacidad',
+    title: 'Política de Privacidad',
+    description:
+      'Información clara sobre el uso mínimo y privado de los datos de confirmación de asistencia (RSVP) en Eventos & Papel.',
+  },
 ];
 
 async function loadPackThemes() {

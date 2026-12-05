@@ -1,13 +1,12 @@
-import { MapPin, Navigation, Clock, MessageCircle } from 'lucide-react';
+import { MapPin, Navigation, Clock } from 'lucide-react';
 import config from '../data/config.json';
 import { PARTY_COLORS } from './Decorations';
+import LiveRsvpCard from '../../../themes-pack/engine/LiveRsvpCard';
+import '../../../themes-pack/engine/engine.css';
 
 export default function Location() {
-  const { locations, rsvp } = config;
-  const whatsapp = rsvp?.whatsapp?.replace(/\D/g, '');
-  const rsvpUrl = whatsapp
-    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(rsvp.message || '¡Confirmo mi asistencia!')}`
-    : null;
+  const { event, locations, rsvp } = config;
+  const mainLocation = locations?.[0] ?? {};
 
   return (
     <section className="m-auto w-full max-w-2xl px-6 py-4 text-center">
@@ -24,18 +23,18 @@ export default function Location() {
             <div>
               <h3 className="bp-card-title mb-2 text-base">{loc.name}</h3>
               <p className="bp-text mb-2 flex items-center justify-center gap-1.5">
-                <MapPin className="h-4 w-4 shrink-0 text-[color:var(--c)]" />
+                <MapPin className="h-4 w-4 shrink-0 text-[color:var(--c)]" aria-hidden="true" />
                 <span>{loc.address}</span>
               </p>
               <p className="bp-text mb-4 flex items-center justify-center gap-1.5 opacity-80">
-                <Clock className="h-3.5 w-3.5 text-[color:var(--c)]" />
+                <Clock className="h-3.5 w-3.5 text-[color:var(--c)]" aria-hidden="true" />
                 <span>Hora: {loc.time}</span>
               </p>
             </div>
 
             {loc.mapsUrl && (
               <a href={loc.mapsUrl} target="_blank" rel="noopener noreferrer" className="bp-btn">
-                <Navigation className="h-3.5 w-3.5" />
+                <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                 Ver en Google Maps
               </a>
             )}
@@ -43,14 +42,20 @@ export default function Location() {
         ))}
       </div>
 
-      {rsvpUrl && (
-        <div className="bp-rise mt-5" style={{ '--d': '480ms' }}>
-          <a href={rsvpUrl} target="_blank" rel="noopener noreferrer" className="bp-btn bp-btn--green">
-            <MessageCircle className="h-4 w-4" />
-            Confirmar asistencia por WhatsApp
-          </a>
-        </div>
-      )}
+      <div className="bp-rise mt-5" style={{ '--d': '480ms' }}>
+        <LiveRsvpCard
+          variant="party"
+          hostWhatsapp={rsvp?.whatsapp ?? null}
+          eventMeta={{
+            slug: 'cumpleanos-fiesta',
+            title: event?.title || 'Fiesta de cumpleaños',
+            startIso: event?.date,
+            locationName: mainLocation.name,
+            locationAddress: mainLocation.address,
+            description: event?.subtitle || '',
+          }}
+        />
+      </div>
     </section>
   );
 }
