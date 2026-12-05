@@ -193,9 +193,33 @@ const PhoneShowcase = memo(function PhoneShowcase({ active = true }) {
 /* ------------------------------------------------------------------ */
 /* Tarjeta individual del Catálogo envuelta en React.memo             */
 /* ------------------------------------------------------------------ */
+const viewedTemplates = new Set();
+
 const CatalogCard = memo(function CatalogCard({ t, onOpenDemo }) {
+  const cardRef = useRef(null);
+
+  useEffect(() => {
+    const node = cardRef.current;
+    if (!node || viewedTemplates.has(t.id) || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !viewedTemplates.has(t.id)) {
+          viewedTemplates.add(t.id);
+          track('ver_plantilla', { template_slug: t.id, category: t.category, placement: 'catalog' });
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.4 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [t.id, t.category]);
+
   return (
     <motion.article
+      ref={cardRef}
       layout
       initial={{ opacity: 0, y: 24, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -206,7 +230,7 @@ const CatalogCard = memo(function CatalogCard({ t, onOpenDemo }) {
       <Link
         to={t.route}
         onClick={() => {
-          track('cta_catalog_demo', { placement: 'catalog_card_media', templateId: t.id, templateTitle: t.title });
+          track('abrir_demo', { placement: 'catalog_card_media', template_slug: t.id, category: t.category });
           onOpenDemo();
         }}
         className="ff-card-media"
@@ -228,7 +252,7 @@ const CatalogCard = memo(function CatalogCard({ t, onOpenDemo }) {
           <Link
             to={t.route}
             onClick={() => {
-              track('cta_catalog_demo', { placement: 'catalog_card_button', templateId: t.id, templateTitle: t.title });
+              track('abrir_demo', { placement: 'catalog_card_button', template_slug: t.id, category: t.category });
               onOpenDemo();
             }}
             className="ff-btn !px-4 !py-2 !text-xs"
@@ -241,10 +265,10 @@ const CatalogCard = memo(function CatalogCard({ t, onOpenDemo }) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() =>
-              track('cta_whatsapp', {
+              track('clic_whatsapp', {
                 placement: 'catalog_card',
-                templateId: t.id,
-                templateTitle: t.title,
+                template_slug: t.id,
+                category: t.category,
               })
             }
             className="ff-btn ff-btn--green !px-4 !py-2 !text-xs"
@@ -423,7 +447,7 @@ export default function LandingFiesta() {
           href={whatsappUrl()}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => track('cta_whatsapp', { placement: 'header' })}
+          onClick={() => track('clic_whatsapp', { placement: 'header' })}
           className="ff-btn ff-btn--green !px-4 !py-2 !text-xs"
         >
           <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
@@ -479,7 +503,7 @@ export default function LandingFiesta() {
                 href={whatsappUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => track('cta_whatsapp', { placement: 'hero' })}
+                onClick={() => track('clic_whatsapp', { placement: 'hero' })}
                 className="ff-btn ff-btn--green"
               >
                 <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
@@ -574,7 +598,7 @@ export default function LandingFiesta() {
                 href={whatsappUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => track('cta_whatsapp', { placement: 'bento_eco' })}
+                onClick={() => track('clic_whatsapp', { placement: 'bento_eco' })}
                 className="ff-btn ff-btn--light shrink-0"
               >
                 <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
@@ -738,11 +762,9 @@ export default function LandingFiesta() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() =>
-                      track('cta_pricing_package', {
+                      track('clic_paquete', {
                         placement: 'pricing_section',
-                        packageId: pkg.id,
-                        packageName: pkg.name,
-                        priceBs: pkg.priceBs,
+                        package_id: pkg.id,
                       })
                     }
                     className={`ff-btn mt-7 w-full ${pkg.highlight ? 'ff-btn--green' : ''}`}
@@ -819,7 +841,7 @@ export default function LandingFiesta() {
                     href={whatsappUrl('Hola Eventos & Papel, quisiera confirmar plazo de entrega y el QR para hacer mi pedido.')}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => track('cta_whatsapp', { placement: 'delivery_and_qr' })}
+                    onClick={() => track('clic_whatsapp', { placement: 'delivery_and_qr' })}
                     className="ff-btn ff-btn--green !px-5 !py-2.5 !text-xs"
                   >
                     <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
@@ -904,7 +926,7 @@ export default function LandingFiesta() {
               href={whatsappUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => track('cta_whatsapp', { placement: 'final_cta' })}
+              onClick={() => track('clic_whatsapp', { placement: 'final_cta' })}
               className="ff-btn ff-btn--light mt-7"
             >
               <WhatsAppIcon className="h-5 w-5" aria-hidden="true" />
@@ -943,7 +965,7 @@ export default function LandingFiesta() {
           href={whatsappUrl()}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => track('cta_whatsapp', { placement: 'mobile_sticky_bar' })}
+          onClick={() => track('clic_whatsapp', { placement: 'mobile_sticky_bar' })}
           className="ff-btn ff-btn--green flex-[1.5] !px-3 !py-2.5 !text-xs !shadow-[3px_3px_0_#1b1230]"
         >
           <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
@@ -957,7 +979,7 @@ export default function LandingFiesta() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Cotizar por WhatsApp"
-        onClick={() => track('cta_whatsapp', { placement: 'floating_desktop' })}
+        onClick={() => track('clic_whatsapp', { placement: 'floating_desktop' })}
         className="ff-wa"
       >
         <WhatsAppIcon className="h-6 w-6" aria-hidden="true" />

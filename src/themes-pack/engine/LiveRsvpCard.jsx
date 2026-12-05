@@ -7,6 +7,7 @@ import {
   createRsvpFormSchema,
   downloadCalendarIcs,
 } from '../../lib/rsvp';
+import { track } from '../../landing-options/shared/analytics';
 
 const RPC_ERROR_MESSAGES = {
   rate_limit_exceeded: 'Recibimos varias respuestas seguidas. Intenta nuevamente en unos minutos.',
@@ -100,6 +101,11 @@ export default function LiveRsvpCard({
           guestName: clean.guestName,
           dietaryRestrictions: clean.dietaryRestrictions,
           demo: false,
+        });
+        track('rsvp_enviado', {
+          invitation_slug: slug,
+          template_slug: eventMeta.templateSlug || undefined,
+          attending: clean.attending,
         });
       } else {
         setSubmitted({

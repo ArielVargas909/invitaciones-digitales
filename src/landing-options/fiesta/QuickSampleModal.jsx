@@ -168,7 +168,7 @@ const QuickSampleModal = memo(function QuickSampleModal({ open, onClose, onOpenD
   const nextPkg = () => setPkgIndex((i) => (i + 1) % packages.length);
 
   const handleDemoClick = (tpl) => {
-    track('cta_catalog_demo', { placement: 'quick_sample_modal', templateId: tpl.id, templateTitle: tpl.title });
+    track('abrir_demo', { placement: 'quick_sample_modal', template_slug: tpl.id, category: tpl.category });
     navigatingAwayRef.current = true;
     if (onOpenDemo) onOpenDemo();
     onClose();
@@ -303,10 +303,10 @@ const QuickSampleModal = memo(function QuickSampleModal({ open, onClose, onOpenD
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() =>
-                        track('cta_whatsapp', {
+                        track('clic_whatsapp', {
                           placement: 'quick_sample_modal',
-                          templateId: tpl.id,
-                          templateTitle: tpl.title,
+                          template_slug: tpl.id,
+                          category: tpl.category,
                         })
                       }
                       className="ff-btn ff-btn--green flex-1 !px-2.5 !py-1.5 !text-[10px] sm:!text-[11px] !shadow-[2px_2px_0_#1b1230]"

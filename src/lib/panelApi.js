@@ -167,3 +167,11 @@ export async function adminRejectOrder({ orderId, reviewNotes }) {
   if (error) throw error;
   return data;
 }
+
+export async function getAnalyticsSummary(days = 30) {
+  const { data, error } = await client().rpc('get_analytics_summary', {
+    p_days: Number(days),
+  });
+  if (error) throw error;
+  return data;
+}

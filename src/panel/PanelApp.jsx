@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
-import { LogOut, Mail, Plus, Sparkles, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { LogOut, Mail, Plus, Sparkles, ArrowLeft, CheckCircle2, ShieldCheck, BarChart3 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { getMyProfile } from '../lib/panelApi';
 import { BRAND_LOGO, BRAND_LOGO_SRCSET } from '../landing-options/shared/contact';
@@ -10,6 +10,7 @@ import GuestsManager from './GuestsManager';
 import RsvpDashboard from './RsvpDashboard';
 import OrderCheckout from './OrderCheckout';
 import AdminPayments from './AdminPayments';
+import MetricsView from './MetricsView';
 
 function PanelLogin() {
   const [email, setEmail] = useState('');
@@ -242,6 +243,13 @@ export default function PanelApp() {
           </Link>
 
           <div className="flex items-center gap-2">
+            <Link
+              to="/panel/metricas"
+              className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-white px-3 py-2 text-xs font-extrabold text-[#1b1230]"
+            >
+              <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Métricas</span>
+            </Link>
             {profile?.is_admin && (
               <Link
                 to="/panel/admin/pagos"
@@ -279,6 +287,7 @@ export default function PanelApp() {
           <Route path="invitacion/:id/invitados" element={<GuestsManager />} />
           <Route path="invitacion/:id/rsvp" element={<RsvpDashboard />} />
           <Route path="invitacion/:id/pago" element={<OrderCheckout user={session.user} />} />
+          <Route path="metricas" element={<MetricsView />} />
           <Route path="admin/pagos" element={<AdminPayments />} />
           <Route path="*" element={<Navigate to="/panel" replace />} />
         </Routes>

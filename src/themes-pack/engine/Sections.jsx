@@ -271,6 +271,7 @@ export function Location({ t, guestPass = null, liveSlug = null }) {
         hostWhatsapp={c.rsvp?.whatsapp ?? null}
         eventMeta={{
           slug: liveSlug || t.slug,
+          templateSlug: t.slug,
           title: `${c.kicker ? `${c.kicker} · ` : ''}${c.name}`,
           startIso: c.date,
           locationName: mainLocation.name,

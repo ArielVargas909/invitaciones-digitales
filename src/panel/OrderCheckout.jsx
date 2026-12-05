@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Clock, ExternalLink, QrCode, Upload, AlertCircle } fr
 import { getMyInvitation, listOrdersForInvitation } from '../lib/panelApi';
 import { BUSINESS_QR_CONFIG, formatPriceBs, PRICING_PACKAGES } from '../landing-options/shared/pricing';
 import { getPaymentProvider, ORDER_STATUS_META } from '../lib/payments/PaymentProvider';
+import { track } from '../landing-options/shared/analytics';
 
 export default function OrderCheckout({ user }) {
   const { id } = useParams();
@@ -51,6 +52,11 @@ export default function OrderCheckout({ user }) {
     setError('');
     setNotice('');
     setCreatingPkg(pkg.id);
+    track('clic_paquete', {
+      placement: 'panel_checkout',
+      package_id: pkg.id,
+      invitation_slug: invitation?.slug,
+    });
     try {
       const { order } = await provider.createCheckout({
         organizerId: user.id,

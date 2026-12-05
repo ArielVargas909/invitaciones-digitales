@@ -4,6 +4,7 @@ import { ArrowLeft, Clock, RefreshCw } from 'lucide-react';
 import { getTheme } from '../themes-pack/registry';
 import { fetchGuestPass, fetchPublishedInvitation, isSupabaseConfigured } from '../lib/supabase';
 import { mergeThemeWithInvitation, parseInvitationContent } from '../lib/invitationContent';
+import { track } from '../landing-options/shared/analytics';
 import NotFound from '../components/NotFound';
 
 const InvitationEngine = lazy(() => import('../themes-pack/engine/InvitationEngine'));
@@ -103,6 +104,11 @@ export default function LiveInvitation() {
         if (cancelled) return;
 
         const mergedTheme = mergeThemeWithInvitation(baseTheme, parsed.data);
+        track('abrir_invitacion', {
+          invitation_slug: slug,
+          template_slug: record.theme_slug,
+          personalized: Boolean(guestPass),
+        });
         setState({
           status: 'ready',
           theme: mergedTheme,
