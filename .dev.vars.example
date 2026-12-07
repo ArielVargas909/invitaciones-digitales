@@ -1,0 +1,5 @@
+# Variables locales para Cloudflare Pages Functions (`npx wrangler pages dev dist`).
+# Copia este archivo a `.dev.vars` (ignorado por Git) y usa únicamente la clave pública `anon`.
+
+SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_ANON_KEY=tu-clave-publica-anon-aqui

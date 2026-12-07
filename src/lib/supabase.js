@@ -12,7 +12,7 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
 /**
  * Cliente público de Supabase (usa únicamente la clave `anon` con RLS).
- * Nunca utilices `service_role` en el frontend.
+ * Nunca utilices claves privadas administrativas en el frontend.
  */
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {

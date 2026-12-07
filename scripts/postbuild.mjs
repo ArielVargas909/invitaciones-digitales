@@ -16,6 +16,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
+const DEPLOY_TARGET = (process.env.DEPLOY_TARGET || 'ghpages').trim().toLowerCase();
 const SITE_URL = 'https://eventosypapel.com';
 const SITE_NAME = 'Eventos & Papel';
 const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
@@ -337,14 +338,21 @@ async function main() {
     sitemapEntries.push({ path: routePath, priority: '0.8', changefreq: 'monthly' });
   }
 
-  // 3) 404.html de respaldo SPA para GitHub Pages
-  fs.writeFileSync(path.join(DIST, '404.html'), build404Html(), 'utf8');
+  // 3) 404.html solo para GitHub Pages (en Cloudflare Pages debe omitirse para activar el modo SPA nativo)
+  const notFoundPath = path.join(DIST, '404.html');
+  if (DEPLOY_TARGET === 'cloudflare') {
+    if (fs.existsSync(notFoundPath)) {
+      fs.unlinkSync(notFoundPath);
+    }
+  } else {
+    fs.writeFileSync(notFoundPath, build404Html(), 'utf8');
+  }
 
   // 4) sitemap.xml
   fs.writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemapXml(sitemapEntries), 'utf8');
 
   console.log(
-    `[postbuild] Generados: ${generatedThemes} temas (/tema/<slug>), ${generatedFixed} rutas fijas, ${generatedAliases} alias, 404.html y sitemap.xml (${sitemapEntries.length} URLs canónicas).`
+    `[postbuild] Destino=${DEPLOY_TARGET} · Generados: ${generatedThemes} temas (/tema/<slug>), ${generatedFixed} rutas fijas, ${generatedAliases} alias, ${DEPLOY_TARGET === 'cloudflare' ? 'sin 404.html (SPA Cloudflare)' : '404.html'} y sitemap.xml (${sitemapEntries.length} URLs canónicas).`
   );
 }
 
