@@ -94,7 +94,7 @@ CREATE TABLE public.guests (
   invitation_id uuid NOT NULL REFERENCES public.invitations(id) ON DELETE CASCADE,
   name text NOT NULL
     CHECK (char_length(trim(name)) BETWEEN 1 AND 120),
-  token text NOT NULL DEFAULT encode(gen_random_bytes(16), 'hex')
+  token text NOT NULL DEFAULT encode(extensions.gen_random_bytes(16), 'hex')
     CHECK (char_length(token) >= 16),
   party_size integer NOT NULL DEFAULT 1
     CHECK (party_size BETWEEN 1 AND 20),
