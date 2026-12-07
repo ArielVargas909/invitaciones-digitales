@@ -1,10 +1,9 @@
 import { supabase } from '../supabase';
-import { compressImageInBrowser } from '../mediaUpload';
+import { compressReceiptInBrowser, MAX_RECEIPT_BYTES } from '../mediaUpload';
 import { BUSINESS_QR_CONFIG } from '../../landing-options/shared/pricing';
 
 export const RECEIPTS_BUCKET = 'payment-receipts';
-const MAX_RECEIPT_PDF_BYTES = 5 * 1024 * 1024;
-const ALLOWED_RECEIPT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+const ALLOWED_RECEIPT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 function requireClient() {
   if (!supabase) {
@@ -15,17 +14,14 @@ function requireClient() {
 
 async function prepareReceiptUpload(file) {
   if (!file || !ALLOWED_RECEIPT_TYPES.has(file.type)) {
-    throw new Error('Formato de comprobante no válido. Usa imagen JPG, PNG, WebP o PDF.');
+    throw new Error('Formato de comprobante no válido. Usa una captura en JPG, PNG o WebP (máx. 1 MB).');
   }
-  if (file.type === 'application/pdf') {
-    if (file.size > MAX_RECEIPT_PDF_BYTES) {
-      throw new Error('El comprobante PDF supera el máximo de 5 MB.');
-    }
-    return { blob: file, ext: 'pdf', contentType: 'application/pdf' };
+  const compressed = await compressReceiptInBrowser(file);
+  if (compressed.size > MAX_RECEIPT_BYTES) {
+    throw new Error('El comprobante supera el máximo de 1 MB tras comprimirlo. Envía una captura más ligera.');
   }
-  const compressed = await compressImageInBrowser(file);
   const ext = compressed.type === 'image/jpeg' ? 'jpg' : 'webp';
-  return { blob: compressed, ext, contentType: compressed.type };
+  return { blob: compressed, ext, contentType: compressed.type || 'image/webp' };
 }
 
 /**

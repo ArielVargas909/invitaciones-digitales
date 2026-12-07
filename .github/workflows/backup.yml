@@ -1,0 +1,61 @@
+name: Supabase Weekly Encrypted Backup
+
+on:
+  schedule:
+    # Todos los domingos a las 07:00 UTC (03:00 hora Bolivia)
+    - cron: '0 7 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Dump data-only, compress and encrypt
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "Faltan los secretos SUPABASE_DB_URL o BACKUP_PASSPHRASE." >&2
+            exit 1
+          fi
+
+          mkdir -p backup-out
+          STAMP=$(date -u +%Y%m%d-%H%M%S)
+          SQL_FILE="backup-out/eventosypapel-${STAMP}.sql"
+          GZ_FILE="${SQL_FILE}.gz"
+          ENC_FILE="${GZ_FILE}.enc"
+
+          # Usar cadena del Session pooler (IPv4) configurada en SUPABASE_DB_URL
+          supabase db dump --data-only --db-url "$SUPABASE_DB_URL" -f "$SQL_FILE"
+
+          gzip -9 "$SQL_FILE"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt \
+            -in "$GZ_FILE" \
+            -out "$ENC_FILE" \
+            -pass env:BACKUP_PASSPHRASE
+
+          rm -f "$GZ_FILE"
+          ls -lh "$ENC_FILE"
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ github.run_id }}
+          path: backup-out/*.sql.gz.enc
+          retention-days: 30
+          if-no-files-found: error

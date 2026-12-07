@@ -16,7 +16,13 @@ import { CATEGORIES } from '../landing-options/shared/templates';
 import TemplatePreview from '../landing-options/shared/TemplatePreview';
 import { createInvitation, getMyInvitation, updateInvitation } from '../lib/panelApi';
 import { mergeThemeWithInvitation, parseInvitationContent } from '../lib/invitationContent';
-import { uploadInvitationAudio, uploadInvitationImage } from '../lib/mediaUpload';
+import {
+  getMaxPhotosLimit,
+  MAX_PHOTOS_INTERACTIVA,
+  MAX_PHOTOS_PREMIUM,
+  uploadInvitationAudio,
+  uploadInvitationImage,
+} from '../lib/mediaUpload';
 import { slugify } from '../lib/panelCsv';
 import { validateWhatsappPhone } from '../lib/rsvp';
 
@@ -50,6 +56,7 @@ export default function InvitationWizard({ user }) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(isEdit);
   const [isPaid, setIsPaid] = useState(false);
+  const [maxGuests, setMaxGuests] = useState(100);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -96,6 +103,7 @@ export default function InvitationWizard({ user }) {
         }
         uploadFolderRef.current = inv.id;
         setIsPaid(Boolean(inv.is_paid));
+        if (typeof inv.max_guests === 'number') setMaxGuests(inv.max_guests);
         setThemeSlug(inv.theme_slug);
         setSlug(inv.slug);
         setSlugTouched(true);
@@ -197,10 +205,20 @@ export default function InvitationWizard({ user }) {
     }
   };
 
+  const maxPhotos = getMaxPhotosLimit({ maxGuests });
+
   const handlePhotoUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = '';
     if (!files.length) return;
+
+    const remainingSlots = maxPhotos - gallery.length;
+    if (remainingSlots <= 0) {
+      setError(
+        `Alcanzaste el máximo de ${maxPhotos} fotos para esta invitación (${MAX_PHOTOS_INTERACTIVA} en Interactiva, ${MAX_PHOTOS_PREMIUM} en Premium).`
+      );
+      return;
+    }
 
     setUploadingMedia(true);
     setError('');
@@ -209,14 +227,15 @@ export default function InvitationWizard({ user }) {
       const uploadedUrls = [];
       let totalOrig = 0;
       let totalComp = 0;
-      for (const file of files.slice(0, Math.max(1, 12 - gallery.length))) {
+      for (const file of files.slice(0, remainingSlots)) {
         const res = await uploadInvitationImage(user.id, uploadFolderRef.current, file);
         uploadedUrls.push(res.publicUrl);
         totalOrig += res.originalBytes;
         totalComp += res.uploadedBytes;
       }
-      setGallery((prev) => [...prev, ...uploadedUrls].slice(0, 12));
-      setUploadInfo(`Subida optimizada: ${formatKb(totalOrig)} → ${formatKb(totalComp)}`);
+      setGallery((prev) => [...prev, ...uploadedUrls].slice(0, maxPhotos));
+      const skipped = files.length > remainingSlots ? ` (se omitieron ${files.length - remainingSlots} por el tope de ${maxPhotos})` : '';
+      setUploadInfo(`Subida optimizada a WebP: ${formatKb(totalOrig)} → ${formatKb(totalComp)}${skipped}`);
     } catch (err) {
       setError(err?.message || 'No pudimos comprimir o subir la imagen.');
     } finally {
@@ -612,7 +631,7 @@ export default function InvitationWizard({ user }) {
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-serif text-lg font-extrabold flex items-center gap-2">
                 <ImagePlus className="h-5 w-5 text-[#6742f5]" aria-hidden="true" />
-                <span>Fotos de galería ({gallery.length}/12)</span>
+                <span>Fotos de galería ({gallery.length}/{maxPhotos})</span>
               </h2>
               <label className="cursor-pointer rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-3.5 py-1.5 text-xs font-extrabold text-[#1b1230]">
                 {uploadingMedia ? 'Optimizando...' : 'Subir fotos'}
@@ -620,14 +639,14 @@ export default function InvitationWizard({ user }) {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   multiple
-                  disabled={uploadingMedia || gallery.length >= 12}
+                  disabled={uploadingMedia || gallery.length >= maxPhotos}
                   onChange={handlePhotoUpload}
                   className="sr-only"
                 />
               </label>
             </div>
             <p className="text-xs text-[#5d5470]">
-              Las imágenes se redimensionan y comprimen automáticamente a WebP (&lt; 2 MB) en tu navegador antes de subirse a Supabase Storage.
+              Las fotos se reducen en tu navegador a WebP (máx. 1600 px y ≤ 200 KB c/u). Tope: {MAX_PHOTOS_INTERACTIVA} fotos en Interactiva y {MAX_PHOTOS_PREMIUM} en Premium. Conserva siempre tus originales.
             </p>
 
             {uploadInfo && (

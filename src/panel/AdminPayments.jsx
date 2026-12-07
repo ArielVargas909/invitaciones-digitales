@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, ExternalLink, ShieldCheck, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Database, ExternalLink, HardDrive, ShieldCheck, XCircle } from 'lucide-react';
 import {
   adminApproveOrder,
+  adminGetUsage,
   adminListOrders,
   adminRejectOrder,
   getSignedReceiptUrl,
@@ -10,9 +11,24 @@ import {
 import { formatPriceBs, getPackageById } from '../landing-options/shared/pricing';
 import { ORDER_STATUS_META } from '../lib/payments/PaymentProvider';
 
+const formatMb = (bytes) => `${(Number(bytes || 0) / (1024 * 1024)).toFixed(1)} MB`;
+
+function usageBarMeta(used, limit) {
+  const pct = limit > 0 ? Math.min(100, (Number(used || 0) / limit) * 100) : 0;
+  if (pct >= 90) {
+    return { pct, barClass: 'bg-[#c82848]', textClass: 'text-[#c82848]', status: 'Crítico (≥90%)' };
+  }
+  if (pct >= 70) {
+    return { pct, barClass: 'bg-[#f59e0b]', textClass: 'text-[#b45309]', status: 'Atención (≥70%)' };
+  }
+  return { pct, barClass: 'bg-[#25d366]', textClass: 'text-[#09726a]', status: 'Saludable' };
+}
+
 export default function AdminPayments() {
   const [filter, setFilter] = useState('review');
   const [orders, setOrders] = useState([]);
+  const [usage, setUsage] = useState(null);
+  const [showLimitsNote, setShowLimitsNote] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
@@ -22,8 +38,12 @@ export default function AdminPayments() {
     setError('');
     setLoading(true);
     try {
-      const data = await adminListOrders(filter === 'todos' ? null : filter);
+      const [data, usageData] = await Promise.all([
+        adminListOrders(filter === 'todos' ? null : filter),
+        adminGetUsage().catch(() => null),
+      ]);
       setOrders(data);
+      if (usageData) setUsage(usageData);
       const nextDrafts = {};
       data.forEach((o) => {
         nextDrafts[o.id] = {
@@ -116,6 +136,109 @@ export default function AdminPayments() {
           Revisa comprobantes, fija vigencia (<code>expires_at</code>) y límite de invitados, y activa invitaciones.
         </p>
       </div>
+
+      {/* Tarjeta "Uso" del plan gratuito (BD vs 500 MB, Storage vs 1 GB) */}
+      {usage && (() => {
+        const dbLimit = usage.db_limit_bytes || 524288000;
+        const stLimit = usage.storage_limit_bytes || 1073741824;
+        const dbMeta = usageBarMeta(usage.db_bytes, dbLimit);
+        const stMeta = usageBarMeta(usage.storage_bytes, stLimit);
+        const buckets = Array.isArray(usage.buckets) ? usage.buckets : [];
+
+        return (
+          <section
+            aria-label="Uso del plan gratuito"
+            className="rounded-3xl border-2 border-[#1b1230] bg-white p-5 shadow-[5px_5px_0_#1b1230] space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-serif text-lg font-extrabold">Uso del plan gratuito</h2>
+                <p className="text-xs text-[#5d5470]">
+                  Invitaciones activas: <strong className="text-[#1b1230]">{usage.active_invitations ?? 0}</strong> de{' '}
+                  {usage.total_invitations ?? 0} totales · Archivos en Storage:{' '}
+                  <strong className="text-[#1b1230]">{usage.storage_files ?? 0}</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLimitsNote((prev) => !prev)}
+                className="text-xs font-extrabold text-[#6742f5] underline"
+              >
+                {showLimitsNote ? 'Ocultar guía de límites' : 'Cuándo pasar a Supabase Pro (docs/LIMITES-GRATIS.md)'}
+              </button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Database className="h-4 w-4 text-[#6742f5]" aria-hidden="true" />
+                    Base de datos
+                  </span>
+                  <span className={dbMeta.textClass}>
+                    {formatMb(usage.db_bytes)} / 500 MB ({dbMeta.pct.toFixed(1)}%)
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="Consumo de base de datos"
+                  aria-valuenow={Math.round(dbMeta.pct)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="h-3 w-full overflow-hidden rounded-full border border-[#1b1230] bg-white"
+                >
+                  <div className={`h-full ${dbMeta.barClass}`} style={{ width: `${Math.max(2, dbMeta.pct)}%` }} />
+                </div>
+                <p className={`text-[11px] font-bold ${dbMeta.textClass}`}>{dbMeta.status}</p>
+              </div>
+
+              <div className="rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                  <span className="inline-flex items-center gap-1.5">
+                    <HardDrive className="h-4 w-4 text-[#6742f5]" aria-hidden="true" />
+                    Archivos (Storage)
+                  </span>
+                  <span className={stMeta.textClass}>
+                    {formatMb(usage.storage_bytes)} / 1 GB ({stMeta.pct.toFixed(1)}%)
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="Consumo de almacenamiento de archivos"
+                  aria-valuenow={Math.round(stMeta.pct)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="h-3 w-full overflow-hidden rounded-full border border-[#1b1230] bg-white"
+                >
+                  <div className={`h-full ${stMeta.barClass}`} style={{ width: `${Math.max(2, stMeta.pct)}%` }} />
+                </div>
+                <p className="text-[11px] font-semibold text-[#5d5470]">
+                  <span className={`font-bold ${stMeta.textClass}`}>{stMeta.status}</span>
+                  {buckets.length > 0 && (
+                    <>
+                      {' '}·{' '}
+                      {buckets.map((b) => `${b.bucket_id}: ${b.files} (${formatMb(b.bytes)})`).join(' · ')}
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {showLimitsNote && (
+              <div className="rounded-2xl border-2 border-dashed border-[#1b1230]/40 bg-[#fff8f1] p-4 text-xs text-[#1b1230] space-y-1.5">
+                <p className="font-extrabold">
+                  Señales para pasar a Supabase Pro (ver detalle completo en <code>docs/LIMITES-GRATIS.md</code>):
+                </p>
+                <ul className="list-disc pl-5 space-y-1 text-[#5d5470]">
+                  <li>Antes de la primera venta con fecha real confirmada (evita pausas y activa respaldos diarios).</li>
+                  <li>Archivos en Storage &gt; ~700 MB (70%) o tráfico egresado &gt; ~3,5 GB/mes.</li>
+                  <li>Base de datos &gt; ~350 MB (70%) o correos transaccionales &gt; ~80/día (límite Resend Free: 100/día).</li>
+                </ul>
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar pedidos por estado">
         {[

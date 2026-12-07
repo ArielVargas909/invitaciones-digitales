@@ -175,3 +175,9 @@ export async function getAnalyticsSummary(days = 30) {
   if (error) throw error;
   return data;
 }
+
+export async function adminGetUsage() {
+  const { data, error } = await client().rpc('admin_usage');
+  if (error) throw error;
+  return data;
+}

@@ -1,0 +1,45 @@
+name: Supabase Keepalive
+
+on:
+  schedule:
+    # Cada 2 días a las 12:00 UTC (08:00 hora Bolivia) para evitar pausa por inactividad en Supabase Free
+    - cron: '0 12 */2 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Ping public.ping() via Supabase REST
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Faltan los secretos SUPABASE_URL o SUPABASE_ANON_KEY." >&2
+            exit 1
+          fi
+
+          BASE_URL="${SUPABASE_URL%/}"
+          RESPONSE=$(curl -sS -w "\n%{http_code}" \
+            -X POST "${BASE_URL}/rest/v1/rpc/ping" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+
+          HTTP_CODE=$(printf '%s\n' "$RESPONSE" | tail -n1)
+          BODY=$(printf '%s\n' "$RESPONSE" | sed '$d')
+
+          echo "HTTP status: ${HTTP_CODE}"
+          if [ "$HTTP_CODE" -ne 200 ]; then
+            echo "Keepalive falló con código ${HTTP_CODE}: ${BODY}" >&2
+            exit 1
+          fi
+          echo "Keepalive OK: ${BODY}"
