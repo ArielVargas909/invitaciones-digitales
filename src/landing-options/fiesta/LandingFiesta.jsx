@@ -1021,6 +1021,15 @@ export default function LandingFiesta() {
               <p className="mt-1 text-xs opacity-60">
                 © {new Date().getFullYear()} Eventos &amp; Papel. Todos los derechos reservados.
               </p>
+              <nav aria-label="Enlaces legales" className="mt-2 flex flex-wrap items-center justify-center gap-3 text-xs sm:justify-start">
+                <Link to="/privacidad" className="underline opacity-80 hover:opacity-100">
+                  Política de privacidad
+                </Link>
+                <span aria-hidden="true" className="opacity-40">·</span>
+                <Link to="/terminos" className="underline opacity-80 hover:opacity-100">
+                  Términos y condiciones
+                </Link>
+              </nav>
             </div>
           </div>
 

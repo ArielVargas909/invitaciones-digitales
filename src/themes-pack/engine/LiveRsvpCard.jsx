@@ -377,9 +377,13 @@ export default function LiveRsvpCard({
       </button>
 
       <p className="text-center text-[11px] leading-snug opacity-80">
-        Usamos tus datos solo para organizar este evento.{' '}
+        Usamos tus datos solo para organizar este evento. Consulta nuestra{' '}
         <Link to="/privacidad" className="font-semibold underline">
           Política de privacidad
+        </Link>{' '}
+        y{' '}
+        <Link to="/terminos" className="font-semibold underline">
+          Términos
         </Link>
         .
       </p>

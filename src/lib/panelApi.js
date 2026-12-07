@@ -159,6 +159,24 @@ export async function adminApproveOrder({ orderId, expiresDays, maxGuests, revie
   return data;
 }
 
+export async function adminMarkOrderPaid({
+  orderId,
+  paymentMethod = 'qr',
+  reviewNotes = '',
+  expiresDays = null,
+  maxGuests = null,
+}) {
+  const { data, error } = await client().rpc('admin_mark_order_paid', {
+    p_order_id: orderId,
+    p_payment_method: paymentMethod,
+    p_review_notes: reviewNotes.trim() || null,
+    p_expires_days: expiresDays !== null && expiresDays !== '' ? Number(expiresDays) : null,
+    p_max_guests: maxGuests !== null && maxGuests !== '' ? Number(maxGuests) : null,
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function adminRejectOrder({ orderId, reviewNotes }) {
   const { data, error } = await client().rpc('reject_order', {
     p_order_id: orderId,

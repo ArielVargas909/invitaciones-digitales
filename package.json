@@ -8,6 +8,7 @@
     "build": "vite build",
     "postbuild": "node scripts/postbuild.mjs",
     "lint": "oxlint src",
+    "smoke": "node scripts/smoke.mjs",
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist"

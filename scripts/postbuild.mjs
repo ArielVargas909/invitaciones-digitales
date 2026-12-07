@@ -207,6 +207,12 @@ const FIXED_ROUTES = [
     description:
       'Información clara sobre el uso mínimo y privado de los datos de confirmación de asistencia (RSVP) en Eventos & Papel.',
   },
+  {
+    path: '/terminos',
+    title: 'Términos y Condiciones',
+    description:
+      'Condiciones del servicio, paquetes en Bolivianos, vigencia de enlaces y conservación de archivos en Eventos & Papel.',
+  },
 ];
 
 async function loadPackThemes() {

@@ -2,14 +2,27 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Database, ExternalLink, HardDrive, ShieldCheck, XCircle } from 'lucide-react';
 import {
-  adminApproveOrder,
   adminGetUsage,
   adminListOrders,
+  adminMarkOrderPaid,
   adminRejectOrder,
   getSignedReceiptUrl,
 } from '../lib/panelApi';
 import { formatPriceBs, getPackageById } from '../landing-options/shared/pricing';
 import { ORDER_STATUS_META } from '../lib/payments/PaymentProvider';
+
+const MANUAL_PAYMENT_METHODS = [
+  { id: 'qr', label: 'QR bancario' },
+  { id: 'whatsapp', label: 'WhatsApp' },
+  { id: 'efectivo', label: 'Efectivo' },
+];
+
+const PAYMENT_METHOD_LABELS = {
+  qr: 'QR bancario',
+  whatsapp: 'WhatsApp',
+  efectivo: 'Efectivo',
+  transferencia: 'Transferencia',
+};
 
 const formatMb = (bytes) => `${(Number(bytes || 0) / (1024 * 1024)).toFixed(1)} MB`;
 
@@ -46,9 +59,11 @@ export default function AdminPayments() {
       if (usageData) setUsage(usageData);
       const nextDrafts = {};
       data.forEach((o) => {
+        const pkg = getPackageById(o.package_id);
         nextDrafts[o.id] = {
-          days: o.granted_days ?? 90,
-          maxGuests: o.granted_max_guests ?? 150,
+          method: MANUAL_PAYMENT_METHODS.some((m) => m.id === o.payment_method) ? o.payment_method : 'qr',
+          days: o.granted_days ?? pkg?.defaultDays ?? 120,
+          maxGuests: o.granted_max_guests ?? pkg?.defaultMaxGuests ?? 100,
           notes: '',
         };
       });
@@ -71,7 +86,7 @@ export default function AdminPayments() {
   const updateDraft = (orderId, patch) => {
     setDraftConfig((prev) => ({
       ...prev,
-      [orderId]: { ...(prev[orderId] || { days: 90, maxGuests: 150, notes: '' }), ...patch },
+      [orderId]: { ...(prev[orderId] || { method: 'qr', days: 120, maxGuests: 100, notes: '' }), ...patch },
     }));
   };
 
@@ -84,20 +99,27 @@ export default function AdminPayments() {
     }
   };
 
-  const handleApprove = async (order) => {
-    const cfg = draftConfig[order.id] || { days: order.granted_days, maxGuests: order.granted_max_guests, notes: '' };
+  const handleMarkPaid = async (order) => {
+    const pkg = getPackageById(order.package_id);
+    const cfg = draftConfig[order.id] || {
+      method: 'qr',
+      days: order.granted_days ?? pkg?.defaultDays ?? 120,
+      maxGuests: order.granted_max_guests ?? pkg?.defaultMaxGuests ?? 100,
+      notes: '',
+    };
     setBusyId(order.id);
     setError('');
     try {
-      await adminApproveOrder({
+      await adminMarkOrderPaid({
         orderId: order.id,
+        paymentMethod: cfg.method || 'qr',
         expiresDays: cfg.days,
         maxGuests: cfg.maxGuests,
         reviewNotes: cfg.notes,
       });
       await load();
     } catch (err) {
-      setError(err?.message || 'No pudimos aprobar el pedido.');
+      setError(err?.message || 'No pudimos marcar el pedido como pagado.');
     } finally {
       setBusyId('');
     }
@@ -310,6 +332,15 @@ export default function AdminPayments() {
                       </strong>
                       {o.payment_reference && ` · Ref: ${o.payment_reference}`}
                     </p>
+                    {o.status === 'paid' && (
+                      <p className="mt-1 text-[11px] font-semibold text-[#09726a]">
+                        Pagado vía {PAYMENT_METHOD_LABELS[o.payment_method] || o.payment_method}
+                        {(o.marked_paid_at || o.paid_at) &&
+                          ` el ${new Date(o.marked_paid_at || o.paid_at).toLocaleString('es-BO')}`}
+                        {o.marked_paid_by_email && ` · Aprobado por ${o.marked_paid_by_email}`}
+                        {o.review_notes && ` · Nota: ${o.review_notes}`}
+                      </p>
+                    )}
                   </div>
 
                   {o.receipt_path && (
@@ -325,7 +356,24 @@ export default function AdminPayments() {
                 </div>
 
                 {canAct && (
-                  <div className="grid gap-3 border-t border-[#1b1230]/15 pt-4 sm:grid-cols-3">
+                  <div className="grid gap-3 border-t border-[#1b1230]/15 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <label htmlFor={`method-${o.id}`} className="block text-xs font-bold mb-1">
+                        Método de pago
+                      </label>
+                      <select
+                        id={`method-${o.id}`}
+                        value={cfg.method || 'qr'}
+                        onChange={(e) => updateDraft(o.id, { method: e.target.value })}
+                        className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-1.5 text-sm font-semibold"
+                      >
+                        {MANUAL_PAYMENT_METHODS.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     <div>
                       <label htmlFor={`days-${o.id}`} className="block text-xs font-bold mb-1">
                         Vigencia (días)
@@ -364,20 +412,20 @@ export default function AdminPayments() {
                         maxLength={500}
                         value={cfg.notes}
                         onChange={(e) => updateDraft(o.id, { notes: e.target.value })}
-                        placeholder="Opcional al aprobar; obligatorio al rechazar"
+                        placeholder="Ej. Pago verificado en banco"
                         className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-1.5 text-sm"
                       />
                     </div>
 
-                    <div className="flex flex-wrap gap-2 sm:col-span-3">
+                    <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
                       <button
                         type="button"
                         disabled={busyId === o.id}
-                        onClick={() => handleApprove(o)}
+                        onClick={() => handleMarkPaid(o)}
                         className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-4 py-2 text-xs font-extrabold text-[#1b1230] shadow-[3px_3px_0_#1b1230]"
                       >
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                        <span>Aprobar y activar invitación</span>
+                        <span>Marcar como pagado</span>
                       </button>
 
                       {o.status === 'review' && (

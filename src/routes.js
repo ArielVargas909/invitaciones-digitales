@@ -16,6 +16,7 @@ const ChristmasGlobeTheme = lazy(() => import('./themes/christmas-globe/Christma
 const PackTheme = lazy(() => import('./themes-pack/PackTheme'));
 const LiveInvitation = lazy(() => import('./pages/LiveInvitation'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const PanelApp = lazy(() => import('./panel/PanelApp'));
 
 /**
@@ -107,6 +108,11 @@ export const APP_ROUTES = [
     path: '/privacidad',
     aliases: [],
     component: PrivacyPolicy,
+  },
+  {
+    path: '/terminos',
+    aliases: [],
+    component: TermsOfService,
   },
   {
     path: '/panel/*',
