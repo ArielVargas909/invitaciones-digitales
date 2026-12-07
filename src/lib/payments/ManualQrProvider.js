@@ -40,7 +40,7 @@ export const manualQrProvider = {
 
   async createCheckout({ organizerId, invitationId, pkg }) {
     const client = requireClient();
-    const amountBs =
+    const priceBs =
       typeof pkg.priceBs === 'number' && Number.isFinite(pkg.priceBs) ? pkg.priceBs : null;
 
     const { data, error } = await client
@@ -49,7 +49,8 @@ export const manualQrProvider = {
         organizer_id: organizerId,
         invitation_id: invitationId,
         package_id: pkg.id,
-        amount_bs: amountBs,
+        price_bs: priceBs,
+        amount_bs: priceBs,
         currency: 'BOB',
         payment_method: 'qr',
         status: 'pending',

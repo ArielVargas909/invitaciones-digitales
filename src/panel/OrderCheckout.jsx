@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Clock, ExternalLink, QrCode, Upload, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Check, Clock, ExternalLink, MessageCircle, QrCode, Upload, AlertCircle } from 'lucide-react';
 import { getMyInvitation, listOrdersForInvitation } from '../lib/panelApi';
-import { BUSINESS_QR_CONFIG, formatPriceBs, PRICING_PACKAGES } from '../landing-options/shared/pricing';
+import {
+  BUSINESS_QR_CONFIG,
+  PRICING_DISCLAIMER,
+  PRICING_PACKAGES,
+  formatPriceBs,
+  getPackageById,
+  isQrConfigPending,
+} from '../landing-options/shared/pricing';
+import { whatsappUrl } from '../landing-options/shared/contact';
 import { getPaymentProvider, ORDER_STATUS_META } from '../lib/payments/PaymentProvider';
 import { track } from '../landing-options/shared/analytics';
 
@@ -184,8 +192,11 @@ export default function OrderCheckout({ user }) {
       {/* Paso A: Elegir paquete si todavía no existe pedido activo */}
       {canCreateNewOrder && (
         <div className="space-y-4">
-          <h2 className="font-serif text-xl font-extrabold">1. Elige tu paquete</h2>
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div>
+            <h2 className="font-serif text-xl font-extrabold">1. Elige tu paquete</h2>
+            <p className="mt-1 text-xs font-semibold text-[#5d5470]">{PRICING_DISCLAIMER}</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PRICING_PACKAGES.map((pkg) => (
               <article
                 key={pkg.id}
@@ -197,10 +208,10 @@ export default function OrderCheckout({ user }) {
                   </span>
                   <h3 className="mt-2 font-serif text-xl font-extrabold">{pkg.name}</h3>
                   <p className="mt-1 font-serif text-2xl font-extrabold text-[#1b1230]">
-                    {formatPriceBs(pkg.priceBs)}
+                    {formatPriceBs(pkg.priceBs, { prefixDesde: true })}
                   </p>
                   <p className="mt-1 text-xs font-semibold text-[#5d5470]">
-                    Hasta {pkg.defaultMaxGuests} invitados · {pkg.defaultDays} días de vigencia
+                    {pkg.deliveryTime} · {pkg.defaultDays} días · hasta {pkg.defaultMaxGuests} inv.
                   </p>
                   <ul className="mt-3 space-y-1.5 text-xs text-[#1b1230]">
                     {pkg.includes.slice(0, 4).map((item) => (
@@ -219,7 +230,13 @@ export default function OrderCheckout({ user }) {
                   className="mt-5 w-full inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#6742f5] px-4 py-2.5 text-xs font-extrabold text-white shadow-[3px_3px_0_#1b1230] disabled:opacity-60"
                 >
                   <QrCode className="h-4 w-4" aria-hidden="true" />
-                  <span>{creatingPkg === pkg.id ? 'Generando pedido...' : `Elegir ${pkg.name} y ver QR`}</span>
+                  <span>
+                    {creatingPkg === pkg.id
+                      ? 'Generando pedido...'
+                      : pkg.priceBs === null
+                        ? `Solicitar ${pkg.name}`
+                        : `Elegir ${pkg.name}`}
+                  </span>
                 </button>
               </article>
             ))}
@@ -227,99 +244,156 @@ export default function OrderCheckout({ user }) {
         </div>
       )}
 
-      {/* Paso B: Pedido activo -> QR del banco + subida de comprobante + estado */}
-      {activeOrder && !invitation.is_paid && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[5px_5px_0_#1b1230] space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-serif text-xl font-extrabold flex items-center gap-2">
-                <QrCode className="h-5 w-5 text-[#6742f5]" aria-hidden="true" />
-                <span>QR Bancario del negocio</span>
-              </h2>
-              <span className="rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-3 py-0.5 text-[11px] font-extrabold uppercase">
-                {activeMeta?.label}
-              </span>
-            </div>
+      {/* Paso B: Pedido activo -> QR del banco (si existe) o WhatsApp + subida de comprobante */}
+      {activeOrder && !invitation.is_paid && (() => {
+        const orderPkg = getPackageById(activeOrder.package_id);
+        const orderPriceRaw = activeOrder.price_bs ?? activeOrder.amount_bs;
+        const orderPriceNum = orderPriceRaw !== null && orderPriceRaw !== undefined ? Number(orderPriceRaw) : null;
+        const orderPriceLabel = formatPriceBs(orderPriceNum, { prefixDesde: orderPriceNum !== null });
+        const qrPendingMeta = isQrConfigPending(BUSINESS_QR_CONFIG);
+        const orderWaHref = whatsappUrl(
+          `Hola Eventos & Papel, acabo de crear el pedido para mi invitación "${invitation.content?.name || invitation.slug}" (paquete ${orderPkg?.name || activeOrder.package_id}${orderPriceNum !== null ? `, ${formatPriceBs(orderPriceNum)}` : ''}). ¿Me comparten el QR para completar el pago?`
+        );
 
-            <p className="text-xs leading-relaxed text-[#5d5470]">{BUSINESS_QR_CONFIG.instructions}</p>
+        return (
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[5px_5px_0_#1b1230] space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-serif text-xl font-extrabold flex items-center gap-2">
+                  <QrCode className="h-5 w-5 text-[#6742f5]" aria-hidden="true" />
+                  <span>Pago del pedido</span>
+                </h2>
+                <span className="rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-3 py-0.5 text-[11px] font-extrabold uppercase">
+                  {activeMeta?.label}
+                </span>
+              </div>
 
-            <div className="mx-auto max-w-[240px] overflow-hidden rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-3 text-center">
-              {!qrImgError ? (
-                <img
-                  src={BUSINESS_QR_CONFIG.qrImageUrl}
-                  alt={`Código QR bancario de ${BUSINESS_QR_CONFIG.accountHolder}`}
-                  onError={() => setQrImgError(true)}
-                  className="mx-auto h-48 w-48 object-contain"
-                />
-              ) : (
-                <div className="flex h-48 flex-col items-center justify-center gap-2 p-3 text-xs text-[#5d5470]">
-                  <QrCode className="h-12 w-12 text-[#1b1230]" aria-hidden="true" />
-                  <p className="font-bold text-[#1b1230]">{BUSINESS_QR_CONFIG.bankName}</p>
-                  <p>Coloca la imagen QR real en <code>public/qr-banco.png</code></p>
-                </div>
-              )}
-              <p className="mt-2 text-xs font-extrabold text-[#1b1230]">{BUSINESS_QR_CONFIG.accountHolder}</p>
               <p className="text-xs font-semibold text-[#5d5470]">
-                Paquete: {activeOrder.package_id} · {formatPriceBs(activeOrder.amount_bs !== null ? Number(activeOrder.amount_bs) : null)}
+                Paquete: <strong className="text-[#1b1230]">{orderPkg?.name || activeOrder.package_id}</strong> ·{' '}
+                <strong className="text-[#1b1230]">{orderPriceLabel}</strong>
               </p>
-            </div>
-          </div>
 
-          <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[5px_5px_0_#1b1230] space-y-4">
-            <h2 className="font-serif text-xl font-extrabold">Estado de tu pedido</h2>
+              {!qrImgError ? (
+                <>
+                  <p className="text-xs leading-relaxed text-[#5d5470]">{BUSINESS_QR_CONFIG.instructions}</p>
+                  <div className="mx-auto max-w-[240px] overflow-hidden rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-3 text-center">
+                    <img
+                      src={BUSINESS_QR_CONFIG.qrImageUrl}
+                      alt={`Código QR bancario de ${qrPendingMeta ? 'Eventos & Papel' : BUSINESS_QR_CONFIG.accountHolder}`}
+                      onError={() => setQrImgError(true)}
+                      className="mx-auto h-48 w-48 object-contain"
+                    />
+                    {!qrPendingMeta && (
+                      <>
+                        <p className="mt-2 text-xs font-extrabold text-[#1b1230]">{BUSINESS_QR_CONFIG.accountHolder}</p>
+                        <p className="text-[11px] font-semibold text-[#5d5470]">{BUSINESS_QR_CONFIG.bankName}</p>
+                      </>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-4 space-y-3">
+                  <p className="text-sm font-bold text-[#1b1230]">
+                    Coordina tu pago directo por WhatsApp
+                  </p>
+                  <p className="text-xs leading-relaxed text-[#5d5470]">
+                    Te enviaremos el código QR actualizado y confirmaremos el monto final en Bolivianos antes de pagar. Cuando realices el pago, puedes subir tu comprobante aquí mismo.
+                  </p>
+                  <a
+                    href={orderWaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      track('clic_whatsapp', {
+                        placement: 'panel_checkout_qr_fallback',
+                        package_id: activeOrder.package_id,
+                        invitation_slug: invitation.slug,
+                      })
+                    }
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-4 py-2.5 text-xs font-extrabold text-[#1b1230] shadow-[3px_3px_0_#1b1230]"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>Pedir QR y pagar por WhatsApp</span>
+                  </a>
+                </div>
+              )}
 
-            <div className="rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-4 space-y-1.5">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#6742f5]">
-                {activeMeta?.label}
-              </p>
-              <p className="text-sm text-[#1b1230]">{activeMeta?.notice}</p>
-              {activeOrder.review_notes && (
-                <p className="text-xs font-bold text-[#c82848]">
-                  Motivo: {activeOrder.review_notes}
-                </p>
+              {!qrImgError && (
+                <a
+                  href={orderWaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    track('clic_whatsapp', {
+                      placement: 'panel_checkout_help',
+                      package_id: activeOrder.package_id,
+                      invitation_slug: invitation.slug,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6742f5] underline"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>¿Necesitas confirmar el monto final? Escríbenos por WhatsApp</span>
+                </a>
               )}
             </div>
 
-            {activeOrder.status === 'review' && (
-              <div className="flex items-center gap-2 text-xs font-bold text-[#6742f5]">
-                <Clock className="h-4 w-4" aria-hidden="true" />
-                <span>Comprobante enviado. Puedes recargar esta vista para consultar la aprobación.</span>
-              </div>
-            )}
+            <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[5px_5px_0_#1b1230] space-y-4">
+              <h2 className="font-serif text-xl font-extrabold">Estado de tu pedido</h2>
 
-            {canUploadProof && (
-              <div className="space-y-3 pt-1">
-                <div>
-                  <label htmlFor="order-pay-ref" className="block text-xs font-extrabold mb-1">
-                    N.º de operación o referencia (opcional)
-                  </label>
-                  <input
-                    id="order-pay-ref"
-                    type="text"
-                    maxLength={80}
-                    value={paymentRef}
-                    onChange={(e) => setPaymentRef(e.target.value)}
-                    placeholder="Ej. QR-884512"
-                    className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
-                  />
+              <div className="rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-4 space-y-1.5">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#6742f5]">
+                  {activeMeta?.label}
+                </p>
+                <p className="text-sm text-[#1b1230]">{activeMeta?.notice}</p>
+                {activeOrder.review_notes && (
+                  <p className="text-xs font-bold text-[#c82848]">
+                    Motivo: {activeOrder.review_notes}
+                  </p>
+                )}
+              </div>
+
+              {activeOrder.status === 'review' && (
+                <div className="flex items-center gap-2 text-xs font-bold text-[#6742f5]">
+                  <Clock className="h-4 w-4" aria-hidden="true" />
+                  <span>Comprobante enviado. Puedes recargar esta vista para consultar la aprobación.</span>
                 </div>
+              )}
 
-                <label className="w-full cursor-pointer inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-5 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]">
-                  <Upload className="h-4 w-4" aria-hidden="true" />
-                  <span>{uploading ? 'Subiendo comprobante...' : 'Subir comprobante (JPG, PNG, WebP o PDF)'}</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    disabled={uploading}
-                    onChange={handleReceiptUpload}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-            )}
+              {canUploadProof && (
+                <div className="space-y-3 pt-1">
+                  <div>
+                    <label htmlFor="order-pay-ref" className="block text-xs font-extrabold mb-1">
+                      N.º de operación o referencia (opcional)
+                    </label>
+                    <input
+                      id="order-pay-ref"
+                      type="text"
+                      maxLength={80}
+                      value={paymentRef}
+                      onChange={(e) => setPaymentRef(e.target.value)}
+                      placeholder="Ej. QR-884512"
+                      className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
+                    />
+                  </div>
+
+                  <label className="w-full cursor-pointer inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-5 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]">
+                    <Upload className="h-4 w-4" aria-hidden="true" />
+                    <span>{uploading ? 'Subiendo comprobante...' : 'Subir comprobante (JPG, PNG o WebP, máx. 1 MB)'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={uploading}
+                      onChange={handleReceiptUpload}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </section>
   );
 }

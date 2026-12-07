@@ -288,6 +288,7 @@ export default function PanelApp() {
           <Route path="invitacion/:id/rsvp" element={<RsvpDashboard />} />
           <Route path="invitacion/:id/pago" element={<OrderCheckout user={session.user} />} />
           <Route path="metricas" element={<MetricsView />} />
+          <Route path="admin" element={<AdminPayments />} />
           <Route path="admin/pagos" element={<AdminPayments />} />
           <Route path="*" element={<Navigate to="/panel" replace />} />
         </Routes>

@@ -7,7 +7,7 @@ import {
   adminRejectOrder,
   getSignedReceiptUrl,
 } from '../lib/panelApi';
-import { formatPriceBs } from '../landing-options/shared/pricing';
+import { formatPriceBs, getPackageById } from '../landing-options/shared/pricing';
 import { ORDER_STATUS_META } from '../lib/payments/PaymentProvider';
 
 export default function AdminPayments() {
@@ -176,8 +176,15 @@ export default function AdminPayments() {
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-[#5d5470]">
-                      Organizador: <strong>{o.organizer_email}</strong> · Paquete: <strong>{o.package_id}</strong> ·{' '}
-                      <strong>{formatPriceBs(o.amount_bs !== null ? Number(o.amount_bs) : null)}</strong>
+                      Organizador: <strong>{o.organizer_email}</strong> · Paquete:{' '}
+                      <strong>{getPackageById(o.package_id)?.name || o.package_id}</strong> ·{' '}
+                      <strong>
+                        {formatPriceBs(
+                          (o.price_bs ?? o.amount_bs) !== null && (o.price_bs ?? o.amount_bs) !== undefined
+                            ? Number(o.price_bs ?? o.amount_bs)
+                            : null
+                        )}
+                      </strong>
                       {o.payment_reference && ` · Ref: ${o.payment_reference}`}
                     </p>
                   </div>

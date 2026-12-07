@@ -1,96 +1,161 @@
 /**
- * Datos editables de paquetes, precios en Bs, plazos y preguntas frecuentes.
+ * Datos editables de paquetes, precios en Bs (formato es-BO), plazos y preguntas frecuentes.
  *
- * Para publicar tus precios y plazos reales, edita únicamente este archivo:
- * - `priceBs`: reemplaza `null` por el monto numérico en Bolivianos (ej. 80, 120, 180).
- *   Mientras sea `null`, la interfaz mostrará "Consultar precio (Bs)" sin inventar cifras.
- * - `deliveryTime`: reemplaza el texto por tu plazo real de entrega (ej. "24 a 48 horas").
+ * Para ajustar precios o plazos en el futuro, edita únicamente este archivo:
+ * - `priceBs`: monto numérico base en Bolivianos (ej. 150, 300, 500) o `null` para "Cotiza por WhatsApp".
+ * - `deliveryTime`: plazo estimado de entrega.
  */
+
+const BS_FORMATTER = new Intl.NumberFormat('es-BO', {
+  maximumFractionDigits: 0,
+});
+
+export const PRICING_DISCLAIMER =
+  'Precio final según invitados y extras; lo confirmamos por WhatsApp.';
 
 export const PRICING_PACKAGES = [
   {
-    id: 'esencial',
-    name: 'Esencial',
+    id: 'basica',
+    name: 'Básica',
     badge: 'Práctico y rápido',
-    tagline: 'Todo lo necesario para invitar por WhatsApp con diseño interactivo.',
-    priceBs: null, // Reemplaza por tu precio numérico en Bs (ej. 80)
+    tagline: 'Invitación digital lista para compartir por WhatsApp con todo lo esencial.',
+    priceBs: 150,
     defaultDays: 60,
-    defaultMaxGuests: 100,
-    deliveryTime: 'Plazo a confirmar por WhatsApp',
+    defaultMaxGuests: 50,
+    maxPhotos: 4,
+    changesIncluded: 1,
+    rsvpSaved: false,
+    deliveryTime: 'Entrega en 48 h',
     accent: 'teal',
     highlight: false,
-    ctaLabel: 'Pedir paquete Esencial',
+    ctaLabel: 'Pedir paquete Básica',
     includes: [
       'Diseño interactivo a elección del catálogo',
-      'Datos completos del evento (nombres, fecha, hora y mensaje)',
-      'Botón con ubicación GPS en Google Maps',
-      'Cuenta regresiva en tiempo real',
-      'Enlace único listo para compartir por WhatsApp',
+      'Confirmación por WhatsApp (sin RSVP guardado)',
+      '1 cambio incluido antes de compartir',
+      'Cuenta regresiva y ubicación GPS en Google Maps',
+      'Vigencia de 60 días en línea',
     ],
   },
   {
-    id: 'completo',
-    name: 'Completo',
-    badge: 'Recomendado',
-    tagline: 'La experiencia interactiva completa con música, fotos e itinerario.',
-    priceBs: null, // Reemplaza por tu precio numérico en Bs (ej. 130)
+    id: 'interactiva',
+    name: 'Interactiva',
+    badge: 'Más elegida',
+    tagline: 'Confirmaciones guardadas, enlaces personalizados, música y galería.',
+    priceBs: 300,
     defaultDays: 120,
-    defaultMaxGuests: 250,
-    deliveryTime: 'Plazo a confirmar por WhatsApp',
+    defaultMaxGuests: 100,
+    maxPhotos: 6,
+    changesIncluded: 2,
+    rsvpSaved: true,
+    deliveryTime: 'Entrega en 72 h',
     accent: 'violet',
     highlight: true,
-    ctaLabel: 'Pedir paquete Completo',
+    ctaLabel: 'Pedir paquete Interactiva',
     includes: [
-      'Todo lo incluido en el paquete Esencial',
-      'Música de fondo personalizada',
-      'Galería fotográfica con tus propias fotos',
-      'Itinerario detallado de la celebración',
-      'Animación de apertura (sobre, telón, regalo o sello)',
-      'Revisión previa antes de enviar a tus invitados',
+      'RSVP guardado y lista de invitados con enlaces personalizados',
+      'Hasta 100 invitados con control de cupos',
+      'Música de fondo y galería (hasta 6 fotos)',
+      '2 cambios incluidos antes del evento',
+      'Vigencia de 120 días en línea',
     ],
   },
   {
-    id: 'personalizado',
-    name: 'A Medida',
-    badge: 'Personalizado',
-    tagline: 'Adaptamos colores, temática y detalles especiales para tu evento.',
-    priceBs: null, // Reemplaza por tu precio numérico en Bs (ej. 200)
+    id: 'premium',
+    name: 'Premium',
+    badge: 'Todo incluido',
+    tagline: 'Mayor capacidad de invitados, tablero de confirmaciones y exportación.',
+    priceBs: 500,
     defaultDays: 180,
-    defaultMaxGuests: 500,
-    deliveryTime: 'Plazo según personalización',
+    defaultMaxGuests: 250,
+    maxPhotos: 8,
+    changesIncluded: 3,
+    rsvpSaved: true,
+    deliveryTime: 'Entrega en 3–5 días',
     accent: 'coral',
     highlight: false,
-    ctaLabel: 'Cotizar paquete A Medida',
+    ctaLabel: 'Pedir paquete Premium',
     includes: [
-      'Todo lo incluido en el paquete Completo',
-      'Paleta de colores y tipografía adaptadas a tu temática',
-      'Bloques o detalles personalizados según tu evento',
+      'Todo lo incluido en el paquete Interactiva',
+      'Hasta 250 invitados con enlaces personalizados',
+      'Tablero de confirmaciones con exportación CSV',
+      'Galería ampliada (hasta 8 fotos) y 3 cambios incluidos',
+      'Vigencia de 180 días en línea',
+    ],
+  },
+  {
+    id: 'a-medida',
+    name: 'A medida',
+    badge: 'Diseño único',
+    tagline: 'Diseño personalizado desde cero adaptado a la temática de tu evento.',
+    priceBs: null,
+    defaultDays: 180,
+    defaultMaxGuests: 500,
+    maxPhotos: 8,
+    changesIncluded: null,
+    rsvpSaved: true,
+    deliveryTime: 'Plazo según alcance',
+    accent: 'violet',
+    highlight: false,
+    ctaLabel: 'Cotizar por WhatsApp',
+    includes: [
+      'Diseño personalizado según tu temática, colores y estilo',
+      'Secciones o animaciones especiales a pedido',
+      'RSVP guardado, lista de invitados y exportación CSV',
       'Acompañamiento directo por WhatsApp paso a paso',
-      'Ajustes finales antes de compartir el enlace',
+      'Vigencia y cupo de invitados a convenir',
     ],
   },
 ];
 
-/** Formatea el precio en Bs si está definido, o devuelve un texto claro sin inventar montos. */
-export function formatPriceBs(priceBs) {
-  if (typeof priceBs === 'number' && Number.isFinite(priceBs)) {
-    return `Bs ${priceBs}`;
-  }
-  return 'Consultar precio (Bs)';
+/** Busca un paquete por id (incluyendo compatibilidad con ids previos). */
+export function getPackageById(packageId) {
+  if (!packageId) return null;
+  const legacyMap = {
+    esencial: 'basica',
+    completo: 'interactiva',
+    personalizado: 'a-medida',
+  };
+  const normalized = legacyMap[packageId] || packageId;
+  return PRICING_PACKAGES.find((p) => p.id === normalized) || null;
 }
 
 /**
- * Configuración editable del QR bancario del negocio (Bolivia, Fase 1 manual).
- * Coloca la imagen real del QR de tu banco en `public/qr-banco.png` o actualiza `qrImageUrl`.
+ * Formatea un monto en Bolivianos (es-BO).
+ * - Si `priceBs` es `null` o no es numérico, devuelve "Cotiza por WhatsApp".
+ * - Con `{ prefixDesde: true }`, devuelve "Desde Bs 150".
+ */
+export function formatPriceBs(priceBs, { prefixDesde = false } = {}) {
+  if (typeof priceBs === 'number' && Number.isFinite(priceBs)) {
+    const formatted = BS_FORMATTER.format(priceBs);
+    return prefixDesde ? `Desde Bs ${formatted}` : `Bs ${formatted}`;
+  }
+  return 'Cotiza por WhatsApp';
+}
+
+/**
+ * Configuración editable del QR bancario del negocio (Bolivia, pago manual).
+ * TODO: Reemplaza `bankName`, `accountHolder` y sube tu imagen real en `public/qr-banco.png`.
  */
 export const BUSINESS_QR_CONFIG = {
-  bankName: 'QR Simple Bancario (Bolivia)',
-  accountHolder: 'Eventos & Papel',
+  // TODO: reemplazar por el nombre real de tu banco (ej. 'Banco Unión / BNB / Mercantil')
+  bankName: '<<TU BANCO>>',
+  // TODO: reemplazar por el nombre completo del titular de la cuenta
+  accountHolder: '<<TITULAR>>',
   currency: 'BOB',
   qrImageUrl: '/qr-banco.png',
   instructions:
     'Escanea el código QR desde la app de tu banco en Bolivia, paga el monto en Bs y sube tu comprobante aquí para activar tu invitación.',
 };
+
+/** Indica si los datos bancarios del QR siguen con marcadores pendientes <<...>>. */
+export function isQrConfigPending(cfg = BUSINESS_QR_CONFIG) {
+  return (
+    !cfg ||
+    String(cfg.bankName || '').includes('<<') ||
+    String(cfg.accountHolder || '').includes('<<')
+  );
+}
 
 /** Datos para el bloque "Qué incluye / Cómo pedir / Plazo". */
 export const ORDER_SUMMARY = {
@@ -119,9 +184,9 @@ export const ORDER_SUMMARY = {
   ],
   deliveryTitle: 'Plazo y forma de pago',
   deliveryNote:
-    'El plazo exacto se confirma al iniciar tu pedido por WhatsApp según el paquete y la disponibilidad de fecha.',
+    'Entregas desde 48 h (Básica), 72 h (Interactiva) o 3–5 días (Premium). Confirmamos el plazo exacto al iniciar tu pedido.',
   paymentNote:
-    'Puedes pagar de forma rápida mediante código QR bancario en Bolivia. Te enviamos el QR directamente por WhatsApp al confirmar tu pedido.',
+    'Aceptamos pago mediante código QR bancario en Bolivia (en Bs). Te confirmamos el monto final por WhatsApp antes de pagar.',
 };
 
 /** Preguntas frecuentes (6 temas clave: cambios, pago con QR, vigencia, fotos, música y privacidad). */
@@ -130,25 +195,25 @@ export const FAQ_ITEMS = [
     id: 'cambios',
     question: '¿Puedo pedir cambios después de ver la vista previa?',
     answer:
-      'Sí. Antes de finalizar tu invitación te enviamos el enlace de prueba para revisar textos, fechas, horarios y fotos. Si más adelante cambia un horario o dirección, escríbenos por WhatsApp para coordinar la actualización.',
+      'Sí. Cada paquete incluye rondas de cambios antes de compartir tu enlace (1 en Básica, 2 en Interactiva y 3 en Premium). Si más adelante cambia un horario o dirección, escríbenos por WhatsApp para coordinar la actualización.',
   },
   {
     id: 'pago-qr',
     question: '¿Cómo realizo el pago? ¿Aceptan pago con QR?',
     answer:
-      'Sí, aceptamos pago mediante código QR bancario en Bolivia. Al escribirnos por WhatsApp te indicamos el monto del paquete elegido y te enviamos el QR para confirmar tu pedido de forma rápida y segura.',
+      'Sí, aceptamos pago mediante código QR bancario en Bolivia en Bolivianos (Bs). Al escribirnos por WhatsApp o crear tu pedido te confirmamos el monto final y te compartimos el QR para activar tu invitación.',
   },
   {
     id: 'vigencia',
     question: '¿Cuánto tiempo permanece activo el enlace de mi invitación?',
     answer:
-      'Tu enlace se mantiene activo durante toda la previa y el día de tu evento para que tus invitados consulten la ubicación y horarios cuando lo necesiten. Si deseas conservarlo por más tiempo, consúltanos al hacer tu pedido.',
+      'Según el paquete elegido, tu enlace permanece activo 60 días (Básica), 120 días (Interactiva) o 180 días (Premium) para que tus invitados consulten la ubicación y horarios cuando lo necesiten.',
   },
   {
     id: 'fotos',
     question: '¿Puedo incluir mis propias fotos en la invitación?',
     answer:
-      'Claro. Nos envías tus fotos directamente por WhatsApp (recomendamos enviarlas como documento o en buena calidad) y las integramos optimizadas para que carguen rápido en cualquier celular.',
+      'Claro. En los paquetes con galería optimizamos automáticamente tus fotos (hasta 6 en Interactiva y 8 en Premium) para que carguen rápido en cualquier celular. Recomendamos conservar siempre tus fotos originales.',
   },
   {
     id: 'musica',
@@ -160,6 +225,6 @@ export const FAQ_ITEMS = [
     id: 'privacidad',
     question: '¿Quién puede ver mi invitación? ¿Es privada?',
     answer:
-      'Solo las personas con quienes compartas el enlace directo pueden abrir tu invitación. No publicamos teléfonos privados ni datos sensibles de tus invitados, y tú controlas a quién se la envías por WhatsApp.',
+      'Solo las personas con quienes compartas el enlace directo pueden abrir tu invitación (no se indexa en buscadores). No publicamos teléfonos privados ni datos sensibles de tus invitados, y puedes solicitar el borrado de confirmaciones en cualquier momento.',
   },
 ];

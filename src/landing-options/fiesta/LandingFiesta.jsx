@@ -39,7 +39,13 @@ import {
   whatsappForPackage
 } from '../shared/contact';
 import { CATEGORIES, STYLES, TEMPLATES, categoryLabel, styleLabel } from '../shared/templates';
-import { PRICING_PACKAGES, ORDER_SUMMARY, FAQ_ITEMS, formatPriceBs } from '../shared/pricing';
+import {
+  PRICING_PACKAGES,
+  PRICING_DISCLAIMER,
+  ORDER_SUMMARY,
+  FAQ_ITEMS,
+  formatPriceBs,
+} from '../shared/pricing';
 import { TESTIMONIALS } from '../shared/testimonials';
 import { track } from '../shared/analytics';
 import TemplatePreview, { SCENES } from '../shared/TemplatePreview';
@@ -711,7 +717,7 @@ export default function LandingFiesta() {
         </div>
       </section>
 
-      {/* ---------- Precios (3 paquetes editables en shared/pricing.js) ---------- */}
+      {/* ---------- Precios (4 paquetes editables en shared/pricing.js) ---------- */}
       <section id="precios" className="px-5 py-16 md:py-24">
         <div className="mx-auto max-w-6xl">
           <Reveal className="mb-12 text-center">
@@ -722,11 +728,11 @@ export default function LandingFiesta() {
             </p>
           </Reveal>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {PRICING_PACKAGES.map((pkg, i) => (
               <Reveal key={pkg.id} delay={i * 0.08}>
                 <article className={`ff-price-card ${pkg.highlight ? 'ff-price-card--highlight' : ''}`}>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="ff-pill">{pkg.badge}</span>
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-[#5d5470]">
                       <Clock className="h-3.5 w-3.5 text-[var(--violet)]" aria-hidden="true" />
@@ -739,7 +745,10 @@ export default function LandingFiesta() {
 
                   <div className="mt-5 border-y-2 border-dashed border-[#1b1230]/20 py-4">
                     <p className="font-serif text-2xl font-extrabold text-[#1b1230]">
-                      {formatPriceBs(pkg.priceBs)}
+                      {formatPriceBs(pkg.priceBs, { prefixDesde: true })}
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-[#5d5470]">
+                      {PRICING_DISCLAIMER}
                     </p>
                   </div>
 
@@ -776,6 +785,10 @@ export default function LandingFiesta() {
               </Reveal>
             ))}
           </div>
+
+          <p className="mt-6 text-center text-xs font-semibold text-[#5d5470]">
+            {PRICING_DISCLAIMER}
+          </p>
         </div>
       </section>
 
