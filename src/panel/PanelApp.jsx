@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
-import { LogOut, Mail, Plus, Sparkles, ArrowLeft, CheckCircle2, ShieldCheck, BarChart3 } from 'lucide-react';
+import { LogOut, Mail, Lock, Plus, Sparkles, ArrowLeft, CheckCircle2, ShieldCheck, BarChart3, Users } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { getMyProfile } from '../lib/panelApi';
 import { BRAND_LOGO, BRAND_LOGO_SRCSET } from '../landing-options/shared/contact';
@@ -10,39 +10,93 @@ import GuestsManager from './GuestsManager';
 import RsvpDashboard from './RsvpDashboard';
 import OrderCheckout from './OrderCheckout';
 import AdminPayments from './AdminPayments';
+import AdminClients from './AdminClients';
 import MetricsView from './MetricsView';
 
+const LOGIN_ERRORS = {
+  'Invalid login credentials': 'Correo o contraseña incorrectos.',
+  'Email not confirmed': 'Esta cuenta aún no está confirmada.',
+};
+
 function PanelLogin() {
+  // Enlace de acceso enviado por WhatsApp: /panel?acceso=<token>
+  const [accessToken] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('acceso') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [mode, setMode] = useState('password');
   const [email, setEmail] = useState('');
-  const [sending, setSending] = useState(false);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState('');
   const [error, setError] = useState('');
+
+  const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+  const handlePassword = async (e) => {
+    e.preventDefault();
+    setError('');
+    const cleanEmail = email.trim();
+    if (!validEmail(cleanEmail) || !password) {
+      setError('Escribe tu correo y tu contraseña.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error: authError } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+      if (authError) throw authError;
+    } catch (err) {
+      setError(LOGIN_ERRORS[err?.message] || 'No pudimos iniciar sesión. Intenta nuevamente.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleMagicLink = async (e) => {
     e.preventDefault();
     setError('');
     const cleanEmail = email.trim();
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    if (!validEmail(cleanEmail)) {
       setError('Ingresa un correo electrónico válido.');
       return;
     }
-
-    setSending(true);
+    setBusy(true);
     try {
       const { error: authError } = await supabase.auth.signInWithOtp({
         email: cleanEmail,
-        options: {
-          emailRedirectTo: `${window.location.origin}/panel`,
-        },
+        options: { emailRedirectTo: `${window.location.origin}/panel` },
       });
       if (authError) throw authError;
       setSentTo(cleanEmail);
     } catch (err) {
       setError(err?.message || 'No pudimos enviar el enlace mágico. Intenta nuevamente.');
     } finally {
-      setSending(false);
+      setBusy(false);
     }
   };
+
+  const redeemAccess = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      const { error: authError } = await supabase.auth.verifyOtp({ token_hash: accessToken, type: 'magiclink' });
+      if (authError) throw authError;
+      window.history.replaceState(null, '', '/panel');
+    } catch {
+      setError('Este enlace ya se usó o venció. Pídele uno nuevo a Eventos & Papel por WhatsApp.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inputCls =
+    'w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3.5 py-2.5 text-sm font-medium text-[#1b1230]';
+  const labelCls = 'block text-xs font-extrabold uppercase tracking-wider mb-1.5';
+  const btnCls =
+    'w-full inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#6742f5] px-5 py-3 text-sm font-extrabold text-white shadow-[4px_4px_0_#1b1230] disabled:opacity-60';
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-[#fff8f1] text-[#1b1230] px-4 py-12 font-sans">
@@ -57,67 +111,111 @@ function PanelLogin() {
           </Link>
         </div>
 
-        <h1 className="mt-5 font-serif text-3xl font-extrabold leading-tight">
-          Accede con enlace mágico
-        </h1>
-        <p className="mt-2 text-sm text-[#5d5470]">
-          Te enviaremos un enlace seguro a tu correo para crear invitaciones, gestionar invitados y ver confirmaciones sin contraseñas.
-        </p>
-
-        {sentTo ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mt-6 rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-4 space-y-2"
-          >
-            <div className="flex items-center gap-2 font-bold text-[#09726a]">
-              <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>¡Enlace enviado!</span>
-            </div>
-            <p className="text-xs leading-relaxed text-[#5d5470]">
-              Revisa la bandeja de entrada de <strong>{sentTo}</strong> y abre el enlace para entrar a tu panel.
+        {accessToken ? (
+          <>
+            <h1 className="mt-5 font-serif text-3xl font-extrabold leading-tight">Tu acceso está listo</h1>
+            <p className="mt-2 text-sm text-[#5d5470]">
+              Toca el botón para entrar a tu panel y ver tus invitaciones y confirmaciones.
             </p>
-            <button
-              type="button"
-              onClick={() => setSentTo('')}
-              className="text-xs font-bold text-[#6742f5] underline"
-            >
-              Usar otro correo
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleMagicLink} className="mt-6 space-y-4" noValidate>
-            <div>
-              <label htmlFor="panel-login-email" className="block text-xs font-extrabold uppercase tracking-wider mb-1.5">
-                Correo electrónico
-              </label>
-              <input
-                id="panel-login-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="tu-correo@ejemplo.com"
-                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3.5 py-2.5 text-sm font-medium text-[#1b1230]"
-              />
-            </div>
-
             {error && (
-              <p role="alert" className="text-xs font-bold text-[#c82848]">
+              <p role="alert" className="mt-4 text-xs font-bold text-[#c82848]">
                 {error}
               </p>
             )}
-
-            <button
-              type="submit"
-              disabled={sending}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#6742f5] px-5 py-3 text-sm font-extrabold text-white shadow-[4px_4px_0_#1b1230] disabled:opacity-60"
-            >
-              <Mail className="h-4 w-4" aria-hidden="true" />
-              <span>{sending ? 'Enviando enlace...' : 'Enviar enlace mágico'}</span>
+            <button type="button" onClick={redeemAccess} disabled={busy} className={`${btnCls} mt-6`}>
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              <span>{busy ? 'Entrando...' : 'Entrar a mi panel'}</span>
             </button>
-          </form>
+          </>
+        ) : (
+          <>
+            <h1 className="mt-5 font-serif text-3xl font-extrabold leading-tight">
+              {mode === 'password' ? 'Inicia sesión' : 'Accede con enlace mágico'}
+            </h1>
+            <p className="mt-2 text-sm text-[#5d5470]">
+              {mode === 'password'
+                ? 'Entra con tu correo y contraseña. Si eres cliente, usa el enlace que te enviamos por WhatsApp.'
+                : 'Te enviaremos un enlace seguro a tu correo para entrar sin contraseña.'}
+            </p>
+
+            {sentTo ? (
+              <div role="status" aria-live="polite" className="mt-6 rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-4 space-y-2">
+                <div className="flex items-center gap-2 font-bold text-[#09726a]">
+                  <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>¡Enlace enviado!</span>
+                </div>
+                <p className="text-xs leading-relaxed text-[#5d5470]">
+                  Revisa la bandeja de entrada de <strong>{sentTo}</strong> y abre el enlace para entrar a tu panel.
+                </p>
+                <button type="button" onClick={() => setSentTo('')} className="text-xs font-bold text-[#6742f5] underline">
+                  Usar otro correo
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={mode === 'password' ? handlePassword : handleMagicLink} className="mt-6 space-y-4" noValidate>
+                <div>
+                  <label htmlFor="panel-login-email" className={labelCls}>
+                    Correo electrónico
+                  </label>
+                  <input
+                    id="panel-login-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="tu-correo@ejemplo.com"
+                    className={inputCls}
+                  />
+                </div>
+
+                {mode === 'password' && (
+                  <div>
+                    <label htmlFor="panel-login-password" className={labelCls}>
+                      Contraseña
+                    </label>
+                    <input
+                      id="panel-login-password"
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
+                )}
+
+                {error && (
+                  <p role="alert" className="text-xs font-bold text-[#c82848]">
+                    {error}
+                  </p>
+                )}
+
+                <button type="submit" disabled={busy} className={btnCls}>
+                  {mode === 'password' ? <Lock className="h-4 w-4" aria-hidden="true" /> : <Mail className="h-4 w-4" aria-hidden="true" />}
+                  <span>
+                    {mode === 'password'
+                      ? busy ? 'Entrando...' : 'Entrar'
+                      : busy ? 'Enviando enlace...' : 'Enviar enlace mágico'}
+                  </span>
+                </button>
+              </form>
+            )}
+
+            {!sentTo && (
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setMode((m) => (m === 'password' ? 'magic' : 'password'));
+                }}
+                className="mt-4 text-xs font-bold text-[#6742f5] underline"
+              >
+                {mode === 'password' ? 'Prefiero recibir un enlace por correo' : 'Entrar con contraseña'}
+              </button>
+            )}
+          </>
         )}
       </div>
     </main>
@@ -259,6 +357,15 @@ export default function PanelApp() {
                 <span className="hidden sm:inline">Pagos</span>
               </Link>
             )}
+            {profile?.is_admin && (
+              <Link
+                to="/panel/admin/clientes"
+                className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#e7fff3] px-3 py-2 text-xs font-extrabold text-[#09726a]"
+              >
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Clientes</span>
+              </Link>
+            )}
             <Link
               to="/panel/nueva"
               className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-3.5 py-2 text-xs font-extrabold text-[#1b1230] shadow-[3px_3px_0_#1b1230]"
@@ -290,6 +397,7 @@ export default function PanelApp() {
           <Route path="metricas" element={<MetricsView />} />
           <Route path="admin" element={<AdminPayments />} />
           <Route path="admin/pagos" element={<AdminPayments />} />
+          <Route path="admin/clientes" element={<AdminClients />} />
           <Route path="*" element={<Navigate to="/panel" replace />} />
         </Routes>
       </main>

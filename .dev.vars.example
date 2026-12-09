@@ -3,3 +3,7 @@
 
 SUPABASE_URL=http://127.0.0.1:54321
 SUPABASE_ANON_KEY=tu-clave-publica-anon-aqui
+
+# Solo para probar /api/client-access en local. NUNCA subas la clave de servicio al repositorio
+# ni la pongas en variables VITE_*. En producción va como secreto de Cloudflare.
+SUPABASE_SERVICE_ROLE_KEY=
