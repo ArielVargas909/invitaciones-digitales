@@ -164,6 +164,7 @@ export async function onRequestGet(context) {
   ].filter(Boolean);
   const ogDescription = cleanText(descParts.join(' · '), MAX_DESC_LEN);
   const ogImage = pickSafeImageUrl(content, defaultOgImage);
+  const isCustomImage = ogImage !== defaultOgImage;
 
   const safeTitleHtml = escapeHtml(ogTitle);
 
@@ -203,6 +204,16 @@ export async function onRequestGet(context) {
         el.setAttribute('content', ogImage);
       },
     })
+    .on('meta[property="og:image:type"], meta[property="og:image:width"], meta[property="og:image:height"]', {
+      element(el) {
+        if (isCustomImage) el.remove();
+      },
+    })
+    .on('meta[property="og:image:alt"]', {
+      element(el) {
+        el.setAttribute('content', ogTitle);
+      },
+    })
     .on('meta[property="og:url"]', {
       element(el) {
         el.setAttribute('content', canonicalUrl);
@@ -226,6 +237,11 @@ export async function onRequestGet(context) {
     .on('meta[name="twitter:image"]', {
       element(el) {
         el.setAttribute('content', ogImage);
+      },
+    })
+    .on('meta[name="twitter:image:alt"]', {
+      element(el) {
+        el.setAttribute('content', ogTitle);
       },
     })
     .on('head', {
