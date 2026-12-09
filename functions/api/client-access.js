@@ -14,39 +14,16 @@
  *   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (secreto)
  */
 
-const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: HEADERS });
+import { json, requireAdmin, serviceHeaders } from '../_lib/admin.js';
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function onRequestPost({ request, env }) {
   const url = new URL(request.url);
-  const origin = request.headers.get('origin');
-  if (origin && origin !== url.origin) return json({ error: 'origen_no_permitido' }, 403);
-
-  const base = (env.SUPABASE_URL || '').replace(/\/+$/, '');
-  const anon = env.SUPABASE_ANON_KEY;
-  const service = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !anon || !service) return json({ error: 'servidor_no_configurado' }, 500);
-
-  const bearer = (request.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/i);
-  if (!bearer) return json({ error: 'no_autenticado' }, 401);
-  const userToken = bearer[1].trim();
-
-  // 1) ¿Quién llama?
-  const userRes = await fetch(`${base}/auth/v1/user`, {
-    headers: { apikey: anon, authorization: `Bearer ${userToken}` },
-  });
-  if (!userRes.ok) return json({ error: 'no_autenticado' }, 401);
-  const user = await userRes.json().catch(() => null);
-  if (!user?.id) return json({ error: 'no_autenticado' }, 401);
-
-  // 2) ¿Es administrador? (consulta con su propio token, respetando RLS)
-  const profRes = await fetch(
-    `${base}/rest/v1/organizers?id=eq.${encodeURIComponent(user.id)}&select=is_admin`,
-    { headers: { apikey: anon, authorization: `Bearer ${userToken}` } }
-  );
-  const rows = profRes.ok ? await profRes.json().catch(() => []) : [];
-  if (!rows?.[0]?.is_admin) return json({ error: 'solo_administradores' }, 403);
+  const auth = await requireAdmin(request, env);
+  if (auth.response) return auth.response;
+  const { ctx } = auth;
+  const base = ctx.base;
 
   // 3) Datos del cliente
   let body;
@@ -68,7 +45,7 @@ export async function onRequestPost({ request, env }) {
   // 4) Generar el enlace (no envía correo)
   const genRes = await fetch(`${base}/auth/v1/admin/generate_link`, {
     method: 'POST',
-    headers: { apikey: service, authorization: `Bearer ${service}`, 'content-type': 'application/json' },
+    headers: serviceHeaders(ctx, { 'content-type': 'application/json' }),
     body: JSON.stringify({ type: 'magiclink', email, data: { full_name: name || null, whatsapp: digits || null } }),
   });
   if (!genRes.ok) return json({ error: 'no_se_pudo_generar' }, 502);
