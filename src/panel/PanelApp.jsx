@@ -10,7 +10,7 @@ import GuestsManager from './GuestsManager';
 import RsvpDashboard from './RsvpDashboard';
 import OrderCheckout from './OrderCheckout';
 import AdminPayments from './AdminPayments';
-import AdminClients from './AdminClients';
+import AdminClients, { NewClientForm } from './AdminClients';
 import MetricsView from './MetricsView';
 
 const LOGIN_ERRORS = {
@@ -398,6 +398,7 @@ export default function PanelApp() {
           <Route path="admin" element={<AdminPayments />} />
           <Route path="admin/pagos" element={<AdminPayments />} />
           <Route path="admin/clientes" element={<AdminClients />} />
+          <Route path="admin/clientes/nuevo" element={<NewClientForm />} />
           <Route path="*" element={<Navigate to="/panel" replace />} />
         </Routes>
       </main>

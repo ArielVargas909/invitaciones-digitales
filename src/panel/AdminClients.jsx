@@ -27,7 +27,11 @@ async function callAdmin(path, options = {}) {
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
   });
   const payload = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(payload?.error || 'consulta_fallida');
+  if (!res.ok) {
+    const e = new Error(payload?.error || 'consulta_fallida');
+    e.status = res.status;
+    throw e;
+  }
   return payload;
 }
 
@@ -47,7 +51,7 @@ function ClientsList() {
       const { clients: list } = await callAdmin('/api/admin-clients');
       setClients(list);
     } catch (err) {
-      setError(ERRORS[err?.message] || 'No se pudo cargar la lista.');
+      setError(`${ERRORS[err?.message] || 'No se pudo cargar la lista.'} (código: ${err?.status || '-'} ${err?.message || ''})`);
       setClients([]);
     }
   }, []);
@@ -77,9 +81,8 @@ function ClientsList() {
   const label = (c) => c.full_name || (isInternalEmail(c.email) ? `+${c.whatsapp || ''}` : c.email) || 'Sin nombre';
 
   return (
-    <div className="mt-10">
-      <h2 className="font-serif text-2xl font-extrabold">Tus clientes</h2>
-      <p className="mt-1 text-sm text-[#5d5470]">Elimina a quienes ya no usan el servicio.</p>
+    <div className="mt-6">
+      <p className="text-sm text-[#5d5470]">Tus clientes registrados. Elimina a quienes ya no usan el servicio.</p>
       {error && <p role="alert" className="mt-3 text-xs font-bold text-[#c82848]">{error}</p>}
 
       {clients === null ? (
@@ -163,7 +166,7 @@ function ClientsList() {
 const waText = (name, link) =>
   `Hola${name ? ` ${name}` : ''}, este es tu acceso personal al panel de Eventos & Papel:\n${link}\n\nAbre el enlace, toca "Entrar a mi panel" y ahí verás tus invitaciones y confirmaciones. Es de un solo uso y no lo compartas.`;
 
-export default function AdminClients() {
+export function NewClientForm() {
   const [name, setName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [email, setEmail] = useState('');
@@ -215,12 +218,12 @@ export default function AdminClients() {
 
   return (
     <section className="mx-auto max-w-xl px-4 py-8">
-      <Link to="/panel" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#6742f5] underline">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Mis invitaciones
+      <Link to="/panel/admin/clientes" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#6742f5] underline">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Lista de clientes
       </Link>
-      <h1 className="mt-4 font-serif text-3xl font-extrabold">Acceso de clientes</h1>
+      <h1 className="mt-4 font-serif text-3xl font-extrabold">Nuevo cliente</h1>
       <p className="mt-2 text-sm text-[#5d5470]">
-        Genera un enlace personal y envíalo por WhatsApp. El cliente entra con un toque, sin correo ni contraseña.
+        Registra al cliente y genera su enlace personal para enviarlo por WhatsApp. Entra con un toque, sin correo ni contraseña.
       </p>
 
       <form onSubmit={submit} className="mt-6 space-y-4 rounded-3xl border-2 border-[#1b1230] bg-white p-5 shadow-[5px_5px_0_#1b1230]">
@@ -263,7 +266,26 @@ export default function AdminClients() {
           </p>
         </div>
       )}
+    </section>
+  );
+}
 
+/** Pantalla "Clientes": lista, con acceso al registro de un cliente nuevo. */
+export default function AdminClients() {
+  return (
+    <section className="mx-auto max-w-xl px-4 py-8">
+      <Link to="/panel" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#6742f5] underline">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Mis invitaciones
+      </Link>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <h1 className="font-serif text-3xl font-extrabold">Clientes</h1>
+        <Link
+          to="/panel/admin/clientes/nuevo"
+          className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#6742f5] px-4 py-2 text-xs font-extrabold text-white shadow-[3px_3px_0_#1b1230]"
+        >
+          <UserPlus className="h-4 w-4" aria-hidden="true" /> Nuevo cliente
+        </Link>
+      </div>
       <ClientsList />
     </section>
   );
