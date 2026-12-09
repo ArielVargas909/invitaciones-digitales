@@ -42,9 +42,13 @@ export async function requireAdmin(request, env) {
   return { ctx: { base, anon, service, user } };
 }
 
-/** Encabezados con la clave de servicio (solo uso interno en el servidor). */
+/**
+ * Encabezados con la clave de servicio (solo uso interno en el servidor).
+ * Las claves nuevas de Supabase (sb_secret_...) NO son JWT y deben ir solo en `apikey`;
+ * las claves antiguas (service_role, empiezan con eyJ) también van en Authorization.
+ */
 export const serviceHeaders = (ctx, extra = {}) => ({
   apikey: ctx.service,
-  authorization: `Bearer ${ctx.service}`,
+  ...(/^eyJ/.test(ctx.service) ? { authorization: `Bearer ${ctx.service}` } : {}),
   ...extra,
 });

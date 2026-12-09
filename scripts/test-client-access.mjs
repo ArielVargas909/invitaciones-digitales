@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { onRequestPost, onRequest } from '../functions/api/client-access.js';
 
-const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service' };
+const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'eyJservice.jwt.legacy' };
 let calls = [];
 let admin = true;
 let userOk = true;
@@ -37,9 +37,16 @@ await run('admin genera enlace con correo interno derivado del WhatsApp', async 
   assert.equal(b.email, '59170000001@wa.eventosypapel.com');
   assert.equal(b.link, 'https://eventosypapel.com/panel?acceso=HASH123');
   const gen = calls.find((c) => c.url.endsWith('/admin/generate_link'));
-  assert.equal(gen.init.headers.authorization, 'Bearer service');
+  assert.equal(gen.init.headers.authorization, 'Bearer eyJservice.jwt.legacy');
   assert.equal(JSON.parse(gen.init.body).type, 'magiclink');
-  assert.ok(!JSON.stringify(b).includes('service'), 'no filtra la clave de servicio');
+  assert.ok(!JSON.stringify(b).includes('eyJservice'), 'no filtra la clave de servicio');
+});
+await run('clave nueva sb_secret_: va solo en apikey (no es JWT)', async () => {
+  calls = [];
+  await onRequestPost({ request: req({ whatsapp: '59170000001' }), env: { ...env, SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_abc' } });
+  const gen = calls.find((c) => c.url.endsWith('/admin/generate_link'));
+  assert.equal(gen.init.headers.apikey, 'sb_secret_abc');
+  assert.equal(gen.init.headers.authorization, undefined);
 });
 await run('usa el correo real si se entrega', async () => {
   const r = await onRequestPost({ request: req({ email: 'Cli@Ejemplo.com' }), env });
