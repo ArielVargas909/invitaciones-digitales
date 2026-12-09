@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
  * el script de rescate SPA de GitHub Pages (`/?p=...`) en `index.html`.
  */
 function deployTargetHtmlPlugin() {
-  const target = (process.env.DEPLOY_TARGET || 'ghpages').trim().toLowerCase();
+  const target = (process.env.DEPLOY_TARGET || 'cloudflare').trim().toLowerCase();
   return {
     name: 'deploy-target-html',
     transformIndexHtml(html) {

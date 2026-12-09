@@ -17,7 +17,7 @@ Catálogo web y colección de invitaciones digitales interactivas listas para co
 | `npm run lint` | Ejecuta `oxlint src` sobre todo el código fuente. |
 | `npm run build` | Compila la app con Vite y ejecuta `scripts/postbuild.mjs` para generar HTML estático por ruta, `404.html` y `sitemap.xml` en `dist/`. |
 | `npm run preview` | Sirve la compilación de `dist/` localmente para validación previa al despliegue. |
-| `npm run deploy` | Ejecuta `npm run build` (`predeploy`) y publica `dist/` en GitHub Pages (`gh-pages`). |
+| *(despliegue)* | Producción en Cloudflare Pages: cada `git push` a `main` compila con `npm run build` (salida `dist`) y publica solo. |
 
 ## Arquitectura del proyecto
 
@@ -26,7 +26,7 @@ Catálogo web y colección de invitaciones digitales interactivas listas para co
 ├── archive/                   # Vistas de landing anteriores conservadas sin compilar
 ├── assets-src/                # Imágenes originales en alta resolución
 ├── docs/qr/                   # Códigos QR del proyecto (PNG y SVG)
-├── public/                    # Archivos estáticos copiados tal cual a dist/ (CNAME, favicons, logos WebP, og-image.jpg, robots.txt)
+├── public/                    # Archivos estáticos copiados tal cual a dist/ (favicons, logos WebP, og-image.jpg, robots.txt)
 ├── scripts/
 │   └── postbuild.mjs          # Genera dist/<ruta>/index.html, dist/tema/<slug>/index.html, 404.html y sitemap.xml
 └── src/

@@ -13,7 +13,7 @@ Este documento reúne el mapa técnico del repositorio, el resumen de cambios re
 - **Smoke test**: `npm run smoke -- <BASE_URL> [--slug <slug>]` (`scripts/smoke.mjs`).
 - **Despliegue**:
   - **Cloudflare Pages (recomendado)**: `DEPLOY_TARGET=cloudflare npm run build` (sin `dist/404.html`, con `public/_headers` y `functions/i/[slug].js`).
-  - **GitHub Pages (respaldo)**: `npm run deploy` (`gh-pages -d dist`, `public/CNAME` = `eventosypapel.com`).
+  - **Producción: Cloudflare Pages** (`DEPLOY_TARGET=cloudflare` por defecto). GitHub Pages quedó retirado; para volver, compila con `DEPLOY_TARGET=ghpages`, agrega `public/CNAME` y un flujo de Pages.
 - **Workflows en `.github/workflows/`**:
   - `ci.yml`: install, lint y build en cada push/PR a `main`.
   - `keepalive.yml`: ping cada 2 días a `/rest/v1/rpc/ping` (evita pausa de Supabase Free).

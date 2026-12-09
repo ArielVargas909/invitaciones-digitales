@@ -1,11 +1,11 @@
 # Guía de Despliegue — Cloudflare Pages y Reversión a GitHub Pages
 
-Este repositorio soporta dos destinos estáticos mediante la variable de entorno `DEPLOY_TARGET` (sin alterar el despliegue actual a GitHub Pages ni el dominio configurado en `public/CNAME`):
+Este repositorio soporta dos destinos estáticos mediante la variable de entorno `DEPLOY_TARGET` (el valor por defecto es `cloudflare`; GitHub Pages queda solo como opción documentada):
 
 | Destino | Valor de `DEPLOY_TARGET` | Comportamiento |
 |---|---|---|
 | **Cloudflare Pages (listo para conectar desde Git)** | `cloudflare` | Omite `dist/404.html` (habilita el modo SPA nativo de Pages), desactiva el script de rescate `/?p=...` en `index.html`, aplica `public/_headers` y activa la Pages Function `functions/i/[slug].js` para vistas previas dinámicas por invitación en WhatsApp. |
-| **GitHub Pages (actual / por defecto)** | `ghpages` (o sin definir) | Genera `dist/404.html` y mantiene el script inline de rescate `/?p=...` en `index.html` para publicar con `npm run deploy`. |
+| **GitHub Pages (retirado, solo respaldo)** | `ghpages` | Genera `dist/404.html` y mantiene el script inline de rescate `/?p=...` en `index.html` para publicar con `npm run deploy`. |
 
 ---
 
