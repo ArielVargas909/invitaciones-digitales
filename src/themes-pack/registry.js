@@ -5,6 +5,7 @@ import { TEMATICAS } from './themes/tematicas';
 import { FESTIVIDADES, CORPORATIVO } from './themes/festividades-corporativo';
 import { ICONS } from './engine/icons';
 import { FONTS, fmtShort } from './engine/defaults';
+import { withDarkVariant } from './dark-variants';
 
 /** Todos los temas del paquete. Para agregar uno nuevo, defínelo en themes/*.js con theme(...). */
 export const PACK_THEMES = [
@@ -17,7 +18,7 @@ export const PACK_THEMES = [
   ...TEMATICAS,
   ...FESTIVIDADES,
   ...CORPORATIVO
-];
+].map(withDarkVariant);
 
 export const PACK_ROUTE_BASE = '/tema';
 

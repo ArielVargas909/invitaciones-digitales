@@ -2,7 +2,7 @@
  * Datos editables de paquetes, precios en Bs (formato es-BO), plazos y preguntas frecuentes.
  *
  * Para ajustar precios o plazos en el futuro, edita únicamente este archivo:
- * - `priceBs`: monto numérico base en Bolivianos (ej. 150, 300, 500) o `null` para "Cotiza por WhatsApp".
+ * - `priceBs`: monto numérico base en Bolivianos (ej. 99, 199, 349) o `null` para "Cotiza por WhatsApp".
  * - `deliveryTime`: plazo estimado de entrega.
  */
 
@@ -19,7 +19,7 @@ export const PRICING_PACKAGES = [
     name: 'Básica',
     badge: 'Práctico y rápido',
     tagline: 'Invitación digital lista para compartir por WhatsApp con todo lo esencial.',
-    priceBs: 150,
+    priceBs: 99,
     defaultDays: 60,
     defaultMaxGuests: 50,
     maxPhotos: 4,
@@ -31,10 +31,9 @@ export const PRICING_PACKAGES = [
     ctaLabel: 'Pedir paquete Básica',
     includes: [
       'Diseño interactivo a elección del catálogo',
-      'Confirmación por WhatsApp (sin RSVP guardado)',
+      'Tus invitados confirman por WhatsApp (tú llevas la lista)',
       '1 cambio incluido antes de compartir',
       'Cuenta regresiva y ubicación GPS en Google Maps',
-      'Vigencia de 60 días en línea',
     ],
   },
   {
@@ -42,7 +41,7 @@ export const PRICING_PACKAGES = [
     name: 'Interactiva',
     badge: 'Más elegida',
     tagline: 'Confirmaciones guardadas, enlaces personalizados, música y galería.',
-    priceBs: 300,
+    priceBs: 199,
     defaultDays: 120,
     defaultMaxGuests: 100,
     maxPhotos: 6,
@@ -53,11 +52,10 @@ export const PRICING_PACKAGES = [
     highlight: true,
     ctaLabel: 'Pedir paquete Interactiva',
     includes: [
-      'RSVP guardado y lista de invitados con enlaces personalizados',
+      'Confirmación de asistencia guardada: ves quién viene y cuántos son',
       'Hasta 100 invitados con control de cupos',
       'Música de fondo y galería (hasta 6 fotos)',
       '2 cambios incluidos antes del evento',
-      'Vigencia de 120 días en línea',
     ],
   },
   {
@@ -65,7 +63,7 @@ export const PRICING_PACKAGES = [
     name: 'Premium',
     badge: 'Todo incluido',
     tagline: 'Mayor capacidad de invitados, tablero de confirmaciones y exportación.',
-    priceBs: 500,
+    priceBs: 349,
     defaultDays: 180,
     defaultMaxGuests: 250,
     maxPhotos: 8,
@@ -78,9 +76,8 @@ export const PRICING_PACKAGES = [
     includes: [
       'Todo lo incluido en el paquete Interactiva',
       'Hasta 250 invitados con enlaces personalizados',
-      'Tablero de confirmaciones con exportación CSV',
+      'Tablero de confirmaciones con exportación a Excel',
       'Galería ampliada (hasta 8 fotos) y 3 cambios incluidos',
-      'Vigencia de 180 días en línea',
     ],
   },
   {
@@ -101,9 +98,9 @@ export const PRICING_PACKAGES = [
     includes: [
       'Diseño personalizado según tu temática, colores y estilo',
       'Secciones o animaciones especiales a pedido',
-      'RSVP guardado, lista de invitados y exportación CSV',
+      'Confirmación de asistencia guardada, lista de invitados y exportación a Excel',
       'Acompañamiento directo por WhatsApp paso a paso',
-      'Vigencia y cupo de invitados a convenir',
+      'Cupo de invitados a convenir',
     ],
   },
 ];
@@ -123,7 +120,7 @@ export function getPackageById(packageId) {
 /**
  * Formatea un monto en Bolivianos (es-BO).
  * - Si `priceBs` es `null` o no es numérico, devuelve "Cotiza por WhatsApp".
- * - Con `{ prefixDesde: true }`, devuelve "Desde Bs 150".
+ * - Con `{ prefixDesde: true }`, devuelve "Desde Bs 99".
  */
 export function formatPriceBs(priceBs, { prefixDesde = false } = {}) {
   if (typeof priceBs === 'number' && Number.isFinite(priceBs)) {
@@ -207,7 +204,13 @@ export const FAQ_ITEMS = [
     id: 'vigencia',
     question: '¿Cuánto tiempo permanece activo el enlace de mi invitación?',
     answer:
-      'Según el paquete elegido, tu enlace permanece activo 60 días (Básica), 120 días (Interactiva) o 180 días (Premium) para que tus invitados consulten la ubicación y horarios cuando lo necesiten.',
+      'Tu enlace permanece activo hasta 3 a 5 días después de que termine tu evento, para que tus invitados consulten la ubicación y los horarios cuando lo necesiten.',
+  },
+  {
+    id: 'confirmacion',
+    question: '¿Qué es la confirmación de asistencia (RSVP) y cómo funciona?',
+    answer:
+      'Es el formulario donde cada invitado te avisa si va o no, con cuántas personas y si tiene alguna restricción de comida. En el paquete Básica la respuesta te llega por WhatsApp. En Interactiva y Premium las respuestas se guardan y las ves ordenadas en un panel: quién confirmó, cuántos asistirán y quién falta. Tú no tienes que anotar nada a mano.',
   },
   {
     id: 'fotos',

@@ -211,7 +211,7 @@ export default function OrderCheckout({ user }) {
                     {formatPriceBs(pkg.priceBs, { prefixDesde: true })}
                   </p>
                   <p className="mt-1 text-xs font-semibold text-[#5d5470]">
-                    {pkg.deliveryTime} · {pkg.defaultDays} días · hasta {pkg.defaultMaxGuests} inv.
+                    {pkg.deliveryTime} · hasta {pkg.defaultMaxGuests} inv.
                   </p>
                   <ul className="mt-3 space-y-1.5 text-xs text-[#1b1230]">
                     {pkg.includes.slice(0, 4).map((item) => (

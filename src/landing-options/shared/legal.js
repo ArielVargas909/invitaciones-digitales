@@ -34,12 +34,12 @@ export const PRIVACY_SECTIONS = [
   {
     id: 'conservacion',
     title: '4. Cuánto tiempo conservamos tus datos',
-    body: 'Conservamos las confirmaciones mientras la invitación permanece vigente según el paquete contratado (60 días en Básica, 120 días en Interactiva o 180 días en Premium) y hasta un máximo de 30 días adicionales por respaldo técnico tras el vencimiento del enlace. Pasado ese plazo, o antes si solicitas el borrado, los datos pueden eliminarse de forma definitiva.',
+    body: 'Conservamos las confirmaciones mientras la invitación permanece activa (hasta 3 a 5 días después de que concluya el evento) y hasta un máximo de 30 días adicionales por respaldo técnico tras el vencimiento del enlace. Pasado ese plazo, o antes si solicitas el borrado, los datos pueden eliminarse de forma definitiva.',
   },
   {
     id: 'borrado',
     title: '5. Cómo solicitar modificación o borrado por WhatsApp',
-    body: 'Si recibiste un enlace personalizado (?g=...) puedes modificar tu confirmación directamente desde la misma invitación. Para solicitar el borrado completo de tu registro de RSVP en cualquier momento, escríbenos por WhatsApp indicando el enlace de la invitación y el nombre con el que confirmaste; procesaremos tu solicitud a la brevedad.',
+    body: 'Si recibiste un enlace personalizado (?g=...) puedes modificar tu confirmación directamente desde la misma invitación. Para solicitar el borrado completo de tu registro de confirmación de asistencia (RSVP) en cualquier momento, escríbenos por WhatsApp indicando el enlace de la invitación y el nombre con el que confirmaste; procesaremos tu solicitud a la brevedad.',
   },
 ];
 
@@ -62,7 +62,7 @@ export const TERMS_SECTIONS = [
   {
     id: 'vigencia-fotos',
     title: '4. Vigencia del enlace y conservación de archivos originales',
-    body: 'Cada invitación permanece activa en línea durante el plazo del paquete (60, 120 o 180 días desde su activación). Las fotos subidas se optimizan automáticamente a formato ligero (WebP) para carga rápida en celulares y NO se incluyen en los respaldos de base de datos, por lo que el organizador es responsable de conservar siempre sus fotografías y audios originales.',
+    body: 'Cada invitación permanece activa en línea hasta 3 a 5 días después de que concluya el evento. Las fotos subidas se optimizan automáticamente a formato ligero (WebP) para carga rápida en celulares y NO se incluyen en los respaldos de base de datos, por lo que el organizador es responsable de conservar siempre sus fotografías y audios originales.',
   },
   {
     id: 'uso-aceptable',

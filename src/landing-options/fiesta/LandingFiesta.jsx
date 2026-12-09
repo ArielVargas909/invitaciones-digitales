@@ -10,6 +10,10 @@ import {
   Images,
   ArrowUpRight,
   ArrowDown,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
   Heart,
   Crown,
   Cake,
@@ -127,8 +131,6 @@ const SHOWCASE_IDS = [
   'unicornio', 'graduacion-secundaria', 'halloween', 'corp-tecnologia'
 ];
 
-const PAGE_SIZE = 12;
-
 const CHIPS = [
   { icon: Clock, text: 'Cuenta regresiva', cls: 'ff-chip--1' },
   { icon: MapPin, text: 'Ubicación GPS', cls: 'ff-chip--2' },
@@ -226,10 +228,8 @@ const CatalogCard = memo(function CatalogCard({ t, onOpenDemo }) {
   return (
     <motion.article
       ref={cardRef}
-      layout
       initial={{ opacity: 0, y: 24, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.94 }}
       transition={{ duration: 0.4 }}
       className="ff-card"
     >
@@ -289,6 +289,216 @@ const CatalogCard = memo(function CatalogCard({ t, onOpenDemo }) {
 });
 
 /* ------------------------------------------------------------------ */
+/* Carrusel del Catálogo (scroll-snap nativo, sin librerías)           */
+/* Solo se dibujan las tarjetas cercanas a la vista para no cargar     */
+/* decenas de vistas previas animadas a la vez.                        */
+/* ------------------------------------------------------------------ */
+const AUTOPLAY_MS = 3800;
+const IDLE_AFTER_TOUCH_MS = 7000;
+const MOUNT_BEFORE = 2;
+const MOUNT_AFTER = 5;
+
+function CatalogCarousel({ items, onOpenDemo, initialIndex = 0 }) {
+  const rootRef = useRef(null);
+  const scrollerRef = useRef(null);
+  const rafRef = useRef(0);
+  const hoverRef = useRef(false);
+  const inViewRef = useRef(false);
+  const idleUntilRef = useRef(0);
+  const [active, setActive] = useState(initialIndex);
+  const [playing, setPlaying] = useState(() => !prefersReducedMotion());
+  const [progress, setProgress] = useState(0);
+
+  const getStep = () => {
+    const el = scrollerRef.current;
+    if (!el || el.children.length < 2) return el?.clientWidth || 320;
+    return el.children[1].offsetLeft - el.children[0].offsetLeft || 320;
+  };
+
+  const update = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const step = getStep();
+    setActive(Math.max(0, Math.round(el.scrollLeft / step)));
+    const max = el.scrollWidth - el.clientWidth;
+    setProgress(max > 0 ? el.scrollLeft / max : 0);
+  }, []);
+
+  const onScroll = () => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      update();
+    });
+  };
+
+  // Al montar, volver a la tarjeta donde se quedó el usuario
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (el && initialIndex > 0) {
+      el.scrollTo({ left: initialIndex * getStep(), behavior: 'instant' });
+    }
+    update();
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [update, items.length]);
+
+  useEffect(() => {
+    writeCatalogState({ carouselIndex: active });
+  }, [active]);
+
+  // Solo avanza solo mientras el carrusel está a la vista, sin cursor encima,
+  // sin que el usuario lo haya tocado hace poco y con la pestaña activa.
+  const markInteraction = useCallback(() => {
+    idleUntilRef.current = Date.now() + IDLE_AFTER_TOUCH_MS;
+  }, []);
+
+  useEffect(() => {
+    const node = rootRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inViewRef.current = entry.isIntersecting;
+      },
+      { threshold: 0.35 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!playing || items.length < 2) return undefined;
+    const id = setInterval(() => {
+      const el = scrollerRef.current;
+      if (!el || document.hidden || hoverRef.current || !inViewRef.current) return;
+      if (Date.now() < idleUntilRef.current) return;
+      const step = getStep();
+      const max = el.scrollWidth - el.clientWidth;
+      if (el.scrollLeft >= max - 4) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: step, behavior: 'smooth' });
+      }
+    }, AUTOPLAY_MS);
+    return () => clearInterval(id);
+  }, [playing, items.length]);
+
+  const page = (dir) => {
+    markInteraction();
+    const el = scrollerRef.current;
+    if (!el) return;
+    const step = getStep();
+    const perPage = Math.max(1, Math.floor(el.clientWidth / step));
+    track('catalog_carousel_nav', { direction: dir > 0 ? 'next' : 'prev' });
+    el.scrollBy({ left: dir * step * perPage, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      page(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      page(-1);
+    }
+  };
+
+  const total = items.length;
+  const atStart = progress <= 0.001;
+  const atEnd = progress >= 0.999;
+
+  return (
+    <div
+      ref={rootRef}
+      className="ff-carousel"
+      onMouseEnter={() => {
+        hoverRef.current = true;
+      }}
+      onMouseLeave={() => {
+        hoverRef.current = false;
+      }}
+      onTouchStart={markInteraction}
+      onPointerDown={markInteraction}
+      onFocus={markInteraction}
+    >
+      <div
+        ref={scrollerRef}
+        className="ff-carousel-track"
+        role="region"
+        aria-roledescription="carrusel"
+        aria-label="Plantillas de invitaciones"
+        tabIndex={0}
+        onScroll={onScroll}
+        onKeyDown={onKeyDown}
+      >
+        {items.map((t, i) => {
+          const near = i >= active - MOUNT_BEFORE && i <= active + MOUNT_AFTER;
+          return (
+            <div
+              key={t.id}
+              className="ff-carousel-slide"
+              role="group"
+              aria-roledescription="diapositiva"
+              aria-label={`${i + 1} de ${total}`}
+            >
+              {near ? (
+                <CatalogCard t={t} onOpenDemo={onOpenDemo} />
+              ) : (
+                <div className="ff-card ff-card--ghost" aria-hidden="true" />
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="ff-carousel-bar">
+        <button
+          type="button"
+          className="ff-carousel-btn"
+          onClick={() => page(-1)}
+          disabled={atStart}
+          aria-label="Plantillas anteriores"
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <div className="ff-carousel-meta" aria-live="polite">
+          <span className="ff-carousel-count">
+            {Math.min(active + 1, total)} / {total}
+          </span>
+          <div className="ff-carousel-progress" aria-hidden="true">
+            <span style={{ width: `${Math.max(6, progress * 100)}%` }} />
+          </div>
+        </div>
+        <button
+          type="button"
+          className="ff-carousel-btn"
+          onClick={() => page(1)}
+          disabled={atEnd}
+          aria-label="Más plantillas"
+        >
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="ff-carousel-btn ff-carousel-btn--small"
+          onClick={() => setPlaying((v) => !v)}
+          aria-label={playing ? 'Pausar avance automático' : 'Reanudar avance automático'}
+          aria-pressed={!playing}
+        >
+          {playing ? (
+            <Pause className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Play className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Página                                                              */
 /* ------------------------------------------------------------------ */
 export default function LandingFiesta() {
@@ -306,13 +516,6 @@ export default function LandingFiesta() {
     return saved?.styleFilter && STYLES.some((s) => s.id === saved.styleFilter)
       ? saved.styleFilter
       : 'todos';
-  });
-
-  const [shown, setShown] = useState(() => {
-    const saved = readCatalogState();
-    return typeof saved?.shown === 'number' && saved.shown >= PAGE_SIZE
-      ? saved.shown
-      : PAGE_SIZE;
   });
 
   const [quickSampleOpen, setQuickSampleOpen] = useState(false);
@@ -334,40 +537,43 @@ export default function LandingFiesta() {
 
   // Guardar categoría, estilo y cantidad de diseños visibles cuando cambian
   useEffect(() => {
-    writeCatalogState({ category, styleFilter, shown });
-  }, [category, styleFilter, shown]);
+    writeCatalogState({ category, styleFilter });
+  }, [category, styleFilter]);
 
-  // Restaurar la posición exacta del scroll al regresar desde una demo y limpiar scrollY después
+  // Restaurar la posición exacta del scroll al regresar desde una demo.
+  // Reintenta hasta que la página tenga altura suficiente y solo borra el dato
+  // al terminar (así sobrevive a la doble ejecución de efectos en desarrollo).
   useEffect(() => {
     const saved = readCatalogState();
-    if (typeof saved?.scrollY === 'number' && saved.scrollY > 0) {
-      const targetY = saved.scrollY;
-      // Limpiamos scrollY para que una recarga manual (F5) no deje atrapado al usuario
-      writeCatalogState({ scrollY: null });
+    if (typeof saved?.scrollY !== 'number' || saved.scrollY <= 0) return undefined;
+    const targetY = saved.scrollY;
+    let tries = 0;
+    let timerId;
 
-      let timerId;
-      const rafId = requestAnimationFrame(() => {
-        timerId = setTimeout(() => {
-          window.scrollTo({ top: targetY, left: 0, behavior: 'auto' });
-        }, 40);
-      });
+    const finish = () => writeCatalogState({ scrollY: null });
+    const tick = () => {
+      window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+      tries += 1;
+      if (Math.abs(window.scrollY - targetY) <= 2 || tries >= 25) {
+        finish();
+        return;
+      }
+      timerId = setTimeout(tick, 80);
+    };
+    timerId = setTimeout(tick, 40);
 
-      return () => {
-        cancelAnimationFrame(rafId);
-        if (timerId) clearTimeout(timerId);
-      };
-    }
-    return undefined;
+    return () => {
+      if (timerId) clearTimeout(timerId);
+    };
   }, []);
 
   const handleOpenDemo = useCallback(() => {
     writeCatalogState({
       category,
       styleFilter,
-      shown,
       scrollY: window.scrollY
     });
-  }, [category, styleFilter, shown]);
+  }, [category, styleFilter]);
 
   const shapes = useMemo(() => {
     const r = seeded(909);
@@ -389,26 +595,25 @@ export default function LandingFiesta() {
     const matchStyle = styleFilter === 'todos' || t.style === styleFilter;
     return matchCategory && matchStyle;
   });
-  const visible = filtered.slice(0, shown);
-  const remaining = filtered.length - visible.length;
+  const visible = filtered;
 
   const choose = (id) => {
     track('catalog_filter_category', { category: id });
+    writeCatalogState({ carouselIndex: 0 });
     setCategory(id);
-    setShown(PAGE_SIZE);
     scrollToId('catalogo');
   };
 
   const chooseStyle = (id) => {
     track('catalog_filter_style', { style: id });
+    writeCatalogState({ carouselIndex: 0 });
     setStyleFilter(id);
-    setShown(PAGE_SIZE);
   };
 
   const resetFilters = () => {
+    writeCatalogState({ carouselIndex: 0 });
     setCategory('todos');
     setStyleFilter('todos');
-    setShown(PAGE_SIZE);
   };
 
   const stepIcons = [Palette, PenLine, Share2];
@@ -690,29 +895,12 @@ export default function LandingFiesta() {
               </button>
             </div>
           ) : (
-            <motion.div layout className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              <AnimatePresence mode="popLayout">
-                {visible.map((t) => (
-                  <CatalogCard key={t.id} t={t} onOpenDemo={handleOpenDemo} />
-                ))}
-              </AnimatePresence>
-            </motion.div>
-          )}
-
-          {remaining > 0 && (
-            <div className="mt-12 text-center">
-              <button
-                type="button"
-                onClick={() => {
-                  track('catalog_load_more', { shownAfter: shown + PAGE_SIZE, remaining: remaining - PAGE_SIZE });
-                  setShown((n) => n + PAGE_SIZE);
-                }}
-                className="ff-btn"
-              >
-                <span>Ver más diseños ({remaining})</span>
-                <ArrowDown className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
+            <CatalogCarousel
+              key={`${category}-${styleFilter}`}
+              items={visible}
+              onOpenDemo={handleOpenDemo}
+              initialIndex={Math.min(readCatalogState()?.carouselIndex || 0, Math.max(0, visible.length - 1))}
+            />
           )}
         </div>
       </section>
