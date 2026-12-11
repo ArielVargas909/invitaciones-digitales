@@ -10,6 +10,9 @@ const BS_FORMATTER = new Intl.NumberFormat('es-BO', {
   maximumFractionDigits: 0,
 });
 
+/** Recargo orientativo por animaciones extra o a medida (se confirma por WhatsApp). */
+export const EXTRA_ANIMATIONS_SURCHARGE_BS = 30;
+
 export const PRICING_DISCLAIMER =
   'Precio final según invitados y extras; lo confirmamos por WhatsApp.';
 

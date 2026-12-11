@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, Copy, MessageCircle, Trash2, UserPlus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { callAdmin } from './adminApi';
 
 const ERRORS = {
   solo_administradores: 'Solo los administradores pueden generar accesos.',
@@ -17,24 +18,6 @@ const ERRORS = {
   no_se_pudo_eliminar: 'No se pudo eliminar. No se borró nada; intenta de nuevo.',
   consulta_fallida: 'No se pudo cargar la lista. Intenta de nuevo.',
 };
-
-async function callAdmin(path, options = {}) {
-  const { data } = await supabase.auth.getSession();
-  const token = data?.session?.access_token;
-  if (!token) throw new Error('no_autenticado');
-  const res = await fetch(path, {
-    ...options,
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-  });
-  const payload = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const e = new Error(payload?.error || 'consulta_fallida');
-    e.status = res.status;
-    e.detail = payload?.detalle || '';
-    throw e;
-  }
-  return payload;
-}
 
 const isInternalEmail = (e) => /@wa\.eventosypapel\.com$/i.test(e || '');
 const fmtBs = (n) => `Bs ${new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 }).format(n || 0)}`;

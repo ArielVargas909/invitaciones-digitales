@@ -55,6 +55,7 @@ import { TESTIMONIALS } from '../shared/testimonials';
 import { track } from '../shared/analytics';
 import TemplatePreview, { SCENES } from '../shared/TemplatePreview';
 import Reveal from '../shared/Reveal';
+import RequestForm from './RequestForm';
 import { WhatsAppIcon, TikTokIcon } from '../shared/Icons';
 import useContentProtection from '../shared/useContentProtection';
 import '../shared/shared.css';
@@ -974,6 +975,8 @@ export default function LandingFiesta() {
           <p className="mt-6 text-center text-xs font-semibold text-[#5d5470]">
             {PRICING_DISCLAIMER}
           </p>
+
+          <RequestForm />
         </div>
       </section>
 

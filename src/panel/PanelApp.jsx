@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
-import { LogOut, Mail, Lock, Plus, Sparkles, ArrowLeft, CheckCircle2, ShieldCheck, BarChart3, Users } from 'lucide-react';
+import { LogOut, Mail, Lock, Plus, Sparkles, ArrowLeft, CheckCircle2, ShieldCheck, BarChart3, Users, Inbox } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { getMyProfile } from '../lib/panelApi';
 import { BRAND_LOGO, BRAND_LOGO_SRCSET } from '../landing-options/shared/contact';
@@ -12,6 +12,7 @@ import OrderCheckout from './OrderCheckout';
 import AdminPayments from './AdminPayments';
 import AdminClients, { NewClientForm } from './AdminClients';
 import MetricsView from './MetricsView';
+import AdminRequests, { registerAdminServiceWorker, useNewRequestsCount } from './AdminRequests';
 
 const LOGIN_ERRORS = {
   'Invalid login credentials': 'Correo o contraseña incorrectos.',
@@ -230,6 +231,11 @@ export default function PanelApp() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const newRequests = useNewRequestsCount(Boolean(profile?.is_admin));
+
+  useEffect(() => {
+    if (profile?.is_admin) registerAdminServiceWorker();
+  }, [profile?.is_admin]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -350,6 +356,20 @@ export default function PanelApp() {
             </Link>
             {profile?.is_admin && (
               <Link
+                to="/panel/admin/solicitudes"
+                className="relative inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#fff1f4] px-3 py-2 text-xs font-extrabold text-[#c82848]"
+              >
+                <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Solicitudes</span>
+                {newRequests > 0 && (
+                  <span className="absolute -right-1.5 -top-2 grid min-w-5 place-items-center rounded-full border-2 border-white bg-[#c82848] px-1 text-[10px] font-extrabold leading-4 text-white">
+                    {newRequests > 99 ? '99+' : newRequests}
+                  </span>
+                )}
+              </Link>
+            )}
+            {profile?.is_admin && (
+              <Link
                 to="/panel/admin/pagos"
                 className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#efe9ff] px-3 py-2 text-xs font-extrabold text-[#6742f5]"
               >
@@ -397,6 +417,7 @@ export default function PanelApp() {
           <Route path="metricas" element={<MetricsView />} />
           <Route path="admin" element={<AdminPayments />} />
           <Route path="admin/pagos" element={<AdminPayments />} />
+          <Route path="admin/solicitudes" element={<AdminRequests />} />
           <Route path="admin/clientes" element={<AdminClients />} />
           <Route path="admin/clientes/nuevo" element={<NewClientForm />} />
           <Route path="*" element={<Navigate to="/panel" replace />} />
