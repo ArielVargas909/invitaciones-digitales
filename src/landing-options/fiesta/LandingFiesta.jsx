@@ -47,6 +47,7 @@ import { CATEGORIES, STYLES, TEMPLATES, categoryLabel, styleLabel } from '../sha
 import {
   PRICING_PACKAGES,
   PRICING_DISCLAIMER,
+  LAUNCH_PRICE_LABEL,
   ORDER_SUMMARY,
   FAQ_ITEMS,
   formatPriceBs,
@@ -930,6 +931,14 @@ export default function LandingFiesta() {
                   <p className="mt-1.5 text-sm leading-relaxed text-[#5d5470]">{pkg.tagline}</p>
 
                   <div className="mt-5 border-y-2 border-dashed border-[#1b1230]/20 py-4">
+                    {pkg.listPriceBs && (
+                      <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#5d5470]">
+                        <s aria-label={`Precio normal ${formatPriceBs(pkg.listPriceBs)}`}>{formatPriceBs(pkg.listPriceBs)}</s>
+                        <span className="rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#1b1230]">
+                          {LAUNCH_PRICE_LABEL}
+                        </span>
+                      </p>
+                    )}
                     <p className="font-serif text-2xl font-extrabold text-[#1b1230]">
                       {formatPriceBs(pkg.priceBs, { prefixDesde: true })}
                     </p>

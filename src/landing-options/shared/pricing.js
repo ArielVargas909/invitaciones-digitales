@@ -2,7 +2,8 @@
  * Datos editables de paquetes, precios en Bs (formato es-BO), plazos y preguntas frecuentes.
  *
  * Para ajustar precios o plazos en el futuro, edita únicamente este archivo:
- * - `priceBs`: monto numérico base en Bolivianos (ej. 99, 199, 349) o `null` para "Cotiza por WhatsApp".
+ * - `priceBs`: precio vigente en Bolivianos (hoy, precio de lanzamiento) o `null` para "Cotiza por WhatsApp".
+ * - `listPriceBs`: precio normal que se muestra tachado. Quita esa línea cuando termine el lanzamiento.
  * - `deliveryTime`: plazo estimado de entrega.
  */
 
@@ -13,6 +14,9 @@ const BS_FORMATTER = new Intl.NumberFormat('es-BO', {
 /** Recargo orientativo por animaciones extra o a medida (se confirma por WhatsApp). */
 export const EXTRA_ANIMATIONS_SURCHARGE_BS = 30;
 
+/** Texto de la etiqueta de promoción (se muestra solo si el paquete tiene `listPriceBs`). */
+export const LAUNCH_PRICE_LABEL = 'Precio de lanzamiento';
+
 export const PRICING_DISCLAIMER =
   'Precio final según invitados y extras; lo confirmamos por WhatsApp.';
 
@@ -22,7 +26,8 @@ export const PRICING_PACKAGES = [
     name: 'Básica',
     badge: 'Práctico y rápido',
     tagline: 'Invitación digital lista para compartir por WhatsApp con todo lo esencial.',
-    priceBs: 99,
+    priceBs: 70,
+    listPriceBs: 99,
     defaultDays: 60,
     defaultMaxGuests: 50,
     maxPhotos: 4,
@@ -44,7 +49,8 @@ export const PRICING_PACKAGES = [
     name: 'Interactiva',
     badge: 'Más elegida',
     tagline: 'Confirmaciones guardadas, enlaces personalizados, música y galería.',
-    priceBs: 199,
+    priceBs: 120,
+    listPriceBs: 199,
     defaultDays: 120,
     defaultMaxGuests: 100,
     maxPhotos: 6,
@@ -66,7 +72,8 @@ export const PRICING_PACKAGES = [
     name: 'Premium',
     badge: 'Todo incluido',
     tagline: 'Mayor capacidad de invitados, tablero de confirmaciones y exportación.',
-    priceBs: 349,
+    priceBs: 180,
+    listPriceBs: 349,
     defaultDays: 180,
     defaultMaxGuests: 250,
     maxPhotos: 8,
@@ -123,7 +130,7 @@ export function getPackageById(packageId) {
 /**
  * Formatea un monto en Bolivianos (es-BO).
  * - Si `priceBs` es `null` o no es numérico, devuelve "Cotiza por WhatsApp".
- * - Con `{ prefixDesde: true }`, devuelve "Desde Bs 99".
+ * - Con `{ prefixDesde: true }`, devuelve "Desde Bs 70".
  */
 export function formatPriceBs(priceBs, { prefixDesde = false } = {}) {
   if (typeof priceBs === 'number' && Number.isFinite(priceBs)) {
