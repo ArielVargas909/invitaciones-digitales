@@ -6,7 +6,7 @@
    Accesibilidad global (WCAG 2.1 AA)
    - Enlace de salto para teclado (.sr-skip-link)
    - Indicador :focus-visible consistente y de alto contraste
-   - Respeto global a prefers-reduced-motion (sin animaciones infinitas)
+   - Animaciones siempre activas (ver src/lib/motion.js)
    ========================================================================== */
 
 .sr-skip-link {
@@ -51,30 +51,3 @@
   outline-color: #ffc93c;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html:focus-within {
-    scroll-behavior: auto;
-  }
-
-  /* Las aperturas e invitaciones SÍ deben animarse aunque el teléfono tenga
-     "quitar animaciones" o ahorro de batería: son breves y de una sola vez.
-     Solo se frenan los bucles decorativos de la lista de abajo. */
-  html {
-    scroll-behavior: auto !important;
-  }
-
-  /* Desactiva por completo capas decorativas y bucles infinitos */
-  .tp-p,
-  .ff-blob,
-  .ff-shape,
-  .ff-phone,
-  .ff-chip,
-  .ff-new,
-  .ff-wa,
-  .animate-pulse,
-  .animate-bounce,
-  .animate-ping,
-  .animate-spin {
-    animation: none !important;
-  }
-}

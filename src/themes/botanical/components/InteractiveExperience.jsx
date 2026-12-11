@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useReducedMotion } from '../../../lib/motion.js';
 import { Sparkles, Wine, GraduationCap, Cake, Flame } from 'lucide-react';
 
 // Silueta vectorial de alta definición de la Quinceañera sosteniendo el vestido de gala

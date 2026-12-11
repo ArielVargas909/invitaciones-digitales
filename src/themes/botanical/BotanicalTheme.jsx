@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useReducedMotion } from '../../lib/motion.js';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import config from './data/config.json';
 import Decorations from './components/Decorations';

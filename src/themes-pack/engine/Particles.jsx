@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from '../../lib/motion.js';
 
 // Generador pseudo-aleatorio determinista (render puro y estable)
 function seeded(seed) {

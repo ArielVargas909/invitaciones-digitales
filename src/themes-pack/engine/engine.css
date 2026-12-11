@@ -637,17 +637,6 @@
 }
 
 /* Con "reducir movimiento" activado en el teléfono: el telón se desvanece suave en lugar de saltarse */
-@media (prefers-reduced-motion: reduce) {
-  .eng-curt {
-    transition: opacity 0.7s ease !important;
-    will-change: auto;
-  }
-  .eng-intro.is-open .eng-curt--l,
-  .eng-intro.is-open .eng-curt--r {
-    transform: none;
-    opacity: 0;
-  }
-}
 .eng-intro.is-open .eng-curt-rod {
   opacity: 0;
 }

@@ -607,15 +607,6 @@
     gap: 1.5rem;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ff-carousel-track {
-    scroll-behavior: auto;
-  }
-  .ff-carousel-progress > span {
-    transition: none;
-  }
-}
-
 /* ---------- Pasos ---------- */
 .ff-step {
   position: relative;

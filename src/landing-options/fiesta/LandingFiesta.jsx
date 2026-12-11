@@ -1,6 +1,7 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useReducedMotion, prefersReducedMotion } from '../../lib/motion.js';
 import {
   Sparkles,
   MapPin,
@@ -87,10 +88,6 @@ function writeCatalogState(nextState) {
     // Ignorar si sessionStorage no está disponible
   }
 }
-
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const scrollToId = (id) => {
   const el = document.getElementById(id);

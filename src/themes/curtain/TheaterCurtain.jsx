@@ -134,18 +134,7 @@ export default function TheaterCurtain({
           transform: translate3d(102%, 0, 0);
         }
 
-        /* Con "reducir movimiento" en el teléfono: desvanecer en vez de saltarse la apertura */
-        @media (prefers-reduced-motion: reduce) {
-          .theater-panel,
-          .theater-valance {
-            transition: opacity 0.7s ease !important;
-          }
-          .theater-curtain-overlay.is-open .theater-panel-left,
-          .theater-curtain-overlay.is-open .theater-panel-right {
-            transform: none;
-            opacity: 0;
-          }
-        }
+
 
         /* 4. DESTELLOS DE LUZ CÁLIDA DORADA (SPOTLIGHTS) */
         .theater-spotlights {

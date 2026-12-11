@@ -136,9 +136,7 @@ function FlowerUniverseOverlay({ quinceName, onDisperseComplete }) {
     let time = 0;
     let animId;
 
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = false;
 
     const loop = () => {
       if (!reducedMotion) {
@@ -269,9 +267,7 @@ function FlowerUniverseOverlay({ quinceName, onDisperseComplete }) {
     setIsDispersing(true);
     if (onDisperseComplete) onDisperseComplete();
 
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = false;
 
     // Ocultar el overlay tras completarse la dispersión (inmediato si reduce movimiento)
     setTimeout(() => {
