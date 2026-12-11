@@ -92,7 +92,7 @@ export async function onRequestGet({ request, env }) {
     }));
     return json({ clients });
   } catch (err) {
-    return json({ error: 'consulta_fallida', detalle: err?.detail || String(err?.message || err) }, 502);
+    return json({ error: 'consulta_fallida', detalle: err?.detail || String(err?.message || err) }, 424);
   }
 }
 
@@ -117,7 +117,7 @@ export async function onRequestPost({ request, env }) {
   try {
     target = (await restGet(ctx, `organizers?id=eq.${id}&select=id,is_admin`))?.[0];
   } catch {
-    return json({ error: 'consulta_fallida' }, 502);
+    return json({ error: 'consulta_fallida' }, 424);
   }
   if (!target) return json({ error: 'cliente_no_encontrado' }, 404);
   if (target.is_admin) return json({ error: 'no_se_elimina_administrador' }, 400);
@@ -133,9 +133,9 @@ export async function onRequestPost({ request, env }) {
       method: 'DELETE',
       headers: serviceHeaders(ctx),
     });
-    if (!del.ok) return json({ error: 'no_se_pudo_eliminar' }, 502);
+    if (!del.ok) return json({ error: 'no_se_pudo_eliminar' }, 424);
   } catch {
-    return json({ error: 'no_se_pudo_eliminar' }, 502);
+    return json({ error: 'no_se_pudo_eliminar' }, 424);
   }
   return json({ ok: true });
 }

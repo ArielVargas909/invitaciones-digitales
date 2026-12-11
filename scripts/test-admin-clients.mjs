@@ -85,7 +85,7 @@ await run('no administrador: 403 en lista y borrado', async () => {
 await run('si falla el borrado de archivos, NO se borra la cuenta', async () => {
   storageFails = true; calls = [];
   const r = await onRequestPost({ request: req('POST', { action: 'delete', id: CLIENT, confirm: 'ELIMINAR' }), env });
-  assert.equal(r.status, 502);
+  assert.equal(r.status, 424);
   assert.ok(!calls.some((c) => c.url.includes('/auth/v1/admin/users/')));
   storageFails = false;
 });

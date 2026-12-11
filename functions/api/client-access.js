@@ -48,10 +48,10 @@ export async function onRequestPost({ request, env }) {
     headers: serviceHeaders(ctx, { 'content-type': 'application/json' }),
     body: JSON.stringify({ type: 'magiclink', email, data: { full_name: name || null, whatsapp: digits || null } }),
   });
-  if (!genRes.ok) return json({ error: 'no_se_pudo_generar' }, 502);
+  if (!genRes.ok) return json({ error: 'no_se_pudo_generar' }, 424);
   const gen = await genRes.json().catch(() => null);
   const tokenHash = gen?.hashed_token || gen?.properties?.hashed_token;
-  if (!tokenHash) return json({ error: 'respuesta_inesperada' }, 502);
+  if (!tokenHash) return json({ error: 'respuesta_inesperada' }, 424);
 
   return json({
     email,
