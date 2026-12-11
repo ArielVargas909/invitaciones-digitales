@@ -30,6 +30,7 @@ async function callAdmin(path, options = {}) {
   if (!res.ok) {
     const e = new Error(payload?.error || 'consulta_fallida');
     e.status = res.status;
+    e.detail = payload?.detalle || '';
     throw e;
   }
   return payload;
@@ -51,7 +52,7 @@ function ClientsList() {
       const { clients: list } = await callAdmin('/api/admin-clients');
       setClients(list);
     } catch (err) {
-      setError(`${ERRORS[err?.message] || 'No se pudo cargar la lista.'} (código: ${err?.status || '-'} ${err?.message || ''})`);
+      setError(`${ERRORS[err?.message] || 'No se pudo cargar la lista.'} (código: ${err?.status || '-'} ${err?.message || ''}${err?.detail ? ` · ${err.detail}` : ''})`);
       setClients([]);
     }
   }, []);

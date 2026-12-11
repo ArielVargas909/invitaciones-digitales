@@ -581,7 +581,11 @@
       color-mix(in srgb, var(--e-accent) 58%, black) 16px 32px
     );
   box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.55);
-  transition: transform 1.5s cubic-bezier(0.7, 0, 0.3, 1);
+  transition: transform 1.5s cubic-bezier(0.45, 0, 0.25, 1);
+  /* Capa propia en la GPU: el movimiento no depende del hilo principal */
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
 }
 .eng-curt--l {
   left: 0;
@@ -626,10 +630,23 @@
   background: rgba(0, 0, 0, 0.3);
 }
 .eng-intro.is-open .eng-curt--l {
-  transform: translateX(-102%);
+  transform: translate3d(-102%, 0, 0);
 }
 .eng-intro.is-open .eng-curt--r {
-  transform: translateX(102%);
+  transform: translate3d(102%, 0, 0);
+}
+
+/* Con "reducir movimiento" activado en el teléfono: el telón se desvanece suave en lugar de saltarse */
+@media (prefers-reduced-motion: reduce) {
+  .eng-curt {
+    transition: opacity 0.7s ease !important;
+    will-change: auto;
+  }
+  .eng-intro.is-open .eng-curt--l,
+  .eng-intro.is-open .eng-curt--r {
+    transform: none;
+    opacity: 0;
+  }
 }
 .eng-intro.is-open .eng-curt-rod {
   opacity: 0;

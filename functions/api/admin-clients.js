@@ -15,7 +15,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 async function restGet(ctx, path) {
   const res = await fetch(`${ctx.base}/rest/v1/${path}`, { headers: serviceHeaders(ctx) });
-  if (!res.ok) throw new Error('consulta_fallida');
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    const err = new Error('consulta_fallida');
+    err.detail = `${path.split('?')[0]} ${res.status} ${text.slice(0, 160)}`;
+    throw err;
+  }
   return res.json();
 }
 
@@ -86,8 +91,8 @@ export async function onRequestGet({ request, env }) {
       paid_bs: paidBs[o.id] || 0,
     }));
     return json({ clients });
-  } catch {
-    return json({ error: 'consulta_fallida' }, 502);
+  } catch (err) {
+    return json({ error: 'consulta_fallida', detalle: err?.detail || String(err?.message || err) }, 502);
   }
 }
 

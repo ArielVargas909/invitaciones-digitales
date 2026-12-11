@@ -105,6 +105,8 @@ export default function TheaterCurtain({
           transition: transform 1.75s cubic-bezier(0.65, 0, 0.35, 1),
                       opacity 1.75s ease;
           will-change: transform;
+          backface-visibility: hidden;
+          transform: translate3d(0, 0, 0);
         }
 
         .theater-panel-left {
@@ -125,11 +127,24 @@ export default function TheaterCurtain({
 
         /* 3. APERTURA LIMPIA SIN BORDES RÍGIDOS DE PUERTA */
         .theater-curtain-overlay.is-open .theater-panel-left {
-          transform: translateX(-102%);
+          transform: translate3d(-102%, 0, 0);
         }
 
         .theater-curtain-overlay.is-open .theater-panel-right {
-          transform: translateX(102%);
+          transform: translate3d(102%, 0, 0);
+        }
+
+        /* Con "reducir movimiento" en el teléfono: desvanecer en vez de saltarse la apertura */
+        @media (prefers-reduced-motion: reduce) {
+          .theater-panel,
+          .theater-valance {
+            transition: opacity 0.7s ease !important;
+          }
+          .theater-curtain-overlay.is-open .theater-panel-left,
+          .theater-curtain-overlay.is-open .theater-panel-right {
+            transform: none;
+            opacity: 0;
+          }
         }
 
         /* 4. DESTELLOS DE LUZ CÁLIDA DORADA (SPOTLIGHTS) */

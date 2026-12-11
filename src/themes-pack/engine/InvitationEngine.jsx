@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Volume2, VolumeX } from 'lucide-react';
 import '../../landing-options/shared/shared.css';
@@ -47,8 +47,9 @@ export default function InvitationEngine({ theme, guestPass = null, liveSlug = n
 
   // La música (si el tema define "music") arranca con el primer toque de la apertura
   const handleReveal = () => {
-    setRevealed(true);
+    // La música debe arrancar dentro del toque; el armado pesado de la invitación se hace sin bloquear la animación
     audioRef.current?.play().catch(() => {});
+    startTransition(() => setRevealed(true));
   };
 
   const onTouchStart = (e) => {
