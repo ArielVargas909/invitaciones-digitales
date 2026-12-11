@@ -56,12 +56,10 @@
     scroll-behavior: auto;
   }
 
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  /* Las aperturas e invitaciones SÍ deben animarse aunque el teléfono tenga
+     "quitar animaciones" o ahorro de batería: son breves y de una sola vez.
+     Solo se frenan los bucles decorativos de la lista de abajo. */
+  html {
     scroll-behavior: auto !important;
   }
 
