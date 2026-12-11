@@ -62,7 +62,7 @@ export default function AdminPayments() {
         const pkg = getPackageById(o.package_id);
         nextDrafts[o.id] = {
           method: MANUAL_PAYMENT_METHODS.some((m) => m.id === o.payment_method) ? o.payment_method : 'qr',
-          days: o.granted_days ?? pkg?.defaultDays ?? 120,
+          days: '',
           maxGuests: o.granted_max_guests ?? pkg?.defaultMaxGuests ?? 100,
           notes: '',
         };
@@ -86,7 +86,7 @@ export default function AdminPayments() {
   const updateDraft = (orderId, patch) => {
     setDraftConfig((prev) => ({
       ...prev,
-      [orderId]: { ...(prev[orderId] || { method: 'qr', days: 120, maxGuests: 100, notes: '' }), ...patch },
+      [orderId]: { ...(prev[orderId] || { method: 'qr', days: '', maxGuests: 100, notes: '' }), ...patch },
     }));
   };
 
@@ -103,7 +103,7 @@ export default function AdminPayments() {
     const pkg = getPackageById(order.package_id);
     const cfg = draftConfig[order.id] || {
       method: 'qr',
-      days: order.granted_days ?? pkg?.defaultDays ?? 120,
+      days: '',
       maxGuests: order.granted_max_guests ?? pkg?.defaultMaxGuests ?? 100,
       notes: '',
     };
@@ -376,13 +376,14 @@ export default function AdminPayments() {
                     </div>
                     <div>
                       <label htmlFor={`days-${o.id}`} className="block text-xs font-bold mb-1">
-                        Vigencia (días)
+                        Vigencia (días) · vacío = evento + 5 días
                       </label>
                       <input
                         id={`days-${o.id}`}
                         type="number"
                         min={1}
                         max={730}
+                        placeholder="Automática"
                         value={cfg.days}
                         onChange={(e) => updateDraft(o.id, { days: e.target.value })}
                         className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-1.5 text-sm"

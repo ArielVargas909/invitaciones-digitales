@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Check, Send, Sparkles } from 'lucide-react';
 import { PRICING_PACKAGES, EXTRA_ANIMATIONS_SURCHARGE_BS } from '../shared/pricing';
 import { whatsappUrl } from '../shared/contact';
@@ -31,6 +31,13 @@ export default function RequestForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+
+  // Al enviar, la tarjeta de confirmación es más corta que el formulario: se lleva la vista hasta ella
+  useEffect(() => {
+    if (!done) return;
+    const id = setTimeout(() => document.getElementById('pedir')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+    return () => clearTimeout(id);
+  }, [done]);
 
   const submit = async (e) => {
     e.preventDefault();
