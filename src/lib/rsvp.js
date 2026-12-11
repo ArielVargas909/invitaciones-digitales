@@ -152,6 +152,7 @@ export function buildHostWhatsappNotifyUrl({
   attending,
   partySize,
   dietaryRestrictions,
+  direct = false,
 }) {
   const check = validateWhatsappPhone(phone);
   if (!check.ok) return null;
@@ -160,7 +161,9 @@ export function buildHostWhatsappNotifyUrl({
     ? `confirmo mi asistencia (${partySize} ${partySize === 1 ? 'persona' : 'personas'})`
     : 'lamentablemente no podré asistir';
   const dietaryNote = dietaryRestrictions ? ` Restricciones: ${dietaryRestrictions}.` : '';
-  const text = `Hola, soy ${guestName}. Ya registré mi respuesta para "${eventName}": ${statusText}.${dietaryNote}`;
+  const text = direct
+    ? `Hola, soy ${guestName}. Sobre "${eventName}": ${statusText}.${dietaryNote}`
+    : `Hola, soy ${guestName}. Ya registré mi respuesta para "${eventName}": ${statusText}.${dietaryNote}`;
 
   return `https://wa.me/${check.normalized}?text=${encodeURIComponent(text)}`;
 }

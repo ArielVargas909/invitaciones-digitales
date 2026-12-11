@@ -82,6 +82,7 @@ export default function InvitationWizard({ user }) {
   const [locMapsUrl, setLocMapsUrl] = useState('');
   const [dress, setDress] = useState('');
   const [hostWhatsapp, setHostWhatsapp] = useState('');
+  const [rsvpMode, setRsvpMode] = useState('saved');
 
   // Paso 3: fotos y música (Storage)
   const [gallery, setGallery] = useState([]);
@@ -122,6 +123,7 @@ export default function InvitationWizard({ user }) {
         }
         setDress(c.logistics?.dress || '');
         setHostWhatsapp(c.rsvp?.whatsapp || '');
+        setRsvpMode(c.rsvp?.mode === 'whatsapp' ? 'whatsapp' : 'saved');
         setGallery(Array.isArray(c.gallery) ? c.gallery : []);
         setMusicUrl(c.musicUrl || '');
       })
@@ -178,6 +180,12 @@ export default function InvitationWizard({ user }) {
       }
       payload.rsvp = { whatsapp: check.normalized };
     }
+    if (rsvpMode === 'whatsapp') {
+      if (!hostWhatsapp.trim()) {
+        throw new Error('Para confirmar por WhatsApp escribe tu número de WhatsApp.');
+      }
+      payload.rsvp = { ...payload.rsvp, mode: 'whatsapp' };
+    }
     if (gallery.length > 0) {
       payload.gallery = gallery;
     }
@@ -196,7 +204,7 @@ export default function InvitationWizard({ user }) {
       return baseTheme;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseTheme, kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, hostWhatsapp, gallery, musicUrl]);
+  }, [baseTheme, kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, hostWhatsapp, rsvpMode, gallery, musicUrl]);
 
   const handleNameChange = (val) => {
     setName(val);
@@ -606,9 +614,21 @@ export default function InvitationWizard({ user }) {
               />
             </div>
 
+            <fieldset className="space-y-2">
+              <legend className="block text-xs font-extrabold mb-1">¿Cómo confirman tus invitados?</legend>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="radio" name="wiz-rsvp-mode" checked={rsvpMode === 'saved'} onChange={() => setRsvpMode('saved')} className="mt-1" />
+                <span><strong>Lista guardada</strong> — ves quién confirma en tu panel y exportas a Excel.</span>
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="radio" name="wiz-rsvp-mode" checked={rsvpMode === 'whatsapp'} onChange={() => setRsvpMode('whatsapp')} className="mt-1" />
+                <span><strong>Solo por WhatsApp</strong> — el invitado te escribe su respuesta; no se guarda ninguna lista.</span>
+              </label>
+            </fieldset>
+
             <div>
               <label htmlFor="wiz-wa" className="block text-xs font-extrabold mb-1">
-                WhatsApp opcional para aviso del anfitrión
+                {rsvpMode === 'whatsapp' ? 'Tu WhatsApp (donde llegarán las confirmaciones)' : 'WhatsApp opcional para aviso del anfitrión'}
               </label>
               <input
                 id="wiz-wa"

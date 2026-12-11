@@ -6,6 +6,7 @@ import {
   buildHostWhatsappNotifyUrl,
   createRsvpFormSchema,
   downloadCalendarIcs,
+  validateWhatsappPhone,
 } from '../../lib/rsvp';
 import { track } from '../../landing-options/shared/analytics';
 
@@ -34,6 +35,7 @@ export default function LiveRsvpCard({
   guestPass = null,
   eventMeta = {},
   hostWhatsapp = null,
+  mode = 'saved', // 'saved' | 'whatsapp'
   variant = 'engine', // 'engine' | 'party'
 }) {
   const uid = useId();
@@ -51,7 +53,9 @@ export default function LiveRsvpCard({
   const [formError, setFormError] = useState('');
   const [submitted, setSubmitted] = useState(null);
 
-  const isLiveDb = Boolean(slug && isSupabaseConfigured);
+  // Modo WhatsApp: solo si el anfitrión dejó un número válido; si no, se guarda como siempre
+  const directWhatsapp = mode === 'whatsapp' && validateWhatsappPhone(hostWhatsapp).ok;
+  const isLiveDb = Boolean(slug && isSupabaseConfigured) && !directWhatsapp;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -114,7 +118,8 @@ export default function LiveRsvpCard({
           guestName: clean.guestName,
           dietaryRestrictions: clean.dietaryRestrictions,
           updated: Boolean(submitted),
-          demo: true,
+          demo: !directWhatsapp,
+          direct: directWhatsapp,
         });
       }
     } catch (err) {
@@ -141,6 +146,7 @@ export default function LiveRsvpCard({
       attending: submitted.attending,
       partySize: submitted.party_size,
       dietaryRestrictions: submitted.dietaryRestrictions,
+      direct: Boolean(submitted.direct),
     });
 
     return (
@@ -151,14 +157,18 @@ export default function LiveRsvpCard({
 
         <div>
           <h3 className={variant === 'party' ? 'bp-card-title text-base' : 'eng-card-title'}>
-            {submitted.updated
+            {submitted.direct
+              ? 'Último paso: envía tu confirmación'
+              : submitted.updated
               ? '¡Respuesta actualizada!'
               : submitted.attending
                 ? '¡Confirmación guardada!'
                 : 'Gracias por avisarnos'}
           </h3>
           <p className={variant === 'party' ? 'bp-text mt-1 opacity-85' : 'eng-soft eng-text mt-1'}>
-            {submitted.attending
+            {submitted.direct
+              ? 'Toca el botón verde para mandar tu respuesta por WhatsApp al anfitrión. Así queda confirmada.'
+              : submitted.attending
               ? `Registramos a ${submitted.guestName} (${submitted.party_size} ${submitted.party_size === 1 ? 'persona' : 'personas'}).`
               : `Registramos que ${submitted.guestName} no podrá asistir.`}
           </p>
@@ -194,7 +204,7 @@ export default function LiveRsvpCard({
               className={`${btnClass} ${variant === 'party' ? 'bp-btn--green' : 'eng-btn--alt'} justify-center`}
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              <span>Avisar por WhatsApp (opcional)</span>
+              <span>{submitted.direct ? 'Enviar confirmación por WhatsApp' : 'Avisar por WhatsApp (opcional)'}</span>
             </a>
           )}
         </div>

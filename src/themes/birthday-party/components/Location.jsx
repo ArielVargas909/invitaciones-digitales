@@ -46,6 +46,7 @@ export default function Location() {
         <LiveRsvpCard
           variant="party"
           hostWhatsapp={rsvp?.whatsapp ?? null}
+          mode={rsvp?.mode ?? 'saved'}
           eventMeta={{
             slug: 'cumpleanos-fiesta',
             title: event?.title || 'Fiesta de cumpleaños',

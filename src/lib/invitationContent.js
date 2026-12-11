@@ -73,6 +73,9 @@ const logisticsSchema = z.object({
 const rsvpSchema = z.object({
   whatsapp: z.string().trim().max(30).optional(),
   message: z.string().trim().max(300).optional(),
+  // 'saved' = la respuesta se guarda en la base de datos (lista en el panel)
+  // 'whatsapp' = el invitado la envía por WhatsApp al anfitrión (no se guarda nada)
+  mode: z.enum(['saved', 'whatsapp']).optional(),
 });
 
 const introSchema = z.object({

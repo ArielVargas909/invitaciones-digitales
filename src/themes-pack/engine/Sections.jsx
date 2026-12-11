@@ -269,6 +269,7 @@ export function Location({ t, guestPass = null, liveSlug = null }) {
         slug={liveSlug}
         guestPass={guestPass}
         hostWhatsapp={c.rsvp?.whatsapp ?? null}
+        mode={c.rsvp?.mode ?? 'saved'}
         eventMeta={{
           slug: liveSlug || t.slug,
           templateSlug: t.slug,
