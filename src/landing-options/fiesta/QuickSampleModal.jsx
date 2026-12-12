@@ -299,7 +299,7 @@ const QuickSampleModal = memo(function QuickSampleModal({ open, onClose, onOpenD
                       <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                     </Link>
                     <a
-                      href={whatsappForTemplate(tpl.title)}
+                      href={whatsappForTemplate(tpl.title, tpl.exclusive)}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() =>

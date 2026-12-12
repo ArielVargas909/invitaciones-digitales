@@ -11,8 +11,10 @@ export const whatsappUrl = (text = 'Hola Eventos & Papel, deseo cotizar una invi
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 
 // Mensaje de WhatsApp específico para una plantilla del catálogo
-export const whatsappForTemplate = (title) =>
-  whatsappUrl(`Hola Eventos & Papel, me interesa la plantilla "${title}". ¿Me pueden cotizar?`);
+export const whatsappForTemplate = (title, exclusive = false) =>
+  whatsappUrl(
+    `Hola Eventos & Papel, me interesa la plantilla${exclusive ? ' exclusiva' : ''} "${title}". ¿Me pueden cotizar?`
+  );
 
 // Mensaje de WhatsApp específico para un paquete de precios
 export const whatsappForPackage = (pkg) => {

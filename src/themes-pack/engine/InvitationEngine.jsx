@@ -3,13 +3,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Volume2, VolumeX } from 'lucide-react';
 import '../../landing-options/shared/shared.css';
 import './engine.css';
+import './engine-future.css';
 import Particles from './Particles';
 import { Hero, Logistics, Gallery, Itinerary, Location } from './Sections';
 import { INTROS } from './Intros';
+import { FUTURE_INTROS } from './IntrosFuture';
 import { TRANSITIONS } from './transitions';
 import { buildVars } from './defaults';
 
 const SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
+const ALL_INTROS = { ...INTROS, ...FUTURE_INTROS };
 
 /**
  * Motor genérico de invitación. Recibe una definición de tema (ver themes-pack/themes/*)
@@ -18,7 +21,7 @@ const SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
  */
 export default function InvitationEngine({ theme, guestPass = null, liveSlug = null, watermark = false }) {
   const vars = useMemo(() => buildVars(theme), [theme]);
-  const Intro = INTROS[theme.intro.type];
+  const Intro = ALL_INTROS[theme.intro.type];
 
   const [revealed, setRevealed] = useState(!Intro);
   const [introDone, setIntroDone] = useState(!Intro);

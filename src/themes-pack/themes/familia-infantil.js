@@ -42,7 +42,7 @@ export const INFANTIL = [
   T('dinosaurios', 'infantil', 'Infantil · Dinosaurios',
     'Verdes selváticos, hojas que caen y un telón que se abre al mundo jurásico.',
     { mode: 'light', bg: 'linear-gradient(170deg,#e6f5c9 0%,#bfe08a 55%,#8fbf5a 100%)', ink: '#2f4a1a', accent: '#b8501a', accent2: '#3b7d2e' },
-    { font: 'comic', motif: 'petals', colors: ['#5f9a3a', '#8fc25a', '#3b7d2e', '#e8742a'], icon: 'PawPrint', intro: 'curtain', transition: 'zoom', card: 'solid', frame: 'none' },
+    { font: 'comic', motif: 'leaves', colors: ['#5f9a3a', '#8fc25a', '#3b7d2e', '#e8742a'], icon: 'PawPrint', intro: 'curtain', transition: 'zoom', card: 'solid', frame: 'none' },
     { kicker: '¡Rawr! Estás invitado', name: 'Thiago cumple 5', sub: 'La aventura jurásica te espera', date: '2027-04-03T15:00:00', place: 'Parque Jurásico Kids', addr: 'Achumani, La Paz' }),
 
   T('safari', 'infantil', 'Infantil · Safari Salvaje',

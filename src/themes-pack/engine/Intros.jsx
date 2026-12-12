@@ -5,7 +5,7 @@ import Particles from './Particles';
 import { BurstLayer, useBurst } from './Burst';
 
 /** Temporizadores que se limpian solos al desmontar. */
-function useTimers() {
+export function useTimers() {
   const timers = useRef([]);
   useEffect(() => {
     const pending = timers.current;
@@ -16,7 +16,7 @@ function useTimers() {
   };
 }
 
-function Shell({ t, leaving, children, withParticles = true, className = '' }) {
+export function Shell({ t, leaving, children, withParticles = true, className = '' }) {
   return (
     <div className={`eng-intro ${leaving ? 'is-leaving' : ''} ${className}`}>
       {withParticles && <Particles t={t} />}
@@ -25,7 +25,7 @@ function Shell({ t, leaving, children, withParticles = true, className = '' }) {
   );
 }
 
-function Titles({ t, guestName }) {
+export function Titles({ t, guestName }) {
   return (
     <>
       {guestName && (

@@ -1,35 +1,29 @@
-import { BODAS_ANIVERSARIO } from './themes/bodas-aniversario';
-import { FAMILIA, INFANTIL } from './themes/familia-infantil';
-import { CUMPLEANOS, QUINCE, GRADUACION } from './themes/cumple-quince-grad';
-import { TEMATICAS } from './themes/tematicas';
-import { FESTIVIDADES, CORPORATIVO } from './themes/festividades-corporativo';
+import { ALL_THEME_DEFS, RETIRED_SLUGS, NEW_SLUGS } from './themes/index';
 import { ICONS } from './engine/icons';
 import { FONTS, fmtShort } from './engine/defaults';
-import { withDarkVariant } from './dark-variants';
 
-/** Todos los temas del paquete. Para agregar uno nuevo, defínelo en themes/*.js con theme(...). */
-export const PACK_THEMES = [
-  ...BODAS_ANIVERSARIO,
-  ...QUINCE,
-  ...FAMILIA,
-  ...INFANTIL,
-  ...CUMPLEANOS,
-  ...GRADUACION,
-  ...TEMATICAS,
-  ...FESTIVIDADES,
-  ...CORPORATIVO
-].map(withDarkVariant);
+/**
+ * Todos los temas del paquete, incluidos los retirados (para que las invitaciones ya vendidas sigan abriendo).
+ * Para agregar uno nuevo, defínelo en themes/*.js con theme(...) y, si es un archivo nuevo, impórtalo en themes/index.js.
+ */
+export const PACK_THEMES = ALL_THEME_DEFS.map((t) => ({ ...t, retired: RETIRED_SLUGS.has(t.slug) }));
+
+/** Temas que se ofrecen hoy: catálogo de la página principal y selector del panel. */
+export const ACTIVE_THEMES = PACK_THEMES.filter((t) => !t.retired);
 
 export const PACK_ROUTE_BASE = '/tema';
 
 export const getTheme = (slug) => PACK_THEMES.find((t) => t.slug === slug);
 
 /** Clasifica un tema del paquete en un estilo visual para el filtro del catálogo. */
+const FUTURE_INTRO_TYPES = ['constellation', 'portal', 'ticket', 'hologram', 'terminal', 'scratch', 'vinyl', 'polaroid'];
+
 function inferStyle(t) {
   const slug = t.slug;
+  if (FUTURE_INTRO_TYPES.includes(t.intro.type)) return 'futurista';
   if (
-    t.look.card === 'neon' ||
-    t.look.font === 'tech' ||
+    ['neon', 'holo', 'terminal'].includes(t.look.card) ||
+    ['tech', 'future', 'mono', 'synth'].includes(t.look.font) ||
     ['neon', 'disco', 'gaming', 'espacial', 'corp-tecnologia', 'halloween', 'rock', 'casino', 'hollywood'].some((k) =>
       slug.includes(k)
     )
@@ -62,7 +56,7 @@ function inferStyle(t) {
 }
 
 /** Entradas para el catálogo de la página principal. */
-export const PACK_TEMPLATES = PACK_THEMES.map((t) => ({
+export const PACK_TEMPLATES = ACTIVE_THEMES.map((t) => ({
   id: t.slug,
   scene: t.slug,
   category: t.category,
@@ -70,7 +64,7 @@ export const PACK_TEMPLATES = PACK_THEMES.map((t) => ({
   title: t.title,
   description: t.description,
   route: `${PACK_ROUTE_BASE}/${t.slug}`,
-  isNew: true
+  isNew: NEW_SLUGS.has(t.slug)
 }));
 
 /** Vistas previas (TemplatePreview) generadas automáticamente a partir de cada tema. */

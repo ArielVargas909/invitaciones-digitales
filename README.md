@@ -1,6 +1,6 @@
 # Eventos & Papel · Invitaciones Digitales Interactivas
 
-Catálogo web y colección de invitaciones digitales interactivas listas para compartir por WhatsApp, publicado en [eventosypapel.com](https://eventosypapel.com) mediante GitHub Pages.
+Catálogo web y colección de invitaciones digitales interactivas listas para compartir por WhatsApp, publicado en [eventosypapel.com](https://eventosypapel.com) con Cloudflare Pages y Supabase como backend.
 
 ## Stack principal
 
@@ -23,10 +23,11 @@ Catálogo web y colección de invitaciones digitales interactivas listas para co
 
 ```text
 ├── .github/workflows/ci.yml   # CI: instalación, lint y build en push/PR
-├── archive/                   # Vistas de landing anteriores conservadas sin compilar
 ├── assets-src/                # Imágenes originales en alta resolución
-├── docs/qr/                   # Códigos QR del proyecto (PNG y SVG)
+├── docs/                      # Guías (despliegue, lanzamiento, límites gratis, respaldo) y códigos QR
+├── functions/                 # Cloudflare Pages Functions (/api/* de administración y solicitudes, /i/:slug con Open Graph)
 ├── public/                    # Archivos estáticos copiados tal cual a dist/ (favicons, logos WebP, og-image.jpg, robots.txt)
+├── supabase/                  # Migraciones SQL, políticas RLS y pruebas
 ├── scripts/
 │   └── postbuild.mjs          # Genera dist/<ruta>/index.html, dist/tema/<slug>/index.html, 404.html y sitemap.xml
 └── src/
@@ -41,14 +42,23 @@ Catálogo web y colección de invitaciones digitales interactivas listas para co
     ├── landing-options/
     │   ├── fiesta/            # Landing principal (LandingFiesta, QuickSampleModal, VideoPresentation)
     │   └── shared/            # Datos del catálogo, TemplatePreview, contacto WhatsApp e íconos
-    ├── themes/                # Plantillas personalizadas (bodas, 15 años, graduación, cumpleaños, corporativo, Navidad)
-    └── themes-pack/           # Motor genérico + 52 temas declarativos en themes/*.js servidos en /tema/:slug
+    ├── pages/                 # Invitación en vivo (/i/:slug), privacidad y términos
+    ├── panel/                 # Panel de administración (/panel)
+    ├── themes/                # Diseños EXCLUSIVOS hechos a mano (solo demo; se cotizan aparte, no salen del panel)
+    └── themes-pack/           # Motor de invitaciones + temas declarativos servidos en /tema/:slug y vendibles desde el panel
+        ├── engine/            # Aperturas (Intros + IntrosFuture), secciones, efectos, transiciones y estilos
+        └── themes/            # Definiciones; index.js es la fuente única (temas, retirados y "nuevos")
 ```
 
 ## Cómo agregar una nueva plantilla
 
-- **Tema declarativo (recomendado):** agrega una nueva entrada con `theme(...)` en el archivo correspondiente de `src/themes-pack/themes/`. Quedará registrada automáticamente en el catálogo, en `/tema/<slug>`, en los HTML estáticos de `postbuild.mjs` y en `sitemap.xml`.
-- **Tema personalizado:** crea la carpeta en `src/themes/<nombre>/`, regístralo en `src/routes.js` (con `lazy(...)` y sus `aliases` si aplica) y añade su metadato en `scripts/postbuild.mjs` y `src/landing-options/shared/templates.js`.
+- **Tema del motor (recomendado, se puede vender desde el panel):** agrega una entrada `theme(...)` en un archivo de `src/themes-pack/themes/`. Si creas un archivo nuevo, impórtalo en `themes/index.js`. Aparece solo en el catálogo, el panel, `/tema/<slug>`, los HTML estáticos y el sitemap.
+  - Aperturas disponibles: `envelope`, `curtain`, `gift`, `seal`, `constellation`, `portal`, `ticket`, `hologram`, `terminal`, `scratch`, `vinyl`, `polaroid`.
+  - Efectos: `confetti`, `petals`, `gold`, `stars`, `bubbles`, `hearts`, `notes`, `lines`, `clouds`, `fireflies`, `pixels`, `balloons`, `snow`, `aurora`, `orbs`, `rain`, `grid`, `leaves`.
+  - Tarjetas: `glass`, `paper`, `solid`, `outline`, `neon`, `holo`, `terminal`. Marcos: `none`, `double`, `corners`, `glow`, `hud`.
+  - El modo claro/oscuro se fija en la paleta de cada tema (`mode: 'light' | 'dark'`).
+- **Retirar un tema:** agrega su slug a `RETIRED_SLUGS` en `themes/index.js`. **No lo borres**: las invitaciones ya vendidas que lo usan seguirían rompiéndose.
+- **Diseño exclusivo:** crea la carpeta en `src/themes/<nombre>/`, regístralo en `src/routes.js` y en `src/landing-options/shared/templates.js` (se marca "Exclusivo" automáticamente).
 
 ## Accesibilidad y SEO
 

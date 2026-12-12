@@ -51,6 +51,7 @@ import {
   ORDER_SUMMARY,
   FAQ_ITEMS,
   formatPriceBs,
+  EXCLUSIVE_NOTE
 } from '../shared/pricing';
 import { TESTIMONIALS } from '../shared/testimonials';
 import { track } from '../shared/analytics';
@@ -243,6 +244,7 @@ const CatalogCard = memo(function CatalogCard({ t, onOpenDemo }) {
       >
         <TemplatePreview scene={t.scene} />
         {t.isNew && <span className="ff-new">¡Nuevo!</span>}
+        {t.exclusive && <span className="ff-exclusive">Exclusivo</span>}
         <span className="ff-card-open">
           Ver demo <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </span>
@@ -252,6 +254,7 @@ const CatalogCard = memo(function CatalogCard({ t, onOpenDemo }) {
         <span className="ff-pill">{categoryLabel(t.category)}</span>
         <h3 className="mt-2 font-serif text-xl font-bold leading-snug">{t.title}</h3>
         <p className="mt-1.5 text-sm leading-relaxed text-[#5d5470]">{t.description}</p>
+        {t.exclusive && <p className="mt-1.5 text-xs font-bold text-[#6742f5]">{EXCLUSIVE_NOTE}</p>}
 
         <div className="mt-4 flex items-center gap-2">
           <Link
@@ -266,7 +269,7 @@ const CatalogCard = memo(function CatalogCard({ t, onOpenDemo }) {
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
           <a
-            href={whatsappForTemplate(t.title)}
+            href={whatsappForTemplate(t.title, t.exclusive)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() =>

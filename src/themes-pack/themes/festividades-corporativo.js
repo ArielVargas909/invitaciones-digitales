@@ -47,7 +47,7 @@ export const CORPORATIVO = [
 
   T('corp-inauguracion', 'corporativo', 'Corporativo · Gran Inauguración',
     'Beige, verde petróleo y dorado. Un telón se abre como el corte de cinta.',
-    { mode: 'light', bg: 'linear-gradient(170deg,#f6f1e6 0%,#e3d7bd 55%,#c7b48a 100%)', ink: '#2a2418', accent: '#0f6f6a', accent2: '#b8901f' },
+    { mode: 'dark', bg: 'linear-gradient(170deg,#07191a 0%,#0e2e2d 60%,#1a2a22 100%)', ink: '#e9f3ee', accent: '#52d1c4', accent2: '#e6c15c' },
     { font: 'serif', motif: 'gold', colors: ['#b8901f', '#e3c878', '#0f6f6a'], icon: 'Scissors', intro: 'curtain', transition: 'rise', card: 'paper', frame: 'double' },
     { kicker: 'Gran inauguración', name: 'Sucursal Central', sub: 'Corte de cinta y coctel de bienvenida', date: '2027-02-18T18:00:00', place: 'Av. del Libertador #450', addr: 'Zona Central, Cochabamba' }),
 
@@ -59,7 +59,7 @@ export const CORPORATIVO = [
 
   T('corp-networking', 'corporativo', 'Corporativo · Networking y Coctel',
     'Azul claro moderno con detalles ámbar. Limpio, directo y profesional.',
-    { mode: 'light', bg: 'linear-gradient(170deg,#f4f7fb 0%,#e1e9f5 60%,#cdd9ee 100%)', ink: '#14213d', accent: '#2457c5', accent2: '#e08a0b' },
+    { mode: 'dark', bg: 'linear-gradient(180deg,#08122b 0%,#10204a 100%)', ink: '#eaf0ff', accent: '#7fa8ff', accent2: '#ffb84d' },
     { font: 'modern', motif: 'bubbles', colors: ['#ffffff', '#cdd9ee'], icon: 'Handshake', intro: 'seal', transition: 'slide', card: 'outline', frame: 'none' },
     { kicker: 'Networking night', name: 'Conecta & Crece', sub: 'Coctel de negocios', date: '2027-03-04T19:00:00', place: 'Rooftop Business Club', addr: 'Zona Sur, La Paz' }),
 

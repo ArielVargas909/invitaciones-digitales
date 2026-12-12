@@ -825,3 +825,18 @@
     transform: translateY(-6px);
   }
 }
+
+/* Etiqueta de diseño exclusivo (hecho a mano, se cotiza aparte) */
+.ff-exclusive {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  z-index: 3;
+  padding: 0.2rem 0.65rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #fff;
+  background: #6742f5;
+}

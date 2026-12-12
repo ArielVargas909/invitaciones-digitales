@@ -20,6 +20,9 @@ export const LAUNCH_PRICE_LABEL = 'Precio de lanzamiento';
 export const PRICING_DISCLAIMER =
   'Precio final según invitados y extras; lo confirmamos por WhatsApp.';
 
+/** Aviso para los diseños marcados como "Exclusivo" en el catálogo (hechos a mano, no salen del panel). */
+export const EXCLUSIVE_NOTE = 'Diseño exclusivo: se cotiza aparte por WhatsApp.';
+
 export const PRICING_PACKAGES = [
   {
     id: 'basica',
@@ -28,7 +31,7 @@ export const PRICING_PACKAGES = [
     tagline: 'Invitación digital lista para compartir por WhatsApp con todo lo esencial.',
     priceBs: 70,
     listPriceBs: 99,
-    defaultDays: 60,
+    defaultDays: 60, // Solo respaldo si la invitación no tiene fecha: la vigencia real es fecha del evento + 5 días
     defaultMaxGuests: 50,
     maxPhotos: 4,
     changesIncluded: 1,
@@ -38,7 +41,7 @@ export const PRICING_PACKAGES = [
     highlight: false,
     ctaLabel: 'Pedir paquete Básica',
     includes: [
-      'Diseño interactivo a elección del catálogo',
+      'Cualquier diseño del catálogo (los marcados como Exclusivo se cotizan aparte)',
       'Tus invitados confirman por WhatsApp (tú llevas la lista)',
       '1 cambio incluido antes de compartir',
       'Cuenta regresiva y ubicación GPS en Google Maps',

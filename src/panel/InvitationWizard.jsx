@@ -11,7 +11,7 @@ import {
   Save,
   Trash2,
 } from 'lucide-react';
-import { getTheme, PACK_THEMES } from '../themes-pack/registry';
+import { getTheme, PACK_THEMES, ACTIVE_THEMES } from '../themes-pack/registry';
 import { CATEGORIES } from '../landing-options/shared/templates';
 import TemplatePreview from '../landing-options/shared/TemplatePreview';
 import { createInvitation, getMyInvitation, updateInvitation } from '../lib/panelApi';
@@ -64,7 +64,7 @@ export default function InvitationWizard({ user }) {
   const uploadFolderRef = useRef(id || `draft-${Date.now()}`);
 
   // Paso 1: plantilla
-  const [themeSlug, setThemeSlug] = useState(PACK_THEMES[0]?.slug || 'boda-rustica');
+  const [themeSlug, setThemeSlug] = useState(ACTIVE_THEMES[0]?.slug || 'boda-rustica');
   const [templateCategory, setTemplateCategory] = useState('todos');
   const [templateSearch, setTemplateSearch] = useState('');
 
@@ -142,12 +142,14 @@ export default function InvitationWizard({ user }) {
 
   const filteredThemes = useMemo(() => {
     const q = templateSearch.trim().toLowerCase();
+    // Los temas retirados solo se muestran si la invitación que se edita ya usa uno
     return PACK_THEMES.filter((t) => {
+      if (t.retired && t.slug !== themeSlug) return false;
       const catOk = templateCategory === 'todos' || t.category === templateCategory;
       const searchOk = !q || t.title.toLowerCase().includes(q) || t.slug.includes(q);
       return catOk && searchOk;
     });
-  }, [templateCategory, templateSearch]);
+  }, [templateCategory, templateSearch, themeSlug]);
 
   const buildContentPayload = () => {
     const payload = {};

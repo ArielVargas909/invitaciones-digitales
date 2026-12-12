@@ -21,6 +21,12 @@ import './shared.css';
  * y una mini invitación. El contenedor padre debe ser "relative" y tener tamaño definido.
  */
 const BASE_SCENES = {
+  'boda-marfil': {
+    bg: 'linear-gradient(165deg,#fffdf9 0%,#f4e3e6 55%,#e5c98b 100%)',
+    ink: '#4a2f36', accent: '#b67686', motif: 'petals',
+    palette: ['#d8a7b1', '#f4e3e6', '#e5c98b', '#c5a059'],
+    icon: Gem, kicker: 'Nuestra boda', name: 'Camila & Sebastián', date: '14 · 02 · 2027'
+  },
   'boda-botanica': {
     bg: 'linear-gradient(165deg,#0e2a21 0%,#1c4a39 55%,#0a1814 100%)',
     ink: '#fbeee8', accent: '#f0b8c6', motif: 'petals',
@@ -104,15 +110,23 @@ function seeded(seed) {
 function makeParticles(sceneKey, scene) {
   const seed = [...sceneKey].reduce((acc, ch) => acc + ch.charCodeAt(0), 7);
   const r = seeded(seed);
-  const count =
-    scene.motif === 'balloons' || scene.motif === 'hearts' || scene.motif === 'notes'
+  // Efectos con cantidad y tamaño propios (en cqw): [cantidad, tamaño mínimo, variación, duración mínima s, variación s]
+  const custom = {
+    aurora: [4, 45, 30, 12, 8],
+    orbs: [8, 5, 8, 9, 8],
+    rain: [16, 0.5, 0.3, 1.4, 1.4],
+    grid: [8, 1, 1, 5, 4]
+  }[scene.motif];
+  const count = custom
+    ? custom[0]
+    : scene.motif === 'balloons' || scene.motif === 'hearts' || scene.motif === 'notes'
       ? 7
       : scene.motif === 'clouds'
         ? 4
         : scene.motif === 'stars' || scene.motif === 'fireflies'
           ? 14
           : 12;
-  const big = ['balloons', 'petals', 'confetti', 'hearts', 'notes', 'bubbles', 'clouds', 'pixels'].includes(
+  const big = ['balloons', 'petals', 'confetti', 'hearts', 'notes', 'bubbles', 'clouds', 'pixels', 'leaves'].includes(
     scene.motif
   );
 
@@ -120,8 +134,8 @@ function makeParticles(sceneKey, scene) {
     id: i,
     x: `${(r() * 92 + 2).toFixed(1)}%`,
     y: `${(r() * 88 + 4).toFixed(1)}%`,
-    s: `${(big ? 2.4 + r() * 2.6 : 1.2 + r() * 1.8).toFixed(1)}cqw`,
-    dur: `${(scene.motif === 'stars' || scene.motif === 'fireflies' ? 3 + r() * 4 : scene.motif === 'clouds' ? 16 + r() * 10 : 7 + r() * 7).toFixed(1)}s`,
+    s: `${(custom ? custom[1] + r() * custom[2] : big ? 2.4 + r() * 2.6 : 1.2 + r() * 1.8).toFixed(1)}cqw`,
+    dur: `${(custom ? custom[3] + r() * custom[4] : scene.motif === 'stars' || scene.motif === 'fireflies' ? 3 + r() * 4 : scene.motif === 'clouds' ? 16 + r() * 10 : 7 + r() * 7).toFixed(1)}s`,
     delay: `${(-r() * 10).toFixed(1)}s`,
     dx: `${((r() - 0.5) * 14).toFixed(1)}cqw`,
     pc: scene.palette[i % scene.palette.length]

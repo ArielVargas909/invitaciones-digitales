@@ -10,7 +10,15 @@ function seeded(seed) {
   };
 }
 
-const BIG = ['balloons', 'petals', 'confetti', 'hearts', 'notes', 'bubbles', 'clouds', 'pixels'];
+const BIG = ['balloons', 'petals', 'confetti', 'hearts', 'notes', 'bubbles', 'clouds', 'pixels', 'leaves'];
+
+/** Efectos con cantidad y tamaño propios: [cantidad, tamaño mínimo px, variación px, duración mínima s, variación s]. */
+const CUSTOM = {
+  aurora: [5, 200, 160, 14, 10],
+  orbs: [12, 22, 46, 10, 10],
+  rain: [30, 2, 1, 1.4, 1.6],
+  grid: [14, 3, 3, 6, 5]
+};
 
 /**
  * Capa de partículas a pantalla completa. Reutiliza las clases "tp-*" de las vistas previas
@@ -23,17 +31,19 @@ export default function Particles({ t }) {
   const items = useMemo(() => {
     const seed = [...t.slug].reduce((acc, ch) => acc + ch.charCodeAt(0), 11);
     const r = seeded(seed);
-    const count = motif === 'clouds' ? 6 : motif === 'stars' || motif === 'fireflies' ? 26 : 22;
+    const custom = CUSTOM[motif];
+    const count = custom ? custom[0] : motif === 'clouds' ? 6 : motif === 'stars' || motif === 'fireflies' ? 26 : 22;
     const big = BIG.includes(motif);
 
     return Array.from({ length: count }, (_, i) => {
-      const px = big ? 7 + r() * 9 : 3 + r() * 5;
+      const px = custom ? custom[1] + r() * custom[2] : big ? 7 + r() * 9 : 3 + r() * 5;
+      const customDur = custom ? custom[3] + r() * custom[4] : null;
       return {
         id: i,
         x: `${(r() * 94 + 2).toFixed(1)}%`,
         y: `${(r() * 88 + 4).toFixed(1)}%`,
         s: `${px.toFixed(1)}px`,
-        dur: `${(motif === 'stars' || motif === 'fireflies' ? 3 + r() * 4 : motif === 'clouds' ? 22 + r() * 14 : 9 + r() * 9).toFixed(1)}s`,
+        dur: `${(customDur ?? (motif === 'stars' || motif === 'fireflies' ? 3 + r() * 4 : motif === 'clouds' ? 22 + r() * 14 : 9 + r() * 9)).toFixed(1)}s`,
         delay: `${(-r() * 14).toFixed(1)}s`,
         dx: `${((r() - 0.5) * 120).toFixed(0)}px`,
         pc: colors[i % colors.length]

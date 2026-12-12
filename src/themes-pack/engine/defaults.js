@@ -17,6 +17,9 @@ export const FONTS = {
   comic: { display: "'Bangers', cursive", body: "'Fredoka', sans-serif", name: 'clamp(2.4rem, 10vw, 3.8rem)', h2: 'clamp(1.8rem, 7.5vw, 2.6rem)', ns: 0.7, transform: 'none', spacing: '0.05em', weight: 400 },
   kids: { display: "'Fredoka', sans-serif", body: "'Fredoka', sans-serif", name: 'clamp(2.4rem, 10vw, 3.6rem)', h2: 'clamp(1.7rem, 7vw, 2.4rem)', ns: 0.62, transform: 'none', spacing: '0', weight: 700 },
   playful: { display: "'Pacifico', cursive", body: "'Fredoka', sans-serif", name: 'clamp(2.3rem, 9.5vw, 3.5rem)', h2: 'clamp(1.7rem, 7vw, 2.4rem)', ns: 0.7, transform: 'none', spacing: '0', weight: 400 },
+  future: { display: "'Syne', sans-serif", body: "'Inter', sans-serif", name: 'clamp(2rem, 9vw, 3.3rem)', h2: 'clamp(1.5rem, 6.5vw, 2.2rem)', ns: 0.5, transform: 'uppercase', spacing: '0.02em', weight: 800 },
+  mono: { display: "'Space Mono', monospace", body: "'Space Mono', monospace", name: 'clamp(1.7rem, 7.5vw, 2.7rem)', h2: 'clamp(1.3rem, 5.5vw, 1.9rem)', ns: 0.44, transform: 'uppercase', spacing: '0.04em', weight: 700 },
+  synth: { display: "'Monoton', cursive", body: "'Montserrat', sans-serif", name: 'clamp(2rem, 9vw, 3.3rem)', h2: 'clamp(1.5rem, 6.5vw, 2.2rem)', ns: 0.52, transform: 'uppercase', spacing: '0.04em', weight: 400 },
   spooky: { display: "'Creepster', cursive", body: "'Lora', serif", name: 'clamp(2.6rem, 11vw, 4rem)', h2: 'clamp(1.9rem, 8vw, 2.7rem)', ns: 0.75, transform: 'none', spacing: '0.04em', weight: 400 }
 };
 
@@ -26,6 +29,14 @@ export const INTRO_DEFAULTS = {
   curtain: { title: 'Estás invitado', hint: 'Toca para abrir el telón' },
   gift: { title: '¡Tienes una sorpresa!', hint: 'Toca el regalo para abrirlo' },
   seal: { title: 'Una invitación especial', hint: 'Toca el sello para entrar' },
+  constellation: { title: 'Escrito en las estrellas', hint: 'Toca el cielo para unir las estrellas' },
+  portal: { title: 'Se abre un portal', hint: 'Toca el portal para cruzar' },
+  ticket: { title: 'Tu entrada VIP', hint: 'Toca para cortar tu entrada' },
+  hologram: { title: 'Transmisión entrante', hint: 'Toca para proyectar la invitación' },
+  terminal: { title: 'Acceso al sistema', hint: 'Toca ENTRAR cuando termine la carga' },
+  scratch: { title: 'Tenemos un secreto', hint: 'Raspa la tarjeta con tu dedo' },
+  vinyl: { title: 'Suena nuestra canción', hint: 'Toca el disco para ponerlo a girar' },
+  polaroid: { title: 'Un momento para recordar', hint: 'Toca la cámara para tomar la foto' },
   none: { title: '', hint: '' }
 };
 
@@ -242,7 +253,14 @@ export function theme(slug, category, title, description, palette, look, content
     description,
     palette: { mode: 'light', ...palette },
     look: l,
-    intro: { type: l.intro, title: look.introTitle ?? defaults.title, hint: look.introHint ?? defaults.hint },
+    intro: {
+      type: l.intro,
+      title: look.introTitle ?? defaults.title,
+      hint: look.introHint ?? defaults.hint,
+      // Datos opcionales de algunas aperturas: forma de la constelación y texto secreto de "raspa y descubre"
+      shape: look.introShape ?? 'heart',
+      secret: look.introSecret ?? ''
+    },
     content: buildContent(category, content),
     music: extra.music ?? ''
   };
@@ -255,6 +273,7 @@ export function buildVars(t) {
   const dark = p.mode === 'dark';
   return {
     '--e-bg': p.bg,
+    '--e-bg-solid': p.base ?? (dark ? '#0a0b1a' : '#ffffff'),
     '--e-ink': p.ink,
     '--e-accent': p.accent,
     '--e-accent2': p.accent2,

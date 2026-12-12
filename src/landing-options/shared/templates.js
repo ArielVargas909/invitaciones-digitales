@@ -23,6 +23,7 @@ export const CATEGORIES = [
 
 export const STYLES = [
   { id: 'todos', label: 'Todos los estilos' },
+  { id: 'futurista', label: 'Futurista e Innovador' },
   { id: 'elegante', label: 'Elegante y Clásico' },
   { id: 'romantico', label: 'Floral y Romántico' },
   { id: 'fiesta', label: 'Colorido y Fiesta' },
@@ -31,6 +32,8 @@ export const STYLES = [
 ];
 
 // "scene" es la clave de la vista previa dibujada en TemplatePreview.jsx
+// Diseños exclusivos: hechos a mano (src/themes/*). No se generan desde el panel,
+// por eso se marcan en el catálogo y se cotizan aparte (ver EXCLUSIVE_NOTE en pricing.js).
 const BASE_TEMPLATES = [
   {
     id: 'boda-botanica',
@@ -99,14 +102,22 @@ const BASE_TEMPLATES = [
 
 const NEW_TEMPLATES = [
   {
+    id: 'boda-marfil',
+    scene: 'boda-marfil',
+    category: 'bodas',
+    style: 'romantico',
+    title: 'Boda · Marfil & Palo Rosa',
+    description: 'Marfil, palo rosa y dorado con transiciones de profundidad, cuenta regresiva y galería.',
+    route: '/wedding'
+  },
+  {
     id: 'graduacion-secundaria',
     scene: 'graduacion-secundaria',
     category: 'graduacion',
     style: 'moderno',
     title: 'Graduación de Secundaria · Noche de Logro',
     description: 'Azul noche con dorado, birretes que vuelan, confeti y transiciones dinámicas.',
-    route: '/graduacion-secundaria',
-    isNew: true
+    route: '/graduacion-secundaria'
   },
   {
     id: 'navidad',
@@ -115,8 +126,7 @@ const NEW_TEMPLATES = [
     style: 'elegante',
     title: 'Navidad · Luces y Nieve',
     description: 'Nieve cayendo, guirnalda de luces que parpadean y títulos con brillo cálido.',
-    route: '/navidad',
-    isNew: true
+    route: '/navidad'
   },
   {
     id: 'navidad-esfera',
@@ -125,8 +135,7 @@ const NEW_TEMPLATES = [
     style: 'fiesta',
     title: 'Navidad · Árbol y Esfera Mágica',
     description: 'Abre regalos al pie del árbol; al tocarlo, tu invitación aparece dentro de una esfera, con música.',
-    route: '/navidad-esfera',
-    isNew: true
+    route: '/navidad-esfera'
   },
   {
     id: 'cumpleanos-party',
@@ -135,14 +144,15 @@ const NEW_TEMPLATES = [
     style: 'fiesta',
     title: 'Cumpleaños · Regalo y Globos',
     description: 'Un regalo gigante que se abre, globos que suben y se revientan, y un pastel para pedir un deseo.',
-    route: '/cumpleanos-fiesta',
-    isNew: true
+    route: '/cumpleanos-fiesta'
   }
 ];
 
+const markExclusive = (t) => ({ ...t, exclusive: true });
+
 export const TEMPLATES = [
-  ...BASE_TEMPLATES,
-  ...(INCLUDE_NEW_THEMES ? NEW_TEMPLATES : []),
+  ...BASE_TEMPLATES.map(markExclusive),
+  ...(INCLUDE_NEW_THEMES ? NEW_TEMPLATES.map(markExclusive) : []),
   ...(INCLUDE_PACK_THEMES ? PACK_TEMPLATES : [])
 ];
 

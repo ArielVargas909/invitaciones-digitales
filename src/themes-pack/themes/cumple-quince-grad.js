@@ -23,7 +23,7 @@ export const CUMPLEANOS = [
 export const QUINCE = [
   T('quince-mariposas', 'quince', '15 Años · Mariposas Lila',
     'Lilas, rosas y pétalos que flotan como mariposas. Telón suave y marco luminoso.',
-    { mode: 'light', bg: 'linear-gradient(165deg,#f3e8ff 0%,#d9b8ff 60%,#b78cf2 100%)', ink: '#3b1a66', accent: '#7a3fc4', accent2: '#d9609f' },
+    { mode: 'dark', bg: 'linear-gradient(165deg,#150a2b 0%,#2a1250 55%,#4a1f78 100%)', ink: '#f3e9ff', accent: '#c79bff', accent2: '#ff8fc4' },
     { font: 'script', motif: 'petals', colors: ['#c9a6ff', '#ff9fd0', '#ffffff', '#9b6bff'], icon: 'Flower2', intro: 'curtain', transition: 'flip', card: 'glass', frame: 'glow' },
     { kicker: 'Mis XV años', name: 'Antonella', sub: 'Una noche para volar', date: '2027-08-21T20:00:00', place: 'Salón Versalles', addr: 'Calacoto, La Paz' }),
 

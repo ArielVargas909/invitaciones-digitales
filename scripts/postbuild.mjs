@@ -216,29 +216,9 @@ const FIXED_ROUTES = [
 ];
 
 async function loadPackThemes() {
-  const themesDir = path.join(ROOT, 'src', 'themes-pack', 'themes');
-  const importThemeFile = (filename) =>
-    import(pathToFileURL(path.join(themesDir, filename)).href);
-
-  const [bodas, family, cumple, tematicas, fest] = await Promise.all([
-    importThemeFile('bodas-aniversario.js'),
-    importThemeFile('familia-infantil.js'),
-    importThemeFile('cumple-quince-grad.js'),
-    importThemeFile('tematicas.js'),
-    importThemeFile('festividades-corporativo.js'),
-  ]);
-
-  return [
-    ...bodas.BODAS_ANIVERSARIO,
-    ...cumple.QUINCE,
-    ...family.FAMILIA,
-    ...family.INFANTIL,
-    ...cumple.CUMPLEANOS,
-    ...cumple.GRADUACION,
-    ...tematicas.TEMATICAS,
-    ...fest.FESTIVIDADES,
-    ...fest.CORPORATIVO,
-  ];
+  // Fuente única: src/themes-pack/themes/index.js (la misma que usa la app)
+  const mod = await import(pathToFileURL(path.join(ROOT, 'src', 'themes-pack', 'themes', 'index.js')).href);
+  return mod.ALL_THEME_DEFS.map((t) => ({ ...t, retired: mod.RETIRED_SLUGS.has(t.slug) }));
 }
 
 function build404Html() {
@@ -322,7 +302,7 @@ async function main() {
     }
   }
 
-  // 2) Los 52 temas del paquete (/tema/<slug>)
+  // 2) Temas del paquete (/tema/<slug>). Los retirados se generan (enlaces viejos) pero no van al sitemap.
   for (const theme of packThemes) {
     const routePath = `/tema/${theme.slug}`;
     const fullTitle = `${theme.title} · ${SITE_NAME}`;
@@ -341,7 +321,7 @@ async function main() {
     });
     writeRouteFile(routePath, html);
     generatedThemes += 1;
-    sitemapEntries.push({ path: routePath, priority: '0.8', changefreq: 'monthly' });
+    if (!theme.retired) sitemapEntries.push({ path: routePath, priority: '0.8', changefreq: 'monthly' });
   }
 
   // 3) 404.html solo para GitHub Pages (en Cloudflare Pages debe omitirse para activar el modo SPA nativo)

@@ -44,5 +44,23 @@ export const TRANSITIONS = {
     initial: () => ({ opacity: 0, filter: 'blur(14px)', scale: 1.04 }),
     animate: { opacity: 1, filter: 'blur(0px)', scale: 1 },
     exit: () => ({ opacity: 0, filter: 'blur(14px)' })
+  },
+  // Interferencia digital: salta, se desplaza y recupera el color
+  glitch: {
+    initial: (d) => ({ opacity: 0, x: d >= 0 ? 24 : -24, skewX: 10, filter: 'hue-rotate(120deg) saturate(2)' }),
+    animate: {
+      opacity: [0, 1, 0.4, 1],
+      x: [24, -10, 5, 0],
+      skewX: [10, -6, 3, 0],
+      filter: ['hue-rotate(120deg) saturate(2)', 'hue-rotate(-60deg) saturate(1.6)', 'hue-rotate(20deg) saturate(1.2)', 'hue-rotate(0deg) saturate(1)'],
+      transition: { duration: 0.45, times: [0, 0.35, 0.7, 1] }
+    },
+    exit: (d) => ({ opacity: 0, x: d >= 0 ? -30 : 30, skewX: -12, filter: 'hue-rotate(-90deg) saturate(2)', transition: { duration: 0.22 } })
+  },
+  // Salto al hiperespacio: llega girando desde el fondo y se va hacia la cámara
+  warp: {
+    initial: (d) => ({ opacity: 0, scale: 0.45, rotate: d >= 0 ? -18 : 18, filter: 'blur(10px)' }),
+    animate: { opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)' },
+    exit: () => ({ opacity: 0, scale: 1.7, filter: 'blur(12px)' })
   }
 };

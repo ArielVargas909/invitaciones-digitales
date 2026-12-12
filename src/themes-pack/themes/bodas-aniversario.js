@@ -3,7 +3,7 @@ import { theme as T } from '../engine/defaults';
 export const BODAS_ANIVERSARIO = [
   T('boda-rustica', 'bodas', 'Boda · Rústica Campestre',
     'Madera, follaje y luces cálidas para una boda al aire libre, con apertura en sobre de papel.',
-    { mode: 'light', bg: 'linear-gradient(170deg,#f6eedd 0%,#e6d6b6 60%,#cdb78c 100%)', ink: '#3b2f1d', accent: '#4f7a3a', accent2: '#a8742a' },
+    { mode: 'dark', bg: 'linear-gradient(170deg,#101a12 0%,#1b2a1a 55%,#2b2412 100%)', ink: '#f3ead2', accent: '#9fcf7d', accent2: '#e0b25a' },
     { font: 'dancing', motif: 'petals', colors: ['#9bb97a', '#cfae6d', '#e8d9b5', '#7d9b5a'], icon: 'Leaf', intro: 'envelope', transition: 'rise', card: 'paper', frame: 'double' },
     { kicker: 'Nos casamos', name: 'Camila & Andrés', sub: 'Una boda bajo los árboles', date: '2027-04-17T16:00:00', place: 'Hacienda Los Algarrobos', addr: 'Valle de Sacaba, Cochabamba' }),
 
@@ -15,7 +15,7 @@ export const BODAS_ANIVERSARIO = [
 
   T('boda-vintage', 'bodas', 'Boda · Vintage Sepia',
     'Papel envejecido, esquinas ornamentales y tipografía clásica de otra época.',
-    { mode: 'light', bg: 'linear-gradient(160deg,#f4e8d2 0%,#e2cba5 100%)', ink: '#4a3523', accent: '#8c4a3a', accent2: '#a98648' },
+    { mode: 'dark', bg: 'linear-gradient(160deg,#24160f 0%,#3a2619 100%)', ink: '#f1e2c4', accent: '#e8a38a', accent2: '#d9bf8a' },
     { font: 'deco', motif: 'gold', colors: ['#a98648', '#d9bf8a', '#8c4a3a'], icon: 'Feather', intro: 'envelope', transition: 'fade', card: 'paper', frame: 'corners' },
     { kicker: 'Con alegría les invitamos', name: 'Lucía & Fernando', sub: 'Como en los viejos tiempos', date: '2027-05-22T17:00:00', place: 'Casona La Sepia', addr: 'Centro Histórico, Sucre' }),
 
@@ -27,7 +27,7 @@ export const BODAS_ANIVERSARIO = [
 
   T('boda-bohemia', 'bodas', 'Boda · Bohemia Terracota',
     'Tonos tierra, pétalos secos y letra manuscrita para una boda libre y natural.',
-    { mode: 'light', bg: 'linear-gradient(170deg,#fcf1e6 0%,#f1d2b8 60%,#dba98d 100%)', ink: '#5a3a2e', accent: '#b3562b', accent2: '#7d8c5a' },
+    { mode: 'dark', bg: 'linear-gradient(170deg,#2a140d 0%,#4a2415 60%,#6b3820 100%)', ink: '#fbe9d8', accent: '#f0a070', accent2: '#b9c98f' },
     { font: 'hand', motif: 'petals', colors: ['#c78060', '#e6b79a', '#9aa878', '#f3dcc8'], icon: 'Flower2', intro: 'seal', transition: 'rotate', card: 'paper', frame: 'none' },
     { kicker: 'Nos casamos', name: 'Paula & Joaquín', sub: 'Un amor sin reglas', date: '2027-09-18T16:30:00', place: 'Jardín El Pampero', addr: 'Valle de la Luna, La Paz' }),
 
@@ -45,13 +45,13 @@ export const BODAS_ANIVERSARIO = [
 
   T('bodas-de-plata', 'aniversario', 'Aniversario · Bodas de Plata',
     '25 años de historia en plata brillante, con esquinas elegantes y destellos suaves.',
-    { mode: 'light', bg: 'linear-gradient(165deg,#f1f3f8 0%,#d3d9e6 55%,#a3aec3 100%)', ink: '#1f2937', accent: '#4a5b78', accent2: '#8b97ad' },
+    { mode: 'dark', bg: 'linear-gradient(165deg,#0f141d 0%,#1d2636 55%,#313c52 100%)', ink: '#eef1f8', accent: '#c5d0ea', accent2: '#9fb0d3' },
     { font: 'serif', motif: 'stars', colors: ['#ffffff', '#c5cddc', '#8b97ad'], icon: 'Gem', intro: 'envelope', transition: 'rotate', card: 'glass', frame: 'corners' },
     { kicker: 'Bodas de Plata', name: 'Elena & Javier', sub: '25 años de amor', date: '2027-01-30T19:30:00', place: 'Club Social Los Pinos', addr: 'Calacoto, La Paz' }),
 
   T('compromiso', 'aniversario', 'Compromiso · Pedida de Mano',
     'Rosa cuarzo, corazones flotantes y un regalo sorpresa para anunciar el sí.',
-    { mode: 'light', bg: 'linear-gradient(165deg,#ffeaf0 0%,#ffc9d8 60%,#f6a7bd 100%)', ink: '#5a1f33', accent: '#c9356a', accent2: '#d99a2b' },
+    { mode: 'dark', bg: 'linear-gradient(165deg,#2a0a18 0%,#4a1230 60%,#6b1a45 100%)', ink: '#ffe9f1', accent: '#ff8fb5', accent2: '#f2c46a' },
     { font: 'script', motif: 'hearts', colors: ['#ff6f9a', '#ffb3c8', '#c9356a', '#ffd1dc'], icon: 'Gem', intro: 'gift', transition: 'zoom', card: 'glass', frame: 'none' },
     { kicker: '¡Dijo que sí!', name: 'Carla & Sebastián', sub: 'Celebra con nosotros nuestro compromiso', date: '2027-02-13T19:00:00', place: 'Terraza Mirador', addr: 'Sopocachi, La Paz' })
 ];

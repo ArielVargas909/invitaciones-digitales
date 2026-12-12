@@ -22,7 +22,7 @@ Este documento reúne el mapa técnico del repositorio, el resumen de cambios re
 ### 2. Rutas reales de la aplicación (`src/App.jsx` y `src/routes.js`)
 - **Landing comercial**: `/` (`src/landing-options/fiesta/LandingFiesta.jsx`).
 - **Temas artesanales (demos)**: `/boda`, `/boda-premium` (alias `/cortina`), `/15-anos`, `/15-anos-gala`, `/graduacion`, `/cumpleanos`, `/corporativo`, `/navidad` (alias `/christmas`), `/graduacion-secundaria` (alias `/highschool-grad`, `/graduacion-colegio`), `/wedding` (alias `/boda-marfil`), `/cumpleanos-fiesta` (alias `/birthday-party`), `/navidad-esfera` (alias `/christmas-globe`).
-- **Catálogo de 52 plantillas (motor `themes-pack`)**: `/tema/:slug` (`src/themes-pack/PackTheme.jsx`).
+- **Catálogo de plantillas del motor `themes-pack` (activas + retiradas que siguen abriendo)**: `/tema/:slug` (`src/themes-pack/PackTheme.jsx`).
 - **Invitación viva desde base de datos**: `/i/:slug` (`src/pages/LiveInvitation.jsx`), con personalización opcional `?g=<token>`, RSVP por RPC y vista previa OG dinámica en Cloudflare (`functions/i/[slug].js`).
 - **Legales**: `/privacidad` (`src/pages/PrivacyPolicy.jsx`) y `/terminos` (`src/pages/TermsOfService.jsx`), alimentadas desde `src/landing-options/shared/legal.js`.
 - **Panel protegido de organizadores**: `/panel/*` (`src/panel/PanelApp.jsx`):
