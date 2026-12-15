@@ -19,6 +19,7 @@ import TemplatePreview from '../landing-options/shared/TemplatePreview';
 import { createInvitation, getMyInvitation, updateInvitation } from '../lib/panelApi';
 import { mergeThemeWithInvitation, parseInvitationContent } from '../lib/invitationContent';
 import {
+  getMaxExtraSections,
   getMaxPhotosLimit,
   MAX_PHOTOS_INTERACTIVA,
   MAX_PHOTOS_PREMIUM,
@@ -29,6 +30,7 @@ import { slugify } from '../lib/panelCsv';
 import { validateWhatsappPhone } from '../lib/rsvp';
 import DateTimeField from './DateTimeField';
 import TimelineEditor, { firstRowWithoutName, newTimelineRow, timelineFromRows } from './TimelineEditor';
+import ExtraSectionsEditor, { countExtraPhotos, extraSectionsFromRows, firstExtraProblem, newExtraRow } from './ExtraSectionsEditor';
 import { EDITABLE_EXCLUSIVE_IDS, PREVIEW_MESSAGE } from '../themes/themeContent';
 
 const InvitationEngine = lazy(() => import('../themes-pack/engine/InvitationEngine'));
@@ -102,6 +104,8 @@ export default function InvitationWizard({ user }) {
   const [dress, setDress] = useState('');
   // Cronograma opcional: filas del editor (vacío = la sección no aparece en la invitación)
   const [timelineRows, setTimelineRows] = useState([]);
+  // Secciones extra que agrega el cliente (texto, lista de nombres o fotos), con tope según el paquete
+  const [extraRows, setExtraRows] = useState([]);
   const [hostWhatsapp, setHostWhatsapp] = useState('');
   const [rsvpMode, setRsvpMode] = useState('saved');
 
@@ -150,6 +154,7 @@ export default function InvitationWizard({ user }) {
         }
         setDress(c.logistics?.dress || '');
         setTimelineRows(Array.isArray(c.timeline) ? c.timeline.map((item) => newTimelineRow(item)) : []);
+        setExtraRows(Array.isArray(c.extraSections) ? c.extraSections.map((section) => newExtraRow(section)) : []);
         setHostWhatsapp(c.rsvp?.whatsapp || '');
         setRsvpMode(c.rsvp?.mode === 'whatsapp' ? 'whatsapp' : 'saved');
         setGallery(Array.isArray(c.gallery) ? c.gallery : []);
@@ -232,6 +237,10 @@ export default function InvitationWizard({ user }) {
       }
       payload.rsvp = { ...payload.rsvp, mode: 'whatsapp' };
     }
+    const extraSections = extraSectionsFromRows(extraRows);
+    if (extraSections.length > 0) {
+      payload.extraSections = extraSections;
+    }
     if (gallery.length > 0) {
       payload.gallery = gallery;
     }
@@ -253,7 +262,7 @@ export default function InvitationWizard({ user }) {
       return {};
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, timelineRows, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId]);
+  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, timelineRows, extraRows, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId]);
 
   const previewTheme = useMemo(() => mergeThemeWithInvitation(baseTheme, previewContent), [baseTheme, previewContent]);
 
@@ -265,6 +274,30 @@ export default function InvitationWizard({ user }) {
   };
 
   const maxPhotos = getMaxPhotosLimit({ maxGuests });
+  const maxExtraSections = getMaxExtraSections({ maxGuests });
+  // Las fotos de las secciones extra cuentan dentro del mismo tope de fotos del paquete
+  const usedPhotos = gallery.length + countExtraPhotos(extraRows);
+
+  // Sube fotos de una sección extra (mismo proceso y carpeta que la galería)
+  const uploadSectionPhotos = async (files, slotsLeft) => {
+    if (!user?.id) throw new Error('Tu sesión expiró. Cierra sesión, vuelve a entrar e intenta de nuevo.');
+    const urls = [];
+    const failures = [];
+    setUploadingMedia(true);
+    try {
+      for (const file of files.slice(0, Math.max(0, slotsLeft))) {
+        try {
+          const res = await uploadInvitationImage(user.id, uploadFolderRef.current, file);
+          urls.push(res.publicUrl);
+        } catch (err) {
+          failures.push(`${file.name}: ${err?.message || 'no se pudo subir'}`);
+        }
+      }
+    } finally {
+      setUploadingMedia(false);
+    }
+    return { urls, failures, skipped: Math.max(0, files.length - Math.max(0, slotsLeft)) };
+  };
 
   // Abre el selector de archivos del sistema. Si no se puede, explica por qué en vez de no hacer nada.
   const openPicker = (ref, kind) => {
@@ -273,8 +306,8 @@ export default function InvitationWizard({ user }) {
       setMediaError('Espera a que termine la subida en curso.');
       return;
     }
-    if (kind === 'fotos' && gallery.length >= maxPhotos) {
-      setMediaError(`Ya tienes ${maxPhotos} fotos, que es el máximo. Quita una para subir otra.`);
+    if (kind === 'fotos' && usedPhotos >= maxPhotos) {
+      setMediaError(`Ya tienes ${maxPhotos} fotos (contando las de tus secciones extra), que es el máximo. Quita una para subir otra.`);
       return;
     }
     if (!user?.id) {
@@ -289,7 +322,7 @@ export default function InvitationWizard({ user }) {
     e.target.value = '';
     if (!files.length) return;
 
-    const remainingSlots = maxPhotos - gallery.length;
+    const remainingSlots = maxPhotos - usedPhotos;
     if (remainingSlots <= 0) {
       setMediaError(
         `Alcanzaste el máximo de ${maxPhotos} fotos para esta invitación (${MAX_PHOTOS_INTERACTIVA} en Interactiva, ${MAX_PHOTOS_PREMIUM} en Premium).`
@@ -312,7 +345,7 @@ export default function InvitationWizard({ user }) {
           totalOrig += res.originalBytes;
           totalComp += res.uploadedBytes;
           // Se muestran apenas suben, sin esperar a las demás
-          setGallery((prev) => [...prev, res.publicUrl].slice(0, maxPhotos));
+          setGallery((prev) => [...prev, res.publicUrl].slice(0, maxPhotos - countExtraPhotos(extraRows)));
         } catch (err) {
           failures.push(`${file.name}: ${err?.message || 'no se pudo subir'}`);
         }
@@ -403,6 +436,25 @@ export default function InvitationWizard({ user }) {
     if (rowWithoutName) {
       setError(`Cronograma: escribe el nombre de la actividad ${rowWithoutName} o bórrala.`);
       setStep(2);
+      return;
+    }
+
+    const extraProblem = firstExtraProblem(extraRows);
+    if (extraProblem) {
+      setError(extraProblem);
+      setStep(2);
+      return;
+    }
+    if (extraRows.length > maxExtraSections) {
+      setError(
+        `Tu paquete permite hasta ${maxExtraSections} secciones extra y tienes ${extraRows.length}. Borra ${extraRows.length - maxExtraSections} o escríbenos por WhatsApp para cambiar de paquete.`
+      );
+      setStep(2);
+      return;
+    }
+    if (usedPhotos > maxPhotos) {
+      setError(`Tu paquete permite hasta ${maxPhotos} fotos en total y tienes ${usedPhotos}. Quita algunas para guardar.`);
+      setStep(3);
       return;
     }
 
@@ -824,6 +876,15 @@ export default function InvitationWizard({ user }) {
           </div>
 
           <TimelineEditor rows={timelineRows} onChange={setTimelineRows} />
+
+          <ExtraSectionsEditor
+            rows={extraRows}
+            onChange={setExtraRows}
+            maxSections={maxExtraSections}
+            photosLeft={maxPhotos - usedPhotos}
+            uploadPhotos={uploadSectionPhotos}
+            uploading={uploadingMedia}
+          />
         </div>
       )}
 
@@ -839,7 +900,7 @@ export default function InvitationWizard({ user }) {
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-serif text-lg font-extrabold flex items-center gap-2">
                 <ImagePlus className="h-5 w-5 text-[#6742f5]" aria-hidden="true" />
-                <span>Fotos de galería ({gallery.length}/{maxPhotos})</span>
+                <span>Fotos ({usedPhotos}/{maxPhotos}, incluye las de tus secciones)</span>
               </h2>
               <button
                 type="button"

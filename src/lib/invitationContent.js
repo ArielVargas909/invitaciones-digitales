@@ -56,6 +56,23 @@ const timelineItemSchema = z.object({
   description: z.string().trim().max(260).default(''),
 });
 
+/** Máximo de secciones extra por invitación (el panel limita según el paquete: 2 / 4 / 8). */
+export const MAX_EXTRA_SECTIONS = 8;
+
+const extraTitle = z.string().trim().min(1).max(80);
+
+/**
+ * Sección extra que agrega el cliente: texto libre (agradecimientos, grupo musical…),
+ * lista de nombres (padrinos, corte de honor…) o fotos con título.
+ */
+const extraSectionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('text'), title: extraTitle, text: z.string().trim().min(1).max(1200) }).strict(),
+  z
+    .object({ type: z.literal('list'), title: extraTitle, items: z.array(z.string().trim().min(1).max(160)).min(1).max(20) })
+    .strict(),
+  z.object({ type: z.literal('photos'), title: extraTitle, photos: z.array(safeMediaUrl).min(1).max(8) }).strict(),
+]);
+
 const labelsSchema = z.object({
   logistics: z.string().trim().min(1).max(80).optional(),
   gallery: z.string().trim().min(1).max(80).optional(),
@@ -103,6 +120,7 @@ export const invitationContentSchema = z
     games: z.array(z.string().trim().min(1).max(140)).max(10).optional(),
     honorees: z.array(z.string().trim().min(1).max(160)).max(12).optional(),
     gallery: z.array(safeMediaUrl).max(12).optional(),
+    extraSections: z.array(extraSectionSchema).max(MAX_EXTRA_SECTIONS).optional(),
     logistics: logisticsSchema.optional(),
     rsvp: rsvpSchema.optional(),
     intro: introSchema.optional(),
@@ -177,6 +195,7 @@ export function mergeThemeWithInvitation(baseTheme, validContent) {
       games: validContent.games ?? [],
       honorees: validContent.honorees ?? [],
       gallery: validContent.gallery ?? [],
+      extraSections: validContent.extraSections ?? [],
       logistics: { ...validContent.logistics },
       rsvp: {
         ...baseContent.rsvp,

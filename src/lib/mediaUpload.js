@@ -35,6 +35,24 @@ export function getMaxPhotosLimit({ packageId = null, maxGuests = null } = {}) {
   return MAX_PHOTOS_INTERACTIVA;
 }
 
+/** Secciones extra (texto, lista de nombres o fotos) que el cliente puede agregar según su paquete. */
+export const MAX_EXTRA_SECTIONS_BY_PACKAGE = { basica: 2, interactiva: 4, premium: 8 };
+
+/**
+ * Tope de secciones extra según paquete o cupo de invitados (mismo criterio que las fotos):
+ * - Básica (hasta 50 invitados): 2
+ * - Interactiva / borrador estándar: 4
+ * - Premium / A medida (> 100 invitados): 8
+ */
+export function getMaxExtraSections({ packageId = null, maxGuests = null } = {}) {
+  if (packageId === 'premium' || packageId === 'a-medida') return MAX_EXTRA_SECTIONS_BY_PACKAGE.premium;
+  if (packageId === 'basica') return MAX_EXTRA_SECTIONS_BY_PACKAGE.basica;
+  if (packageId === 'interactiva') return MAX_EXTRA_SECTIONS_BY_PACKAGE.interactiva;
+  if (typeof maxGuests === 'number' && maxGuests > 100) return MAX_EXTRA_SECTIONS_BY_PACKAGE.premium;
+  if (typeof maxGuests === 'number' && maxGuests <= 50) return MAX_EXTRA_SECTIONS_BY_PACKAGE.basica;
+  return MAX_EXTRA_SECTIONS_BY_PACKAGE.interactiva;
+}
+
 /**
  * Calcula las nuevas dimensiones proporcionales sin deformar ni agrandar imágenes pequeñas.
  */

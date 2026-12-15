@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import config from './data/config.json';
 import { useClientSlides, useThemeConfig } from '../themeContent';
+import { useExtraSlides } from '../ExtraSection';
 import Hero from './components/Hero';
 import Logistics from './components/Logistics';
 import Gallery from './components/Gallery';
@@ -159,7 +160,8 @@ const SLIDE_KEYS = ['hero', 'logistics', 'gallery', 'itinerary', 'location'];
 export default function GalaTheme() {
   const [currentSlide, setCurrentSlide] = useState(0);
   // Invitación de un cliente: se omiten las secciones sin datos (en la demo se ven todas)
-  const slides = useClientSlides(ALL_SLIDES, SLIDE_KEYS, useThemeConfig(config));
+  // Las secciones extra del cliente se suman antes de Ubicación
+  const slides = useExtraSlides(useClientSlides(ALL_SLIDES, SLIDE_KEYS, useThemeConfig(config)), 'gala');
   const slideCount = useRef(slides.length);
   slideCount.current = slides.length;
   const variant = config.variant || 'classic-gold';

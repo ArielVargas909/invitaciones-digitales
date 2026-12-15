@@ -3,8 +3,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gift } from 'lucide-react';
 import botanicalConfig from '../botanical/data/config.json';
 import { joinTitle, useClientSlides, useThemeConfig } from '../themeContent';
+import { ExtraSection, useExtraSlides } from '../ExtraSection';
 
 const SLIDE_IDS = [0, 1, 2, 3];
+// Secciones extra del cliente: ids 'extra-0', 'extra-1'… antes de Ubicaciones
+const toExtraId = (_, i) => `extra-${i}`;
 const SLIDE_KEYS = ['hero', 'itinerary', 'gallery', 'location'];
 import TheaterCurtain from './TheaterCurtain';
 
@@ -240,7 +243,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
 
   // Secciones: 0 portada, 1 itinerario, 2 galería, 3 ubicación. En la invitación de un cliente
   // se omiten las que quedaron sin datos (en la demo se ven todas).
-  const visibleSlides = useClientSlides(SLIDE_IDS, SLIDE_KEYS, eventData);
+  const visibleSlides = useExtraSlides(useClientSlides(SLIDE_IDS, SLIDE_KEYS, eventData), 'curtain', toExtraId);
   const totalSlides = visibleSlides.length;
   const slideCount = useRef(totalSlides);
   slideCount.current = totalSlides;
@@ -550,6 +553,10 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
                 ))}
               </div>
             </div>
+          )}
+
+          {typeof activeSlide === 'string' && (
+            <ExtraSection index={Number(activeSlide.replace('extra-', ''))} styleKey="curtain" />
           )}
 
           {activeSlide === 3 && (

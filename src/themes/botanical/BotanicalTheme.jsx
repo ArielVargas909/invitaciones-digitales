@@ -4,6 +4,7 @@ import { useReducedMotion } from '../../lib/motion.js';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import config from './data/config.json';
 import { useClientSlides, useThemeConfig } from '../themeContent';
+import { useExtraSlides } from '../ExtraSection';
 import Decorations from './components/Decorations';
 import Hero from './components/Hero';
 import Logistics from './components/Logistics';
@@ -43,7 +44,8 @@ export default function BotanicalTheme({ tipoEvento = 'boda' }) {
   // Selecciona dinámicamente los datos según la prop tipoEvento ('boda' | '15-anos' | 'graduacion' | 'cumpleanos')
   const eventData = useThemeConfig(config[tipoEvento] || config.boda, 'botanical');
   // Invitación de un cliente: se omiten las secciones sin datos (en la demo se ven todas)
-  const slides = useClientSlides(ALL_SLIDES, SLIDE_KEYS, eventData);
+  // Las secciones extra del cliente se suman antes de Ubicación
+  const slides = useExtraSlides(useClientSlides(ALL_SLIDES, SLIDE_KEYS, eventData), 'botanical');
   const slideCount = useRef(slides.length);
   slideCount.current = slides.length;
   const variant = eventData.variant || 'crystal';

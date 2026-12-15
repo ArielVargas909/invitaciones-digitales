@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import baseConfig from './data/config.json';
 import { useClientSlides, useThemeConfig } from '../themeContent';
+import { useExtraSlides } from '../ExtraSection';
 import Decorations from './components/Decorations';
 import Hero from './components/Hero';
 import Logistics from './components/Logistics';
@@ -20,6 +21,9 @@ const ALL_SLIDES = [
 ];
 // Nombre de cada sección para decidir si tiene datos (Detalles trae cuenta regresiva y brindis: siempre se ve)
 const SLIDE_KEYS = ['hero', 'logistics', 'gallery', 'itinerary', 'location'];
+
+// Secciones extra del cliente con el formato de diapositiva de este diseño
+const toWeddingSlide = (Component, i, section) => ({ id: `extra-${i}`, label: section.title, Component });
 const KEEP = ['logistics'];
 
 // Curva de inercia física: cubic-bezier(0.22, 1, 0.36, 1)
@@ -52,7 +56,7 @@ const depthVariants = {
 export default function WeddingTheme() {
   const config = useThemeConfig(baseConfig, 'wedding');
   // Invitación de un cliente: se omiten las secciones sin datos (en la demo se ven todas)
-  const SLIDES = useClientSlides(ALL_SLIDES, SLIDE_KEYS, config, KEEP);
+  const SLIDES = useExtraSlides(useClientSlides(ALL_SLIDES, SLIDE_KEYS, config, KEEP), 'wedding', toWeddingSlide);
   const slideCount = useRef(SLIDES.length);
   slideCount.current = SLIDES.length;
   const [[currentSlide, direction], setSlideState] = useState([0, 1]);

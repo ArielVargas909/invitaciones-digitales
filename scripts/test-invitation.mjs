@@ -131,6 +131,34 @@ test('cronograma: la hora es opcional y se guarda tal cual', () => {
   assert.equal(parseInvitationContent({ timeline: muchas }).ok, false);
 });
 
+test('secciones extra: texto, lista de nombres y fotos, con sus límites', () => {
+  const foto = 'https://example.com/foto.jpg';
+  const res = parseInvitationContent({
+    name: 'Sofía & Mateo',
+    extraSections: [
+      { type: 'text', title: 'Agradecimientos', text: 'Gracias a todos.' },
+      { type: 'list', title: 'Padrinos', items: ['Carlos y Ana', 'Jorge y Lucía'] },
+      { type: 'photos', title: 'Grupo musical', photos: [foto] },
+    ],
+  });
+  assert.equal(res.ok, true);
+  const c = mergeThemeWithInvitation(baseTheme, res.data).content;
+  assert.equal(c.extraSections.length, 3);
+  assert.deepEqual(c.extraSections[1].items, ['Carlos y Ana', 'Jorge y Lucía']);
+  // Sin secciones: lista vacía
+  assert.deepEqual(mergeThemeWithInvitation(baseTheme, parseInvitationContent({}).data).content.extraSections, []);
+  // Título obligatorio, contenido obligatorio, tipo conocido y sin campos de otro tipo
+  assert.equal(parseInvitationContent({ extraSections: [{ type: 'text', title: '', text: 'x' }] }).ok, false);
+  assert.equal(parseInvitationContent({ extraSections: [{ type: 'list', title: 'Padrinos', items: [] }] }).ok, false);
+  assert.equal(parseInvitationContent({ extraSections: [{ type: 'video', title: 'X', text: 'x' }] }).ok, false);
+  assert.equal(parseInvitationContent({ extraSections: [{ type: 'text', title: 'X', text: 'x', photos: [foto] }] }).ok, false);
+  // Fotos solo con enlaces seguros
+  assert.equal(parseInvitationContent({ extraSections: [{ type: 'photos', title: 'X', photos: ['javascript:alert(1)'] }] }).ok, false);
+  // Máximo 8 secciones (el panel limita según el paquete: 2 / 4 / 8)
+  const nueve = Array.from({ length: 9 }, (_, i) => ({ type: 'text', title: `S${i}`, text: 'x' }));
+  assert.equal(parseInvitationContent({ extraSections: nueve }).ok, false);
+});
+
 // --- Casos inválidos ---
 test('rechaza null, arrays y tipos primitivos', () => {
   assert.equal(parseInvitationContent(null).ok, false);

@@ -5,7 +5,7 @@ import '../../landing-options/shared/shared.css';
 import './engine.css';
 import './engine-future.css';
 import Particles from './Particles';
-import { Hero, Logistics, Gallery, Itinerary, Location } from './Sections';
+import { Hero, Logistics, Gallery, Itinerary, Location, extraSlide } from './Sections';
 import { INTROS } from './Intros';
 import { FUTURE_INTROS } from './IntrosFuture';
 import { TRANSITIONS } from './transitions';
@@ -36,7 +36,10 @@ export default function InvitationEngine({ theme, guestPass = null, liveSlug = n
       [Gallery, Boolean(c.gallery?.length || c.honorees?.length)],
       [Itinerary, Boolean(c.timeline?.length || c.music?.length || c.games?.length)],
     ]);
-    return ALL_SLIDES.filter((S) => hasData.get(S) ?? true);
+    const visible = ALL_SLIDES.filter((S) => hasData.get(S) ?? true);
+    // Secciones que agregó el cliente: van antes de Ubicación (que cierra con la confirmación)
+    const extras = (c.extraSections || []).map((_, i) => extraSlide(i));
+    return [...visible.slice(0, -1), ...extras, visible[visible.length - 1]];
   }, [theme]);
   const [[current, dir], setPage] = useState([0, 0]);
   const [playing, setPlaying] = useState(false);

@@ -204,6 +204,68 @@ export function Gallery({ t }) {
   );
 }
 
+/* ------------------------- Secciones extra del cliente ------------------------- */
+/** Fotos de una sección extra con la misma cuadrícula adaptable de la galería. */
+function ExtraPhotos({ photos, title }) {
+  const [failed, setFailed] = useState({});
+  const n = photos.length;
+  const size = n <= 1 ? 'xl' : n === 2 ? 'lg' : n <= 4 ? 'md' : 'sm';
+  return (
+    <div className={`eng-gallery eng-gallery--${size}`} data-count={n}>
+      {photos.map((src, i) =>
+        failed[i] ? null : (
+          <div
+            key={`${src}-${i}`}
+            className={`eng-photo eng-rise${n % 2 === 1 && i === 0 ? ' eng-photo--wide' : ''}`}
+            style={{ '--d': `${100 + i * 110}ms`, '--i': i }}
+          >
+            <img src={src} alt={`${title}: foto ${i + 1}`} loading="lazy" onError={() => setFailed((f) => ({ ...f, [i]: true }))} />
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
+/** Sección que agregó el cliente (texto, lista de nombres o fotos). */
+export function ExtraSection({ t, index }) {
+  const section = t.content.extraSections?.[index];
+  if (!section) return null;
+  return (
+    <section className="eng-slide">
+      <div className="text-center">
+        <h2 className="eng-h2 [overflow-wrap:anywhere]">{section.title}</h2>
+      </div>
+      {section.type === 'text' && (
+        <div className="eng-card eng-rise text-center" style={{ '--d': '120ms' }}>
+          <p className="eng-text whitespace-pre-line [overflow-wrap:anywhere]">{section.text}</p>
+        </div>
+      )}
+      {section.type === 'list' && (
+        <div className="eng-card eng-rise text-center" style={{ '--d': '120ms' }}>
+          <ul className="eng-text space-y-1 [overflow-wrap:anywhere]">
+            {section.items.map((item, i) => (
+              <li key={i}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {section.type === 'photos' && <ExtraPhotos photos={section.photos} title={section.title} />}
+    </section>
+  );
+}
+
+// Un componente estable por posición: así la diapositiva no se vuelve a montar en cada render
+const extraSlides = [];
+export function extraSlide(index) {
+  if (!extraSlides[index]) {
+    const Slide = (props) => <ExtraSection {...props} index={index} />;
+    Slide.displayName = `ExtraSection${index + 1}`;
+    extraSlides[index] = Slide;
+  }
+  return extraSlides[index];
+}
+
 /* ------------------------------ Programa ------------------------------ */
 export function Itinerary({ t }) {
   const c = t.content;

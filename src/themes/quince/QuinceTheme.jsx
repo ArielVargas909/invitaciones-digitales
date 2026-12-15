@@ -3,8 +3,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gift } from 'lucide-react';
 import botanicalConfig from '../botanical/data/config.json';
 import { joinTitle, useClientSlides, useThemeConfig } from '../themeContent';
+import { ExtraSection, useExtraSlides } from '../ExtraSection';
 
 const SLIDE_IDS = [0, 1, 2, 3];
+// Secciones extra del cliente: ids 'extra-0', 'extra-1'… antes de Ubicaciones
+const toExtraId = (_, i) => `extra-${i}`;
 const SLIDE_KEYS = ['hero', 'itinerary', 'gallery', 'location'];
 
 /**
@@ -391,7 +394,7 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
 
   // Secciones: 0 portada, 1 itinerario, 2 galería, 3 ubicación. En la invitación de un cliente
   // se omiten las que quedaron sin datos (en la demo se ven todas).
-  const visibleSlides = useClientSlides(SLIDE_IDS, SLIDE_KEYS, eventData);
+  const visibleSlides = useExtraSlides(useClientSlides(SLIDE_IDS, SLIDE_KEYS, eventData), 'quince', toExtraId);
   const totalSlides = visibleSlides.length;
   const slideCount = useRef(totalSlides);
   slideCount.current = totalSlides;
@@ -583,6 +586,10 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
           )}
 
           {/* SLIDE 3: UBICACIONES & DETALLES */}
+          {typeof activeSlide === 'string' && (
+            <ExtraSection index={Number(activeSlide.replace('extra-', ''))} styleKey="quince" />
+          )}
+
           {activeSlide === 3 && (
             <div className="flex flex-col justify-center max-w-sm w-full py-4 text-center">
               <p className="text-xs uppercase tracking-[0.25em] text-[#2563EB] font-semibold">Dónde nos vemos</p>
