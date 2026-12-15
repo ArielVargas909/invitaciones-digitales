@@ -154,6 +154,14 @@ export default function OrderCheckout({ user }) {
         </p>
       )}
 
+      {/* Diseño exclusivo: precio superior (la diferencia se coordina por WhatsApp; el pedido no la cobra) */}
+      {invitation.content?.exclusiveDesign && (
+        <p role="note" className="flex items-start gap-2.5 rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-4 text-sm font-bold text-[#1b1230]">
+          <AlertCircle className="h-5 w-5 shrink-0 text-[#c82848]" aria-hidden="true" />
+          <span>Este diseño es exclusivo y tiene un precio superior. Te contactaremos por WhatsApp para coordinar la diferencia.</span>
+        </p>
+      )}
+
       {/* Aviso de estado actual */}
       {invitation.is_paid ? (
         <div className="rounded-3xl border-2 border-[#1b1230] bg-[#25d366]/15 p-6 shadow-[5px_5px_0_#1b1230] space-y-3">
