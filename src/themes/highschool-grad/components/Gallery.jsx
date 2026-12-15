@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { GraduationCap, Award } from 'lucide-react';
 import config from '../data/config.json';
-import { useThemeConfig } from '../../themeContent';
+import { useThemeConfig, joinTitle } from '../../themeContent';
 
 function Photo({ src, index }) {
   const [failed, setFailed] = useState(false);
@@ -37,7 +37,7 @@ export default function Gallery() {
     <section className="m-auto w-full max-w-lg px-6 py-6">
       <div className="mb-5 text-center">
         <p className="hsg-eyebrow">Nuestra promoción</p>
-        <h2 className="font-display text-2xl font-bold md:text-3xl">Recuerdos y Padrinos</h2>
+        <h2 className="font-display text-2xl font-bold md:text-3xl">{joinTitle(' y ', [gallery?.length > 0, 'Recuerdos'], [honorees?.length > 0, 'Padrinos'])}</h2>
       </div>
 
       {gallery?.length > 0 && (

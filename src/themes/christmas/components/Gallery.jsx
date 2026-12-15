@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Snowflake, Heart } from 'lucide-react';
 import config from '../data/config.json';
-import { useThemeConfig } from '../../themeContent';
+import { useThemeConfig, joinTitle } from '../../themeContent';
 
 function Photo({ src, index }) {
   const [failed, setFailed] = useState(false);
@@ -36,7 +36,7 @@ export default function Gallery() {
     <section className="m-auto w-full max-w-lg px-6 py-6">
       <div className="mb-5 text-center">
         <p className="xmas-eyebrow">Magia navideña</p>
-        <h2 className="xmas-glow-title font-script text-4xl">Momentos y Anfitriones</h2>
+        <h2 className="xmas-glow-title font-script text-4xl">{joinTitle(' y ', [gallery?.length > 0, 'Momentos'], [honorees?.length > 0, 'Anfitriones'])}</h2>
       </div>
 
       {gallery?.length > 0 && (

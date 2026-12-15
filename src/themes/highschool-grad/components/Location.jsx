@@ -21,12 +21,14 @@ export default function Location() {
               <h3 className="mb-2 font-display text-lg font-bold text-[color:var(--hsg-gold)]">{loc.name}</h3>
               <p className="mb-2 flex items-center justify-center gap-1.5 text-sm text-[color:var(--hsg-silver)]">
                 <MapPin className="h-4 w-4 shrink-0 text-[color:var(--hsg-gold)]" />
-                <span>{loc.address}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{loc.address}</span>
               </p>
-              <p className="mb-4 flex items-center justify-center gap-1.5 text-xs text-[color:var(--hsg-muted)]">
-                <Clock className="h-3.5 w-3.5 text-[color:var(--hsg-gold)]" />
-                <span>Hora: {loc.time}</span>
-              </p>
+              {loc.time && (
+                <p className="mb-4 flex items-center justify-center gap-1.5 text-xs text-[color:var(--hsg-muted)]">
+                  <Clock className="h-3.5 w-3.5 text-[color:var(--hsg-gold)]" />
+                  <span>Hora: {loc.time}</span>
+                </p>
+              )}
             </div>
 
             {loc.mapsUrl && (

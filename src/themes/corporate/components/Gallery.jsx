@@ -1,6 +1,6 @@
 import { Images, Building2 } from 'lucide-react';
 import config from '../data/config.json';
-import { useThemeConfig } from '../../themeContent';
+import { useThemeConfig, joinTitle } from '../../themeContent';
 
 export default function Gallery() {
   const { gallery, honorees } = useThemeConfig(config);
@@ -9,7 +9,7 @@ export default function Gallery() {
     <div className="flex flex-col justify-center h-full px-6 py-10 max-w-2xl mx-auto w-full">
       <div className="border-l-4 pl-4 mb-6" style={{ borderColor: 'var(--theme-accent)' }}>
         <p className="text-xs uppercase tracking-widest corporate-accent font-bold">Institucional</p>
-        <h2 className="text-3xl font-black">Galería & Invitados de Honor</h2>
+        <h2 className="text-3xl font-black">{joinTitle(' & ', [gallery?.length > 0, 'Galería'], [honorees?.length > 0, 'Invitados de Honor'])}</h2>
       </div>
 
       {gallery && gallery.length > 0 && (

@@ -1,15 +1,16 @@
 import { ShieldAlert, Gift, Hotel, Wifi, Hash } from 'lucide-react';
 import config from '../data/config.json';
-import { useThemeConfig } from '../../themeContent';
+import { useThemeConfig, joinTitle, logisticsParts } from '../../themeContent';
 
 export default function Logistics() {
   const { logistics, protocol, extras } = useThemeConfig(config);
+  const { hasLogistics, hasProtocol } = logisticsParts({ logistics, protocol, extras });
 
   return (
     <div className="flex flex-col justify-center h-full px-6 py-10 max-w-2xl mx-auto w-full">
       <div className="border-l-4 pl-4 mb-6" style={{ borderColor: 'var(--theme-accent)' }}>
         <p className="text-xs uppercase tracking-widest corporate-accent font-bold">Guía del Asistente</p>
-        <h2 className="text-3xl font-black">Logística & Protocolo</h2>
+        <h2 className="text-3xl font-black">{joinTitle(' & ', [hasLogistics, 'Logística'], [hasProtocol, 'Protocolo'])}</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
@@ -52,12 +53,14 @@ export default function Logistics() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
           <div className="corporate-card p-3.5 rounded-lg flex items-center gap-2 text-xs">
             <Hash className="w-4 h-4 corporate-accent shrink-0" />
-            <span className="truncate font-semibold">{extras.hashtag}</span>
+            <span className="min-w-0 break-all font-semibold">{extras.hashtag}</span>
           </div>
-          <div className="corporate-card p-3.5 rounded-lg flex items-center gap-2 text-xs">
-            <Wifi className="w-4 h-4 corporate-accent shrink-0" />
-            <span className="truncate">{extras.wifi}</span>
-          </div>
+          {extras.wifi && (
+            <div className="corporate-card p-3.5 rounded-lg flex items-center gap-2 text-xs">
+              <Wifi className="w-4 h-4 corporate-accent shrink-0" />
+              <span className="min-w-0 break-all">{extras.wifi}</span>
+            </div>
+          )}
         </div>
       )}
     </div>

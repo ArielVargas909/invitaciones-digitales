@@ -1,6 +1,6 @@
 import { Images, Crown } from 'lucide-react';
 import config from '../data/config.json';
-import { useThemeConfig } from '../../themeContent';
+import { useThemeConfig, joinTitle } from '../../themeContent';
 
 export default function Gallery() {
   const { gallery, honorees } = useThemeConfig(config);
@@ -9,7 +9,7 @@ export default function Gallery() {
     <div className="flex flex-col justify-center h-full px-6 py-10 max-w-lg mx-auto w-full font-sans">
       <div className="text-center mb-6">
         <p className="text-xs uppercase tracking-[0.25em] gala-accent mb-1">Momentos Especiales</p>
-        <h2 className="font-serif text-3xl">Galería & Corte de Honor</h2>
+        <h2 className="font-serif text-3xl">{joinTitle(' & ', [gallery?.length > 0, 'Galería'], [honorees?.length > 0, 'Corte de Honor'])}</h2>
       </div>
 
       {gallery && gallery.length > 0 && (

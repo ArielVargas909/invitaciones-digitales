@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ShieldAlert, Gift, Hotel, Wifi, Hash, Shirt, PartyPopper } from 'lucide-react';
 import config from '../data/config.json';
-import { useThemeConfig } from '../../themeContent';
+import { useThemeConfig, joinTitle, logisticsParts } from '../../themeContent';
 import { CapIcon } from './Decorations';
 
 const POP_COLORS = ['#F5C84C', '#FFE08A', '#E8ECF8', '#7F9BFF'];
@@ -39,6 +39,8 @@ function InfoCard({ icon: Icon, title, children, delay }) {
 
 export default function Logistics() {
   const { logistics, protocol, extras } = useThemeConfig(config);
+  const { hasLogistics, hasProtocol } = logisticsParts({ logistics, protocol, extras });
+  const hasInfo = hasLogistics || hasProtocol;
   const [burst, setBurst] = useState(0);
   const clearTimer = useRef(null);
 
@@ -60,11 +62,17 @@ export default function Logistics() {
   return (
     <section className="m-auto w-full max-w-lg px-6 py-6">
       <div className="mb-5 text-center">
-        <p className="hsg-eyebrow">Indicaciones</p>
-        <h2 className="font-display text-2xl font-bold md:text-3xl">Logística y Protocolo</h2>
+        {/* Sin indicaciones cargadas, la sección queda solo con el juego: el título invita a jugar */}
+        <p className="hsg-eyebrow">{hasInfo ? 'Indicaciones' : 'Fin de una etapa'}</p>
+        <h2 className="font-display text-2xl font-bold md:text-3xl">
+          {hasInfo ? joinTitle(' y ', [hasLogistics, 'Logística'], [hasProtocol, 'Protocolo']) : '¡A celebrar!'}
+        </h2>
+        {!hasInfo && (
+          <p className="mt-2 text-sm text-[color:var(--hsg-silver)]">Toca el botón y lanza tu birrete con nosotros.</p>
+        )}
       </div>
 
-      <div className="space-y-3 text-sm">
+      <div className={hasInfo ? 'space-y-3 text-sm' : 'hidden'}>
         {logistics?.dressCode && (
           <InfoCard icon={Shirt} title="Vestimenta" delay="80ms">
             <p className="mt-1 text-xs text-[color:var(--hsg-silver)]">{logistics.dressCode}</p>
@@ -97,12 +105,14 @@ export default function Logistics() {
           <div className="hsg-rise grid grid-cols-1 gap-3 sm:grid-cols-2" style={{ '--d': '400ms' }}>
             <div className="hsg-card flex items-center gap-2 p-3 text-xs">
               <Hash className="h-4 w-4 shrink-0 text-[color:var(--hsg-gold)]" />
-              <span className="truncate font-semibold">{extras.hashtag}</span>
+              <span className="min-w-0 break-all font-semibold">{extras.hashtag}</span>
             </div>
-            <div className="hsg-card flex items-center gap-2 p-3 text-xs">
-              <Wifi className="h-4 w-4 shrink-0 text-[color:var(--hsg-gold)]" />
-              <span className="truncate">{extras.wifi}</span>
-            </div>
+            {extras.wifi && (
+              <div className="hsg-card flex items-center gap-2 p-3 text-xs">
+                <Wifi className="h-4 w-4 shrink-0 text-[color:var(--hsg-gold)]" />
+                <span className="min-w-0 break-all">{extras.wifi}</span>
+              </div>
+            )}
           </div>
         )}
       </div>

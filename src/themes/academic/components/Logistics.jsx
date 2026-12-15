@@ -1,15 +1,16 @@
 import { ShieldAlert, Gift, Hotel, Wifi, Hash } from 'lucide-react';
 import config from '../data/config.json';
-import { useThemeConfig } from '../../themeContent';
+import { useThemeConfig, joinTitle, logisticsParts } from '../../themeContent';
 
 export default function Logistics() {
   const { logistics, protocol, extras } = useThemeConfig(config);
+  const { hasLogistics, hasProtocol } = logisticsParts({ logistics, protocol, extras });
 
   return (
     <div className="flex flex-col justify-center h-full px-6 py-10 max-w-lg mx-auto w-full font-sans">
       <div className="text-center mb-6">
         <p className="text-xs uppercase tracking-[0.25em] academic-accent mb-1">Indicaciones de Ceremonia</p>
-        <h2 className="font-serif text-3xl">Logística & Protocolo</h2>
+        <h2 className="font-serif text-3xl">{joinTitle(' & ', [hasLogistics, 'Logística'], [hasProtocol, 'Protocolo'])}</h2>
       </div>
 
       <div className="space-y-4 text-sm">
@@ -51,12 +52,14 @@ export default function Logistics() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
             <div className="academic-card p-3.5 rounded-xl flex items-center gap-2 text-xs">
               <Hash className="w-4 h-4 academic-accent shrink-0" />
-              <span className="truncate font-semibold">{extras.hashtag}</span>
+              <span className="min-w-0 break-all font-semibold">{extras.hashtag}</span>
             </div>
-            <div className="academic-card p-3.5 rounded-xl flex items-center gap-2 text-xs">
-              <Wifi className="w-4 h-4 academic-accent shrink-0" />
-              <span className="truncate">{extras.wifi}</span>
-            </div>
+            {extras.wifi && (
+              <div className="academic-card p-3.5 rounded-xl flex items-center gap-2 text-xs">
+                <Wifi className="w-4 h-4 academic-accent shrink-0" />
+                <span className="min-w-0 break-all">{extras.wifi}</span>
+              </div>
+            )}
           </div>
         )}
       </div>

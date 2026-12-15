@@ -26,12 +26,14 @@ export default function Location() {
               <h3 className="bp-card-title mb-2 text-base">{loc.name}</h3>
               <p className="bp-text mb-2 flex items-center justify-center gap-1.5">
                 <MapPin className="h-4 w-4 shrink-0 text-[color:var(--c)]" aria-hidden="true" />
-                <span>{loc.address}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{loc.address}</span>
               </p>
-              <p className="bp-text mb-4 flex items-center justify-center gap-1.5 opacity-80">
-                <Clock className="h-3.5 w-3.5 text-[color:var(--c)]" aria-hidden="true" />
-                <span>Hora: {loc.time}</span>
-              </p>
+              {loc.time && (
+                <p className="bp-text mb-4 flex items-center justify-center gap-1.5 opacity-80">
+                  <Clock className="h-3.5 w-3.5 text-[color:var(--c)]" aria-hidden="true" />
+                  <span>Hora: {loc.time}</span>
+                </p>
+              )}
             </div>
 
             {loc.mapsUrl && (

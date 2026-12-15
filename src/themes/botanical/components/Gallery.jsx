@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Users, Images, Heart } from 'lucide-react';
 import config from '../data/config.json';
+import { joinTitle } from '../../themeContent';
 
 export default function Gallery({ data }) {
   const activeData = data || config.boda || config;
@@ -14,7 +15,7 @@ export default function Gallery({ data }) {
           Familia & Recuerdos
         </p>
         <h2 className="font-script text-4xl md:text-5xl botanical-accent">
-          Padrinos & Galería
+          {joinTitle(' & ', [honorees?.length > 0, 'Padrinos'], [gallery?.length > 0, 'Galería'])}
         </h2>
       </div>
 

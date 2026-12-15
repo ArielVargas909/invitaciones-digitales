@@ -60,12 +60,14 @@ export default function Logistics() {
           <div className="bp-rise grid grid-cols-1 gap-3 sm:grid-cols-2" style={{ '--d': '400ms' }}>
             <div className="bp-card flex items-center gap-2 text-xs" style={{ '--c': PARTY_COLORS[4] }}>
               <Hash className="h-4 w-4 shrink-0 text-[color:var(--c)]" />
-              <b className="truncate">{extras.hashtag}</b>
+              <b className="min-w-0 break-all">{extras.hashtag}</b>
             </div>
-            <div className="bp-card flex items-center gap-2 text-xs" style={{ '--c': PARTY_COLORS[5] }}>
-              <Wifi className="h-4 w-4 shrink-0 text-[color:var(--c)]" />
-              <span className="truncate">{extras.wifi}</span>
-            </div>
+            {extras.wifi && (
+              <div className="bp-card flex items-center gap-2 text-xs" style={{ '--c': PARTY_COLORS[5] }}>
+                <Wifi className="h-4 w-4 shrink-0 text-[color:var(--c)]" />
+                <span className="min-w-0 break-all">{extras.wifi}</span>
+              </div>
+            )}
           </div>
         )}
       </div>

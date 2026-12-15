@@ -58,10 +58,12 @@ export default function Logistics() {
             <Hash className="cg-ico" />
             <b>{extras.hashtag}</b>
           </span>
-          <span className="flex items-center gap-2">
-            <Wifi className="cg-ico" />
-            <span>{extras.wifi}</span>
-          </span>
+          {extras.wifi && (
+            <span className="flex items-center gap-2">
+              <Wifi className="cg-ico" />
+              <span>{extras.wifi}</span>
+            </span>
+          )}
         </div>
       )}
     </section>

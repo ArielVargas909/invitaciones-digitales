@@ -13,12 +13,14 @@ export default function Location() {
       {locations?.map((loc, i) => (
         <div key={i} className="cg-card cg-rise" style={{ '--d': `${100 + i * 140}ms` }}>
           <p className="cg-sm cg-gold font-bold">{loc.name}</p>
-          <p className="cg-xs flex items-center justify-center gap-1">
+          <p className="cg-xs flex items-center justify-center gap-1 [overflow-wrap:anywhere]">
             <MapPin className="cg-ico" /> {loc.address}
           </p>
-          <p className="cg-xs cg-muted flex items-center justify-center gap-1">
-            <Clock className="cg-ico" /> {loc.time}
-          </p>
+          {loc.time && (
+            <p className="cg-xs cg-muted flex items-center justify-center gap-1">
+              <Clock className="cg-ico" /> {loc.time}
+            </p>
+          )}
           {loc.mapsUrl && (
             <a href={loc.mapsUrl} target="_blank" rel="noopener noreferrer" className="cg-btn mt-2">
               <Navigation className="cg-ico" />

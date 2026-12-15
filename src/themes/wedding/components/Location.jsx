@@ -38,14 +38,16 @@ export default function Location({ data = config }) {
                   {loc.name}
                 </h3>
 
-                <p className="text-xs sm:text-sm text-[#5A464C] mt-2 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#5A464C] mt-2 leading-relaxed [overflow-wrap:anywhere]">
                   {loc.address}
                 </p>
 
-                <div className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-1 rounded-full bg-[#FAF6F0] border border-[#C5A059]/35 text-xs text-[#967334] font-medium">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>{loc.time}</span>
-                </div>
+                {loc.time && (
+                  <div className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-1 rounded-full bg-[#FAF6F0] border border-[#C5A059]/35 text-xs text-[#967334] font-medium">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>{loc.time}</span>
+                  </div>
+                )}
               </div>
 
               <div className="mt-6">
