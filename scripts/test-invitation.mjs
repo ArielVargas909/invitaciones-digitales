@@ -159,6 +159,27 @@ test('secciones extra: texto, lista de nombres y fotos, con sus límites', () =>
   assert.equal(parseInvitationContent({ extraSections: nueve }).ok, false);
 });
 
+test('institución, wifi, segundo lugar y mensaje largo', () => {
+  const res = parseInvitationContent({
+    name: 'Marlene Vargas Choque',
+    message: 'a'.repeat(1500),
+    institution: { school: 'U.E. Simón Bolívar', promo: 'Promoción 2026' },
+    logistics: { rules: ['Puntualidad'], gifts: 'Sobres', parking: 'En el colegio', hashtag: '#Promo2026', wifi: 'Red: Promo / Clave: 123' },
+    locations: [
+      { name: 'Coliseo', address: 'Av. 1', time: '18:00 hrs' },
+      { name: 'Salón Nueva Era', address: 'Calle 15', time: '' },
+    ],
+  });
+  assert.equal(res.ok, true);
+  const c = mergeThemeWithInvitation(baseTheme, res.data).content;
+  assert.equal(c.institution.promo, 'Promoción 2026');
+  assert.equal(c.logistics.wifi, 'Red: Promo / Clave: 123');
+  assert.equal(c.locations.length, 2);
+  assert.deepEqual(mergeThemeWithInvitation(baseTheme, parseInvitationContent({}).data).content.institution, {});
+  assert.equal(parseInvitationContent({ message: 'a'.repeat(1501) }).ok, false);
+  assert.equal(parseInvitationContent({ institution: { school: 'X', otra: 'Y' } }).ok, false);
+});
+
 // --- Casos inválidos ---
 test('rechaza null, arrays y tipos primitivos', () => {
   assert.equal(parseInvitationContent(null).ok, false);
@@ -201,7 +222,7 @@ test('rechaza URLs peligrosas javascript: o data: en mapsUrl, gallery y musicUrl
 
 test('rechaza fechas inválidas, mensajes excesivos y locations vacías', () => {
   assert.equal(parseInvitationContent({ date: 'fecha-que-no-existe' }).ok, false);
-  assert.equal(parseInvitationContent({ message: 'a'.repeat(601) }).ok, false);
+  assert.equal(parseInvitationContent({ message: 'a'.repeat(1501) }).ok, false);
   assert.equal(parseInvitationContent({ locations: [] }).ok, false);
 });
 

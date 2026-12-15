@@ -5,7 +5,7 @@
  *   npm run build && npx vite preview --port 4173
  *   node scripts/revision-visual.mjs [BASE_URL] [--solo exclusivos,motor,paginas] [--datos DATOS] [--ancho 360,390,412]
  *
- *   DATOS: completo | minimo | 1foto | 3fotos | cronograma | cronograma-sin-horas | sin-cronograma | secciones
+ *   DATOS: completo | minimo | 1foto | 3fotos | cronograma | cronograma-sin-horas | sin-cronograma | secciones | todo
  *
  * Abre la portada, el catálogo, el panel, las demos, los 12 diseños exclusivos con datos de un
  * cliente (vía /vista-previa) y varias plantillas del motor (/i/prueba con Supabase simulado)
@@ -93,6 +93,27 @@ const EXTRA_SECTIONS = [
   { type: 'photos', title: 'Grupo musical', photos: [PHOTO(7), PHOTO(8)] },
 ];
 if (DATOS === 'secciones') CONTENT.extraSections = EXTRA_SECTIONS;
+
+// Todo lleno: institución, indicaciones y protocolo, segundo lugar, cronograma y secciones extra
+if (DATOS === 'todo') {
+  Object.assign(CONTENT, {
+    kicker: 'Graduación de Secundaria',
+    message: 'Seis años de esfuerzo, amistad y aprendizaje.\nGracias por acompañarnos en este día.',
+    institution: { school: 'Unidad Educativa Simón Bolívar', promo: 'Promoción 2026' },
+    logistics: {
+      dress: 'Formal',
+      rules: ['Puntualidad estricta', 'Silenciar celulares'],
+      gifts: 'Buzón de sobres en la recepción',
+      parking: 'Parqueo disponible en el colegio',
+      hashtag: '#Promo2026',
+      wifi: 'Red: Promo2026 / Clave: Bachilleres',
+    },
+    timeline: TIMELINE,
+    extraSections: EXTRA_SECTIONS,
+    gallery: [PHOTO(1), PHOTO(2), PHOTO(3), PHOTO(4)],
+  });
+  CONTENT.locations = [...CONTENT.locations, { name: 'Salón Nueva Era', address: 'Calle 15 de Calacoto', time: '21:30 hrs' }];
+}
 
 mkdirSync(OUT, { recursive: true });
 const problems = [];
@@ -243,6 +264,11 @@ function hasScroll(page) {
 
 /** Comprueba el cronograma (y las secciones extra) según los datos usados. */
 function checkTimeline(label, text) {
+  if (DATOS === 'todo') {
+    for (const t of ['Salón Nueva Era', 'Bachilleres', 'Buzón de sobres', 'Parqueo disponible']) {
+      if (!text.includes(t)) problems.push(`${label}: no muestra "${t}"`);
+    }
+  }
   for (const x of CONTENT.extraSections || []) {
     if (!text.toLowerCase().includes(x.title.toLowerCase())) problems.push(`${label}: no muestra la sección extra "${x.title}"`);
     for (const item of x.items || []) if (!text.includes(item)) problems.push(`${label}: no muestra "${item}" en "${x.title}"`);
