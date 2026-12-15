@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import { Link } from 'react-router-dom';
 import { RefreshCw, ArrowLeft } from 'lucide-react';
+import { canAutoReload, isNewVersionError, reloadOnceForNewVersion } from '../lib/newVersion';
 
 /**
  * Límite de error global para evitar pantallas en blanco si falla algún componente
@@ -9,20 +10,22 @@ import { RefreshCw, ArrowLeft } from 'lucide-react';
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, newVersion: false };
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error) {
+    return { hasError: true, newVersion: isNewVersionError(error) };
   }
 
   componentDidCatch(error, info) {
     console.error('[ErrorBoundary]', error, info);
+    // Versión nueva publicada con la página abierta: en páginas públicas se recarga sola una vez
+    if (isNewVersionError(error) && canAutoReload()) reloadOnceForNewVersion();
   }
 
   componentDidUpdate(prevProps) {
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
-      this.setState({ hasError: false });
+      this.setState({ hasError: false, newVersion: false });
     }
   }
 
@@ -42,10 +45,12 @@ export default class ErrorBoundary extends Component {
             Ups, algo salió mal
           </span>
           <h1 className="mt-4 font-serif text-3xl font-extrabold leading-tight">
-            No pudimos cargar esta vista
+            {this.state.newVersion ? 'Hay una versión nueva' : 'No pudimos cargar esta vista'}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#5d5470]">
-            Ocurrió un error inesperado al abrir la invitación. Puedes recargar la página o volver al catálogo principal.
+            {this.state.newVersion
+              ? 'Actualizamos Eventos & Papel mientras tenías la página abierta. Toca Recargar para seguir.'
+              : 'Ocurrió un error inesperado al abrir la invitación. Puedes recargar la página o volver al catálogo principal.'}
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
