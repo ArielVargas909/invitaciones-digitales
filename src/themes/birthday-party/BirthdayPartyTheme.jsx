@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import config from './data/config.json';
 import { useClientSlides, useThemeConfig } from '../themeContent';
+import { useExtraSlides } from '../ExtraSection';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Decorations from './components/Decorations';
@@ -61,7 +62,8 @@ export default function BirthdayPartyTheme() {
   const [phase, setPhase] = useState('gift'); // 'gift' | 'party'
   const [current, setCurrent] = useState(0);
   // Invitación de un cliente: se omiten las secciones sin datos (en la demo se ven todas)
-  const slides = useClientSlides(ALL_SLIDES, SLIDE_KEYS, useThemeConfig(config), KEEP);
+  // Las secciones extra del cliente se suman antes de Ubicación
+  const slides = useExtraSlides(useClientSlides(ALL_SLIDES, SLIDE_KEYS, useThemeConfig(config), KEEP), 'birthday-party');
   const slideCount = useRef(slides.length);
   slideCount.current = slides.length;
   const touchStart = useRef(null);
@@ -124,9 +126,9 @@ export default function BirthdayPartyTheme() {
               <motion.div
                 key={current}
                 className="relative z-10 flex h-full w-full overflow-y-auto pb-24 pt-28"
-                initial={sectionMotion[current].initial}
-                animate={sectionMotion[current].animate}
-                exit={sectionMotion[current].exit}
+                initial={sectionMotion[current % sectionMotion.length].initial}
+                animate={sectionMotion[current % sectionMotion.length].animate}
+                exit={sectionMotion[current % sectionMotion.length].exit}
               >
                 <CurrentSlide />
               </motion.div>

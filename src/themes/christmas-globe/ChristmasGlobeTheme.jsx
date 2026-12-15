@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Snowflake } from 'lucide-react';
 import config from './data/config.json';
 import { useClientSlides, useThemeConfig } from '../themeContent';
+import { useExtraSlides } from '../ExtraSection';
 import Decorations, { GlobeSnow } from './components/Decorations';
 import Intro from './components/Intro';
 import MusicPlayer from './components/MusicPlayer';
@@ -55,7 +56,8 @@ export default function ChristmasGlobeTheme() {
   const [phase, setPhase] = useState('intro'); // 'intro' | 'invite'
   const [current, setCurrent] = useState(0);
   // Invitación de un cliente: se omiten las secciones sin datos (en la demo se ven todas)
-  const slides = useClientSlides(ALL_SLIDES, SLIDE_KEYS, useThemeConfig(config));
+  // Las secciones extra del cliente se suman antes de Ubicación
+  const slides = useExtraSlides(useClientSlides(ALL_SLIDES, SLIDE_KEYS, useThemeConfig(config)), 'christmas-globe');
   const slideCount = useRef(slides.length);
   slideCount.current = slides.length;
   const [shaking, setShaking] = useState(false);
@@ -141,9 +143,9 @@ export default function ChristmasGlobeTheme() {
                   <motion.div
                     key={current}
                     className="cg-globe-content"
-                    initial={sectionMotion[current].initial}
-                    animate={sectionMotion[current].animate}
-                    exit={sectionMotion[current].exit}
+                    initial={sectionMotion[current % sectionMotion.length].initial}
+                    animate={sectionMotion[current % sectionMotion.length].animate}
+                    exit={sectionMotion[current % sectionMotion.length].exit}
                     transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                   >
                     <CurrentSlide />
