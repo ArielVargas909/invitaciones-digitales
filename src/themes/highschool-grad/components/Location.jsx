@@ -1,8 +1,9 @@
 import { MapPin, Navigation, Clock } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 
 export default function Location() {
-  const { locations } = config;
+  const { locations } = useThemeConfig(config);
 
   return (
     <section className="m-auto w-full max-w-2xl px-6 py-6 text-center">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Snowflake, Heart } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 
 function Photo({ src, index }) {
   const [failed, setFailed] = useState(false);
@@ -29,7 +30,7 @@ function Photo({ src, index }) {
 }
 
 export default function Gallery() {
-  const { gallery, honorees } = config;
+  const { gallery, honorees } = useThemeConfig(config);
 
   return (
     <section className="m-auto w-full max-w-lg px-6 py-6">

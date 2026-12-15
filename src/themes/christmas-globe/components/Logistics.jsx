@@ -1,5 +1,6 @@
 import { ShieldAlert, Gift, Car, Wifi, Hash, Shirt } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 
 function Row({ icon: Icon, title, children, delay }) {
   return (
@@ -14,7 +15,7 @@ function Row({ icon: Icon, title, children, delay }) {
 }
 
 export default function Logistics() {
-  const { logistics, protocol, extras } = config;
+  const { logistics, protocol, extras } = useThemeConfig(config);
 
   return (
     <section className="cg-slide">

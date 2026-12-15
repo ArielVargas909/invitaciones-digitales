@@ -1,9 +1,10 @@
 import { Clock, Music, Sparkles } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 import { PARTY_COLORS } from './Decorations';
 
 export default function Itinerary() {
-  const { timeline, entertainment } = config;
+  const { timeline, entertainment } = useThemeConfig(config);
 
   return (
     <section className="m-auto w-full max-w-lg px-6 py-4">

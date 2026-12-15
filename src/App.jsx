@@ -66,6 +66,7 @@ function BackToCatalogButton() {
     location.pathname === '/' ||
     location.pathname === '' ||
     location.pathname.startsWith('/i/') ||
+    location.pathname === '/vista-previa' ||
     location.pathname.startsWith('/panel')
   ) {
     return null;

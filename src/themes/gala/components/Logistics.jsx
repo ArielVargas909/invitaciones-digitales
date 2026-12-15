@@ -1,8 +1,9 @@
 import { ShieldAlert, Gift, Hotel, Wifi, Hash } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 
 export default function Logistics() {
-  const { logistics, protocol, extras } = config;
+  const { logistics, protocol, extras } = useThemeConfig(config);
 
   return (
     <div className="flex flex-col justify-center h-full px-6 py-10 max-w-lg mx-auto w-full font-sans">

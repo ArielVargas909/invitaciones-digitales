@@ -114,9 +114,9 @@ export default function Gallery({ data = config }) {
           })}
         </div>
 
-        {activePhoto && (
+        {activePhoto && (data?.event || config.event)?.hashtag && (
           <p className="text-[11px] uppercase tracking-[0.24em] text-[#967334] mt-4">
-            {config.event.hashtag}
+            {(data?.event || config.event).hashtag}
           </p>
         )}
       </div>

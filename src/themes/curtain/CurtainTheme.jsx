@@ -2,6 +2,7 @@ import { memo, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gift } from 'lucide-react';
 import botanicalConfig from '../botanical/data/config.json';
+import { useThemeConfig } from '../themeContent';
 import TheaterCurtain from './TheaterCurtain';
 
 // SVG detallado y vistoso de Ave / Paloma Dorada en vuelo con plumas y brillo
@@ -231,7 +232,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
 
-  const eventData = botanicalConfig[tipoEvento] || botanicalConfig.boda || botanicalConfig;
+  const eventData = useThemeConfig(botanicalConfig[tipoEvento] || botanicalConfig.boda || botanicalConfig);
   const { event, locations = [], timeline = [], entertainment = {}, honorees = [], gallery = [], protocol = {} } = eventData;
 
   const totalSlides = 4;

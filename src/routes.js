@@ -15,6 +15,7 @@ const BirthdayPartyTheme = lazy(() => import('./themes/birthday-party/BirthdayPa
 const ChristmasGlobeTheme = lazy(() => import('./themes/christmas-globe/ChristmasGlobeTheme'));
 const PackTheme = lazy(() => import('./themes-pack/PackTheme'));
 const LiveInvitation = lazy(() => import('./pages/LiveInvitation'));
+const ExclusivePreview = lazy(() => import('./pages/ExclusivePreview'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const PanelApp = lazy(() => import('./panel/PanelApp'));
@@ -103,6 +104,12 @@ export const APP_ROUTES = [
     path: '/i/:slug',
     aliases: [],
     component: LiveInvitation,
+  },
+  {
+    // Vista previa de diseños exclusivos dentro del panel (iframe); sin datos no muestra nada
+    path: '/vista-previa',
+    aliases: [],
+    component: ExclusivePreview,
   },
   {
     path: '/privacidad',

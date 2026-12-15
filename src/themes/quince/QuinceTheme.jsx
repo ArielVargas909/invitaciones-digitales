@@ -2,6 +2,7 @@ import { memo, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gift } from 'lucide-react';
 import botanicalConfig from '../botanical/data/config.json';
+import { useThemeConfig } from '../themeContent';
 
 /**
  * Universo 3D de Flores en Canvas (basado en tu código de ejemplo):
@@ -380,7 +381,7 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
 
-  const eventData = botanicalConfig[tipoEvento] || botanicalConfig['15-anos'] || botanicalConfig.boda;
+  const eventData = useThemeConfig(botanicalConfig[tipoEvento] || botanicalConfig['15-anos'] || botanicalConfig.boda);
   const { event, locations = [], timeline = [], entertainment = {}, honorees = [], gallery = [], protocol = {} } = eventData;
 
   const quinceName = event?.title?.replace(/Mis 15 Años/i, '').trim() || 'Sofía';

@@ -1,10 +1,11 @@
 import { memo } from 'react';
 import { motion } from 'framer-motion';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 import useCountdown from '../../../hooks/useCountdown';
 
 const Countdown = memo(function Countdown() {
-  const { done, days, hours, minutes, seconds } = useCountdown(config.event.date);
+  const { done, days, hours, minutes, seconds } = useCountdown(useThemeConfig(config).event.date);
 
   const units = [
     ['Días', days],

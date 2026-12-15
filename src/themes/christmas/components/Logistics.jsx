@@ -1,5 +1,6 @@
 import { ShieldAlert, Gift, Car, Wifi, Hash, Shirt } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 
 function InfoCard({ icon: Icon, title, children, delay }) {
   return (
@@ -14,7 +15,7 @@ function InfoCard({ icon: Icon, title, children, delay }) {
 }
 
 export default function Logistics() {
-  const { logistics, protocol, extras } = config;
+  const { logistics, protocol, extras } = useThemeConfig(config);
 
   return (
     <section className="m-auto w-full max-w-lg px-6 py-6">

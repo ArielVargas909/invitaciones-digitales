@@ -1,8 +1,9 @@
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 import Countdown from './Countdown';
 
 export default function Hero() {
-  const { event, locations } = config;
+  const { event, locations } = useThemeConfig(config);
   const mainLocation = locations && locations[0];
   const formattedDate = new Date(event.date).toLocaleDateString('es-ES', {
     weekday: 'long',

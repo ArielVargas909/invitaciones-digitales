@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useReducedMotion } from '../../lib/motion.js';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import config from './data/config.json';
+import { useThemeConfig } from '../themeContent';
 import Decorations from './components/Decorations';
 import Hero from './components/Hero';
 import Logistics from './components/Logistics';
@@ -39,7 +40,7 @@ export default function BotanicalTheme({ tipoEvento = 'boda' }) {
   const prefersReducedMotion = useReducedMotion();
 
   // Selecciona dinámicamente los datos según la prop tipoEvento ('boda' | '15-anos' | 'graduacion' | 'cumpleanos')
-  const eventData = config[tipoEvento] || config.boda;
+  const eventData = useThemeConfig(config[tipoEvento] || config.boda);
   const variant = eventData.variant || 'crystal';
   const currentStyle = variantStyles[variant] || variantStyles.crystal;
   const CurrentSlideComponent = slides[currentSlide];

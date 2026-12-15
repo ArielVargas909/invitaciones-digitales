@@ -28,6 +28,7 @@ import {
 import { slugify } from '../lib/panelCsv';
 import { validateWhatsappPhone } from '../lib/rsvp';
 import DateTimeField from './DateTimeField';
+import { EDITABLE_EXCLUSIVE_IDS, PREVIEW_MESSAGE } from '../themes/themeContent';
 
 const InvitationEngine = lazy(() => import('../themes-pack/engine/InvitationEngine'));
 
@@ -174,8 +175,8 @@ export default function InvitationWizard({ user }) {
     });
   }, [templateCategory, templateSearch, themeSlug]);
 
-  // Diseños exclusivos del catálogo: se pueden elegir y editar, pero tienen un precio superior a los paquetes.
-  // La vista previa usa el tema del motor más parecido; el diseño exclusivo exacto se arma a mano al entregar.
+  // Diseños exclusivos del catálogo: se pueden elegir y editar (src/themes/ExclusiveInvitation.jsx),
+  // pero tienen un precio superior a los paquetes. theme_slug guarda un tema del motor parecido como respaldo.
   const exclusiveTemplates = useMemo(() => {
     const q = templateSearch.trim().toLowerCase();
     return TEMPLATES.filter((t) => {
@@ -235,16 +236,18 @@ export default function InvitationWizard({ user }) {
     return payload;
   };
 
-  const previewTheme = useMemo(() => {
+  // Contenido validado tal como se guardará (sirve para la vista previa del motor y de los diseños exclusivos)
+  const previewContent = useMemo(() => {
     try {
-      const raw = buildContentPayload();
-      const parsed = parseInvitationContent(raw);
-      return mergeThemeWithInvitation(baseTheme, parsed.ok ? parsed.data : {});
+      const parsed = parseInvitationContent(buildContentPayload());
+      return parsed.ok ? parsed.data : {};
     } catch {
-      return baseTheme;
+      return {};
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseTheme, kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, hostWhatsapp, rsvpMode, gallery, musicUrl]);
+  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId]);
+
+  const previewTheme = useMemo(() => mergeThemeWithInvitation(baseTheme, previewContent), [baseTheme, previewContent]);
 
   const handleNameChange = (val) => {
     setName(val);
@@ -350,6 +353,28 @@ export default function InvitationWizard({ user }) {
   };
 
   const selectedExclusive = exclusiveId ? TEMPLATES.find((t) => t.id === exclusiveId) || null : null;
+
+  // Vista previa de diseños exclusivos: iframe de celular (/vista-previa) que recibe los datos por postMessage
+  const previewExclusiveId = selectedExclusive && EDITABLE_EXCLUSIVE_IDS.has(selectedExclusive.id) ? selectedExclusive.id : null;
+  const previewFrameRef = useRef(null);
+  const previewMessageRef = useRef(null);
+  previewMessageRef.current = previewExclusiveId
+    ? { type: PREVIEW_MESSAGE, designId: previewExclusiveId, content: previewContent, watermark: !isPaid }
+    : null;
+
+  useEffect(() => {
+    const send = () => {
+      const frame = previewFrameRef.current?.contentWindow;
+      if (frame && previewMessageRef.current) frame.postMessage(previewMessageRef.current, window.location.origin);
+    };
+    const onMessage = (e) => {
+      if (e.origin !== window.location.origin || e.source !== previewFrameRef.current?.contentWindow) return;
+      if (e.data?.type === `${PREVIEW_MESSAGE}-ready`) send();
+    };
+    window.addEventListener('message', onMessage);
+    send(); // por si el iframe ya estaba listo y solo cambiaron los datos
+    return () => window.removeEventListener('message', onMessage);
+  }, [previewExclusiveId, previewContent, isPaid, step]);
 
   const handleSave = async (action, { priceAccepted = false } = {}) => {
     setError('');
@@ -476,7 +501,7 @@ export default function InvitationWizard({ user }) {
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#c82848]" aria-hidden="true" />
               <span>
                 <strong>{selectedExclusive.title}</strong> es un diseño exclusivo con <strong>precio superior a los paquetes ({EXCLUSIVE_PRICE_LABEL})</strong>.
-                Puedes editar todos los datos; la vista previa usa una plantilla parecida y el diseño exclusivo se arma a mano al entregar.
+                Puedes editar todos los datos y verlos en este diseño en la vista previa (Paso 4).
               </span>
             </div>
           )}
@@ -917,7 +942,17 @@ export default function InvitationWizard({ user }) {
                   </div>
                 }
               >
-                <InvitationEngine key={previewTheme.slug} theme={previewTheme} watermark={!isPaid} />
+                {previewExclusiveId ? (
+                  <iframe
+                    ref={previewFrameRef}
+                    key={previewExclusiveId}
+                    src="/vista-previa"
+                    title={`Vista previa: ${selectedExclusive.title}`}
+                    className="h-full w-full border-0 bg-black"
+                  />
+                ) : (
+                  <InvitationEngine key={previewTheme.slug} theme={previewTheme} watermark={!isPaid} />
+                )}
               </Suspense>
             </div>
           </div>

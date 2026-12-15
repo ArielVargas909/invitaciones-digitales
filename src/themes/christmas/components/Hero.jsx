@@ -1,9 +1,10 @@
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 import { ChristmasTree } from './Decorations';
 import Countdown from './Countdown';
 
 export default function Hero() {
-  const { event, locations } = config;
+  const { event, locations } = useThemeConfig(config);
   const main = locations?.[0];
   const date = new Date(event.date);
   const weekday = date.toLocaleDateString('es-ES', { weekday: 'long' });

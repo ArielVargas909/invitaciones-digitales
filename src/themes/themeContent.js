@@ -1,0 +1,170 @@
+import { createContext, useContext, useMemo } from 'react';
+
+/**
+ * Datos de una invitación real (los que se llenan en el panel) para los diseños exclusivos.
+ *
+ * Los diseños exclusivos (src/themes/*) traen sus textos de demostración en data/config.json.
+ * Cuando se muestran como invitación de un cliente (vista previa del panel o /i/:slug),
+ * <ExclusiveContentContext.Provider value={content}> les pasa el `content` validado con Zod
+ * y `useThemeConfig` traduce esos datos al formato de cada diseño.
+ *
+ * Sin Provider (las demos del catálogo) todo se ve exactamente igual que antes.
+ * Los datos de la demo que el panel no pide (padrinos, wifi, cuentas bancarias, etc.)
+ * se vacían para que nunca aparezcan en la invitación de un cliente.
+ */
+export const ExclusiveContentContext = createContext(null);
+
+/** Tipo de mensaje (postMessage) entre el panel y la página /vista-previa. */
+export const PREVIEW_MESSAGE = 'eyp-exclusive-preview';
+
+/** Diseños exclusivos que ya aceptan los datos del panel (deben coincidir con DESIGNS en ExclusiveInvitation.jsx). */
+export const EDITABLE_EXCLUSIVE_IDS = new Set([
+  'boda-botanica',
+  'boda-cortina',
+  'quince-magico',
+  'quince-gala',
+  'graduacion-academic',
+  'cumpleanos-fiesta',
+  'corporativo-ejecutivo',
+  'boda-marfil',
+  'graduacion-secundaria',
+  'navidad',
+  'navidad-esfera',
+  'cumpleanos-party',
+]);
+
+const DATE_FMT = new Intl.DateTimeFormat('es-BO', { day: 'numeric', month: 'long', year: 'numeric' });
+const TIME_FMT = new Intl.DateTimeFormat('es-BO', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+function mapsFallback(loc) {
+  return `https://maps.google.com/?q=${encodeURIComponent(`${loc.name} ${loc.address || ''}`.trim())}`;
+}
+
+function clientLocations(c) {
+  return (c.locations || []).map((loc) => ({
+    name: loc.name,
+    address: loc.address || '',
+    time: loc.time || '',
+    mapsUrl: loc.mapsUrl || mapsFallback(loc),
+  }));
+}
+
+/** Si el cliente no cargó itinerario, se arma uno con los lugares del evento. */
+function clientTimeline(c) {
+  if (c.timeline?.length) return c.timeline;
+  return (c.locations || [])
+    .filter((loc) => loc.time)
+    .map((loc) => ({ time: loc.time, activity: loc.name, description: loc.address || '' }));
+}
+
+/** "Sofía & Mateo" / "Sofía y Mateo" → ['Sofía', 'Mateo']; un solo nombre → ['Sofía', ''] */
+function splitCouple(name = '') {
+  const parts = name.split(/\s+(?:&|y)\s+/i);
+  if (parts.length >= 2) return [parts[0].trim(), parts.slice(1).join(' & ').trim()];
+  return [name.trim(), ''];
+}
+
+/** Formato común: academic, birthday-party, christmas, christmas-globe, corporate, gala, highschool-grad y botanical. */
+function adaptCommon(base, c) {
+  const event = base.event || {};
+  const name = c.name ?? event.title ?? '';
+  const hashtag = c.logistics?.hashtag || '';
+  const nextEvent = {
+    ...event,
+    type: c.kicker ?? event.type,
+    title: name,
+    date: c.date ?? event.date,
+    message: c.message ?? '',
+    hashtag,
+  };
+  // Campos propios de algunos diseños: se llenan con datos del panel o se vacían
+  if ('name' in event) nextEvent.name = name;
+  if ('graduate' in event) nextEvent.graduate = name;
+  if ('subtitle' in event) nextEvent.subtitle = c.sub ?? '';
+  if ('host' in event) nextEvent.host = c.sub ?? '';
+  if ('theme' in event) nextEvent.theme = c.sub ?? '';
+  if ('motto' in event) nextEvent.motto = c.sub ?? '';
+  if ('school' in event) nextEvent.school = '';
+  if ('age' in event) nextEvent.age = '';
+
+  const next = {
+    ...base,
+    event: nextEvent,
+    locations: c.locations?.length ? clientLocations(c) : base.locations,
+    timeline: clientTimeline(c),
+    entertainment: { music: c.music ?? [], games: c.games ?? [] },
+    honorees: c.honorees ?? [],
+    gallery: c.gallery ?? [],
+    logistics: {
+      rules: c.logistics?.rules ?? [],
+      ...(c.logistics?.dress ? { dressCode: c.logistics.dress } : {}),
+    },
+    protocol: { gifts: c.logistics?.gifts || '', accommodations: '' },
+    extras: hashtag ? { hashtag, wifi: '' } : null,
+  };
+  if (base.intro) next.intro = { ...base.intro, ...c.intro };
+  if (base.rsvp) next.rsvp = { ...base.rsvp, whatsapp: c.rsvp?.whatsapp || '', message: c.rsvp?.message || '', mode: c.rsvp?.mode || 'saved' };
+  if (base.music) next.music = { ...base.music, src: c.musicUrl || '' };
+  return next;
+}
+
+/** Formato de Boda Marfil (wedding): novios, padres y cuenta de regalos. */
+function adaptWedding(base, c) {
+  const event = base.event || {};
+  const [bride, groom] = c.name ? splitCouple(c.name) : [event.bride, event.groom];
+  const date = c.date ? new Date(c.date) : null;
+  const validDate = date && !Number.isNaN(date.getTime());
+  return {
+    ...base,
+    event: {
+      ...event,
+      type: c.kicker ?? event.type,
+      subtitle: c.sub ?? '',
+      bride,
+      groom,
+      connector: groom ? '&' : '',
+      date: c.date ?? event.date,
+      displayDate: validDate ? DATE_FMT.format(date) : event.displayDate,
+      displayTime: validDate ? `${TIME_FMT.format(date)} HRS` : event.displayTime,
+      city: c.locations?.[0]?.address || '',
+      hashtag: c.logistics?.hashtag || '',
+      message: c.message ?? '',
+    },
+    parents: { brideParents: [], groomParents: [], godparents: c.honorees ?? [] },
+    giftRegistry: null,
+    gallery: (c.gallery ?? []).map((url) => ({ url, caption: '' })),
+    itinerary: clientTimeline(c).map((t) => ({
+      time: t.time,
+      title: t.activity,
+      subtitle: '',
+      description: t.description || '',
+    })),
+    locations: c.locations?.length ? clientLocations(c) : base.locations,
+  };
+}
+
+const ADAPTERS = { common: adaptCommon, wedding: adaptWedding };
+
+/** Traduce el contenido del panel al formato de un diseño (sin React; se usa en pruebas). */
+export function adaptThemeConfig(baseConfig, content, kind = 'common') {
+  if (!content || !baseConfig) return baseConfig;
+  return (ADAPTERS[kind] || adaptCommon)(baseConfig, content);
+}
+
+/**
+ * Devuelve la configuración del diseño: la de la demo o, si hay una invitación real
+ * en el contexto, la misma estructura con los datos del cliente.
+ */
+export function useThemeConfig(baseConfig, kind = 'common') {
+  const content = useContext(ExclusiveContentContext);
+  return useMemo(() => {
+    return adaptThemeConfig(baseConfig, content, kind);
+  }, [baseConfig, content, kind]);
+}
+
+/** En /i/:slug: { slug, guestPass } para que la confirmación de asistencia se guarde de verdad. */
+export const ExclusiveLiveContext = createContext({ slug: null, guestPass: null });
+
+export function useExclusiveLive() {
+  return useContext(ExclusiveLiveContext);
+}

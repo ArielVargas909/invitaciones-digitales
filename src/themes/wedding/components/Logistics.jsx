@@ -5,8 +5,10 @@ import Countdown from './Countdown';
 
 export default function Logistics({ data = config }) {
   const event = data?.event || config.event;
-  const parents = data?.parents || config.parents;
-  const giftRegistry = data?.giftRegistry || config.giftRegistry;
+  // En una invitación real del panel `data` trae parents/giftRegistry vacíos a propósito: no se usan los de la demo
+  const parents = data ? data.parents : config.parents;
+  const giftRegistry = data ? data.giftRegistry : config.giftRegistry;
+  const hasParents = Boolean(parents?.brideParents?.length || parents?.groomParents?.length);
 
   const [blessingSent, setBlessingSent] = useState(false);
 
@@ -29,6 +31,7 @@ export default function Logistics({ data = config }) {
         </div>
 
         {/* Padres y Padrinos */}
+        {(hasParents || parents?.godparents?.length > 0) && (
         <div className="wedding-card wedding-stagger-names rounded-[28px] p-6 sm:p-8">
           <div className="flex items-center justify-center gap-2 text-[#967334] mb-4">
             <Users className="w-4 h-4" />
@@ -37,12 +40,13 @@ export default function Logistics({ data = config }) {
             </span>
           </div>
 
+          {hasParents && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-center">
             <div className="p-4 rounded-2xl bg-[#FAF6F0]/75 border border-[#D8A7B1]/35">
               <h3 className="wedding-serif text-lg font-semibold text-[#3B2E32] mb-2">
                 Padres de la Novia
               </h3>
-              {parents.brideParents.map((name, i) => (
+              {(parents.brideParents || []).map((name, i) => (
                 <p key={i} className="text-xs sm:text-sm text-[#5A464C] leading-relaxed">
                   {name}
                 </p>
@@ -53,13 +57,14 @@ export default function Logistics({ data = config }) {
               <h3 className="wedding-serif text-lg font-semibold text-[#3B2E32] mb-2">
                 Padres del Novio
               </h3>
-              {parents.groomParents.map((name, i) => (
+              {(parents.groomParents || []).map((name, i) => (
                 <p key={i} className="text-xs sm:text-sm text-[#5A464C] leading-relaxed">
                   {name}
                 </p>
               ))}
             </div>
           </div>
+          )}
 
           {parents.godparents?.length > 0 && (
             <div className="mt-4 pt-4 border-t border-[#C5A059]/25 text-center space-y-1">
@@ -71,9 +76,12 @@ export default function Logistics({ data = config }) {
             </div>
           )}
         </div>
+        )}
 
         {/* Detalle de Cariño y Brindis Interactivo */}
         <div className="wedding-card wedding-stagger-date rounded-[28px] p-6 sm:p-8 text-center">
+          {giftRegistry && (
+          <>
           <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#F4E3E6] text-[#B67686] mb-3">
             <Gift className="w-5 h-5" />
           </div>
@@ -89,6 +97,8 @@ export default function Logistics({ data = config }) {
             <p className="mt-0.5">{giftRegistry.accountHolder}</p>
             <p className="font-mono text-[#967334] mt-0.5">Cta: {giftRegistry.accountNumber}</p>
           </div>
+          </>
+          )}
 
           <div className="mt-5">
             <button

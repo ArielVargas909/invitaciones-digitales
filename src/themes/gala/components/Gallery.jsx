@@ -1,8 +1,9 @@
 import { Images, Crown } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 
 export default function Gallery() {
-  const { gallery, honorees } = config;
+  const { gallery, honorees } = useThemeConfig(config);
 
   return (
     <div className="flex flex-col justify-center h-full px-6 py-10 max-w-lg mx-auto w-full font-sans">

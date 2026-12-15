@@ -1,11 +1,13 @@
 import { MapPin, Navigation, Clock } from 'lucide-react';
 import config from '../data/config.json';
+import { useExclusiveLive, useThemeConfig } from '../../themeContent';
 import { PARTY_COLORS } from './Decorations';
 import LiveRsvpCard from '../../../themes-pack/engine/LiveRsvpCard';
 import '../../../themes-pack/engine/engine.css';
 
 export default function Location() {
-  const { event, locations, rsvp } = config;
+  const { event, locations, rsvp } = useThemeConfig(config);
+  const live = useExclusiveLive();
   const mainLocation = locations?.[0] ?? {};
 
   return (
@@ -45,10 +47,12 @@ export default function Location() {
       <div className="bp-rise mt-5" style={{ '--d': '480ms' }}>
         <LiveRsvpCard
           variant="party"
+          slug={live.slug}
+          guestPass={live.guestPass}
           hostWhatsapp={rsvp?.whatsapp ?? null}
           mode={rsvp?.mode ?? 'saved'}
           eventMeta={{
-            slug: 'cumpleanos-fiesta',
+            slug: live.slug || 'cumpleanos-fiesta',
             title: event?.title || 'Fiesta de cumpleaños',
             startIso: event?.date,
             locationName: mainLocation.name,

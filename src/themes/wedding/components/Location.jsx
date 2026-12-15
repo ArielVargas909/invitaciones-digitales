@@ -65,7 +65,7 @@ export default function Location({ data = config }) {
 
         <div className="wedding-card wedding-stagger-quote rounded-[24px] py-5 px-6 text-center">
           <p className="wedding-script text-3xl sm:text-4xl text-[#B67686]">
-            {event.bride} {event.connector || '&'} {event.groom}
+            {event.groom ? `${event.bride} ${event.connector || '&'} ${event.groom}` : event.bride}
           </p>
           <p className="text-[11px] uppercase tracking-[0.26em] text-[#967334] mt-1">
             ¡Te esperamos con mucho cariño!

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Snowflake } from 'lucide-react';
 import config from './data/config.json';
+import { useThemeConfig } from '../themeContent';
 import Decorations, { GlobeSnow } from './components/Decorations';
 import Intro from './components/Intro';
 import MusicPlayer from './components/MusicPlayer';
@@ -56,7 +57,7 @@ export default function ChristmasGlobeTheme() {
   const musicRef = useRef(null);
   const touchStart = useRef(null);
   const shakeTimer = useRef(null);
-  const music = config.music;
+  const music = useThemeConfig(config).music;
 
   const paginate = useCallback(
     (step) => {

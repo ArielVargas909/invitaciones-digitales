@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Gift, Sparkles } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 import { ConfettiLayer, useConfetti } from './Confetti';
 
 // Luces del árbol: [x, y, color]
@@ -72,7 +73,7 @@ export default function Intro({ onOpen, onTreeTap }) {
   const [opened, setOpened] = useState({});
   const [leaving, setLeaving] = useState(false);
   const timer = useRef(null);
-  const { intro } = config;
+  const { intro } = useThemeConfig(config);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 

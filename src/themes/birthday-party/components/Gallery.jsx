@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PartyPopper, Heart } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 import { PARTY_COLORS } from './Decorations';
 
 const TILTS = ['-4deg', '3deg', '2deg', '-3deg', '4deg', '-2deg'];
@@ -33,7 +34,7 @@ function Polaroid({ src, index }) {
 }
 
 export default function Gallery() {
-  const { gallery, honorees } = config;
+  const { gallery, honorees } = useThemeConfig(config);
 
   return (
     <section className="m-auto w-full max-w-lg px-6 py-4">

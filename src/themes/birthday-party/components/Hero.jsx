@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 import { ConfettiLayer, useConfetti } from './Confetti';
 import { PARTY_COLORS } from './Decorations';
 import Countdown from './Countdown';
@@ -73,7 +74,7 @@ const Cake = memo(function Cake({ blown }) {
   });
 
 export default function Hero() {
-  const { event, locations } = config;
+  const { event, locations } = useThemeConfig(config);
   const main = locations?.[0];
   const date = new Date(event.date);
   const weekday = date.toLocaleDateString('es-ES', { weekday: 'long' });
@@ -102,10 +103,12 @@ export default function Hero() {
 
       <div className="bp-rise relative flex items-center justify-center gap-3" style={{ '--d': '220ms' }}>
         <span className="bp-name">{event.name}</span>
-        <span className="bp-age" aria-label={`${event.age} años`}>
-          <b>{event.age}</b>
-          <small>años</small>
-        </span>
+        {event.age ? (
+          <span className="bp-age" aria-label={`${event.age} años`}>
+            <b>{event.age}</b>
+            <small>años</small>
+          </span>
+        ) : null}
       </div>
 
       {event.theme && (

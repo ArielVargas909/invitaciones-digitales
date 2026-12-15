@@ -76,10 +76,14 @@ export default function Hero({ data = config }) {
         <div className="wedding-stagger-names my-7 sm:my-9">
           <h1 className="wedding-script text-5xl sm:text-7xl text-[#3B2E32] leading-tight">
             <span className="block">{event.bride}</span>
-            <span className="inline-block my-1 text-3xl sm:text-4xl text-[#C5A059] font-normal">
-              {event.connector || '&'}
-            </span>
-            <span className="block">{event.groom}</span>
+            {event.groom && (
+              <>
+                <span className="inline-block my-1 text-3xl sm:text-4xl text-[#C5A059] font-normal">
+                  {event.connector || '&'}
+                </span>
+                <span className="block">{event.groom}</span>
+              </>
+            )}
           </h1>
         </div>
 

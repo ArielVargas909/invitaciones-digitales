@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import config from './data/config.json';
+import baseConfig from './data/config.json';
+import { useThemeConfig } from '../themeContent';
 import Decorations from './components/Decorations';
 import Hero from './components/Hero';
 import Logistics from './components/Logistics';
@@ -46,6 +47,7 @@ const depthVariants = {
 };
 
 export default function WeddingTheme() {
+  const config = useThemeConfig(baseConfig, 'wedding');
   const [[currentSlide, direction], setSlideState] = useState([0, 1]);
   const touchStartRef = useRef(null);
 

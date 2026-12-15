@@ -6,8 +6,10 @@ import { fetchGuestPass, fetchPublishedInvitation, isSupabaseConfigured } from '
 import { mergeThemeWithInvitation, parseInvitationContent } from '../lib/invitationContent';
 import { track } from '../landing-options/shared/analytics';
 import NotFound from '../components/NotFound';
+import { EDITABLE_EXCLUSIVE_IDS } from '../themes/themeContent';
 
 const InvitationEngine = lazy(() => import('../themes-pack/engine/InvitationEngine'));
+const ExclusiveInvitation = lazy(() => import('../themes/ExclusiveInvitation'));
 
 function StatusCard({ badge, title, description, actions }) {
   return (
@@ -109,11 +111,14 @@ export default function LiveInvitation() {
           template_slug: record.theme_slug,
           personalized: Boolean(guestPass),
         });
+        const exclusiveId = EDITABLE_EXCLUSIVE_IDS.has(parsed.data.exclusiveDesign) ? parsed.data.exclusiveDesign : null;
         setState({
           status: 'ready',
           theme: mergedTheme,
           guestPass,
           errorText: '',
+          exclusiveId,
+          content: parsed.data,
         });
       } catch {
         if (!cancelled) {
@@ -205,6 +210,20 @@ export default function LiveInvitation() {
           </>
         }
       />
+    );
+  }
+
+  if (state.exclusiveId) {
+    return (
+      <Suspense fallback={<div style={{ minHeight: '100dvh', background: '#0a0a0a' }} />}>
+        <ExclusiveInvitation
+          key={slug}
+          designId={state.exclusiveId}
+          content={state.content}
+          liveSlug={slug}
+          guestPass={state.guestPass}
+        />
+      </Suspense>
     );
   }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ShieldAlert, Gift, Hotel, Wifi, Hash, Shirt, PartyPopper } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 import { CapIcon } from './Decorations';
 
 const POP_COLORS = ['#F5C84C', '#FFE08A', '#E8ECF8', '#7F9BFF'];
@@ -37,7 +38,7 @@ function InfoCard({ icon: Icon, title, children, delay }) {
 }
 
 export default function Logistics() {
-  const { logistics, protocol, extras } = config;
+  const { logistics, protocol, extras } = useThemeConfig(config);
   const [burst, setBurst] = useState(0);
   const clearTimer = useRef(null);
 

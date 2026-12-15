@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Gift } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 import { ConfettiLayer, useConfetti } from './Confetti';
 
 export default function Intro({ onOpen }) {
@@ -9,7 +10,7 @@ export default function Intro({ onOpen }) {
   const [bursts, fire] = useConfetti();
   const giftRef = useRef(null);
   const timers = useRef([]);
-  const { intro, event } = config;
+  const { intro, event } = useThemeConfig(config);
 
   useEffect(() => {
     const pending = timers.current;

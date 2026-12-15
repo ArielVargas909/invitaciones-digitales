@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import config from '../data/config.json';
+import { useThemeConfig } from '../../themeContent';
 import Countdown from './Countdown';
 import { QuinceaneraSilhouetteSVG } from '../../botanical/components/InteractiveExperience';
 
@@ -37,7 +38,7 @@ const ButterflySVG = ({ className }) => (
 );
 
 export default function Hero() {
-  const { event, locations } = config;
+  const { event, locations } = useThemeConfig(config);
   const mainLocation = locations && locations[1] ? locations[1] : locations?.[0];
 
   const dressColors = [
