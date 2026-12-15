@@ -65,13 +65,14 @@ function splitCouple(name = '') {
 }
 
 /** Formato común: academic, birthday-party, christmas, christmas-globe, corporate, gala, highschool-grad y botanical. */
-function adaptCommon(base, c) {
+function adaptCommon(base, c, { keepType = false } = {}) {
   const event = base.event || {};
   const name = c.name ?? event.title ?? '';
   const hashtag = c.logistics?.hashtag || '';
   const nextEvent = {
     ...event,
-    type: c.kicker ?? event.type,
+    // Botánica y Cortina usan el tipo como sustantivo ("Nuestra celebración de boda"): ahí se conserva
+    type: keepType ? event.type : c.kicker ?? event.type,
     title: name,
     date: c.date ?? event.date,
     message: c.message ?? '',
@@ -81,7 +82,8 @@ function adaptCommon(base, c) {
   if ('name' in event) nextEvent.name = name;
   if ('graduate' in event) nextEvent.graduate = name;
   if ('subtitle' in event) nextEvent.subtitle = c.sub ?? '';
-  if ('host' in event) nextEvent.host = c.sub ?? '';
+  // Navidad muestra "Te invita la {host}": el panel no pide anfitrión, así que se oculta
+  if ('host' in event) nextEvent.host = '';
   if ('theme' in event) nextEvent.theme = c.sub ?? '';
   if ('motto' in event) nextEvent.motto = c.sub ?? '';
   if ('school' in event) nextEvent.school = '';
@@ -92,11 +94,16 @@ function adaptCommon(base, c) {
     event: nextEvent,
     locations: c.locations?.length ? clientLocations(c) : base.locations,
     timeline: clientTimeline(c),
-    entertainment: { music: c.music ?? [], games: c.games ?? [] },
+    // undefined (no {} vacío): así los diseños ocultan la tarjeta "Entretenimiento"
+    entertainment: c.music?.length || c.games?.length ? { music: c.music ?? [], games: c.games ?? [] } : undefined,
     honorees: c.honorees ?? [],
     gallery: c.gallery ?? [],
     logistics: {
-      rules: c.logistics?.rules ?? [],
+      // Los diseños que no tienen campo de vestimenta la muestran como una indicación más
+      rules: [
+        ...(c.logistics?.dress && !('dressCode' in (base.logistics || {})) ? [`Código de vestimenta: ${c.logistics.dress}`] : []),
+        ...(c.logistics?.rules ?? []),
+      ],
       ...(c.logistics?.dress ? { dressCode: c.logistics.dress } : {}),
     },
     protocol: { gifts: c.logistics?.gifts || '', accommodations: '' },
@@ -143,7 +150,11 @@ function adaptWedding(base, c) {
   };
 }
 
-const ADAPTERS = { common: adaptCommon, wedding: adaptWedding };
+const ADAPTERS = {
+  common: adaptCommon,
+  botanical: (base, c) => adaptCommon(base, c, { keepType: true }),
+  wedding: adaptWedding,
+};
 
 /** Traduce el contenido del panel al formato de un diseño (sin React; se usa en pruebas). */
 export function adaptThemeConfig(baseConfig, content, kind = 'common') {

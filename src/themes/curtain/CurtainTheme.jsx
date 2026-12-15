@@ -232,7 +232,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
 
-  const eventData = useThemeConfig(botanicalConfig[tipoEvento] || botanicalConfig.boda || botanicalConfig);
+  const eventData = useThemeConfig(botanicalConfig[tipoEvento] || botanicalConfig.boda || botanicalConfig, 'botanical');
   const { event, locations = [], timeline = [], entertainment = {}, honorees = [], gallery = [], protocol = {} } = eventData;
 
   const totalSlides = 4;

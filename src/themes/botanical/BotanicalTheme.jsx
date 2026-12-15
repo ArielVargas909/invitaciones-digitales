@@ -40,7 +40,7 @@ export default function BotanicalTheme({ tipoEvento = 'boda' }) {
   const prefersReducedMotion = useReducedMotion();
 
   // Selecciona dinámicamente los datos según la prop tipoEvento ('boda' | '15-anos' | 'graduacion' | 'cumpleanos')
-  const eventData = useThemeConfig(config[tipoEvento] || config.boda);
+  const eventData = useThemeConfig(config[tipoEvento] || config.boda, 'botanical');
   const variant = eventData.variant || 'crystal';
   const currentStyle = variantStyles[variant] || variantStyles.crystal;
   const CurrentSlideComponent = slides[currentSlide];
