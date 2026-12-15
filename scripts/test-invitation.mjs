@@ -100,12 +100,35 @@ test('invitación incompleta: los campos vacíos no muestran datos de la demo', 
   assert.deepEqual(c.honorees, []);
   assert.deepEqual(c.gallery, []);
   assert.deepEqual(c.logistics, {});
-  // Sin itinerario cargado: se arma con el lugar (nunca el programa de la demo)
-  assert.deepEqual(c.timeline, [{ time: '19:00 hrs', activity: 'Quinta Los Olivos', description: 'Km 7' }]);
+  // Sin cronograma cargado: vacío (nunca se inventa con el lugar ni con el programa de la demo)
+  assert.deepEqual(c.timeline, []);
   // Sin lugar: lista vacía, no los lugares de la demo
   const sinLugar = mergeThemeWithInvitation(baseTheme, parseInvitationContent({ name: 'Ana' }).data).content;
   assert.deepEqual(sinLugar.locations, []);
   assert.deepEqual(sinLugar.timeline, []);
+});
+
+test('cronograma: la hora es opcional y se guarda tal cual', () => {
+  const res = parseInvitationContent({
+    name: 'Promo 2027',
+    timeline: [
+      { activity: 'Entrada de graduados', time: '19:00 hrs', description: 'Recibimos a la promoción' },
+      { activity: 'Cena de gala' },
+      { activity: 'Baile', time: '', description: '' },
+    ],
+  });
+  assert.equal(res.ok, true);
+  const c = mergeThemeWithInvitation(baseTheme, res.data).content;
+  assert.deepEqual(c.timeline, [
+    { activity: 'Entrada de graduados', time: '19:00 hrs', description: 'Recibimos a la promoción' },
+    { activity: 'Cena de gala', time: '', description: '' },
+    { activity: 'Baile', time: '', description: '' },
+  ]);
+  // El nombre de la actividad sigue siendo obligatorio
+  assert.equal(parseInvitationContent({ timeline: [{ activity: '', time: '19:00 hrs' }] }).ok, false);
+  // Máximo 12 actividades
+  const muchas = Array.from({ length: 13 }, (_, i) => ({ activity: `Actividad ${i + 1}` }));
+  assert.equal(parseInvitationContent({ timeline: muchas }).ok, false);
 });
 
 // --- Casos inválidos ---

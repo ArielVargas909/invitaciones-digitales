@@ -16,11 +16,13 @@ export default function Itinerary() {
         <ol className="cg-timeline">
           {timeline.map((item, i) => (
             <li key={i} className="cg-tl-item cg-rise" style={{ '--d': `${100 + i * 110}ms`, '--i': i }}>
-              <p className="cg-xs cg-gold flex items-center gap-1 font-bold">
-                <Clock className="cg-ico" /> {item.time}
-              </p>
+              {item.time && (
+                <p className="cg-xs cg-gold flex items-center gap-1 font-bold">
+                  <Clock className="cg-ico" /> {item.time}
+                </p>
+              )}
               <p className="cg-sm font-bold">{item.activity}</p>
-              <p className="cg-xs cg-muted">{item.description}</p>
+              {item.description && <p className="cg-xs cg-muted">{item.description}</p>}
             </li>
           ))}
         </ol>

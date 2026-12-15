@@ -28,6 +28,7 @@ import {
 import { slugify } from '../lib/panelCsv';
 import { validateWhatsappPhone } from '../lib/rsvp';
 import DateTimeField from './DateTimeField';
+import TimelineEditor, { firstRowWithoutName, newTimelineRow, timelineFromRows } from './TimelineEditor';
 import { EDITABLE_EXCLUSIVE_IDS, PREVIEW_MESSAGE } from '../themes/themeContent';
 
 const InvitationEngine = lazy(() => import('../themes-pack/engine/InvitationEngine'));
@@ -99,6 +100,8 @@ export default function InvitationWizard({ user }) {
   const [locTime, setLocTime] = useState('18:30 hrs');
   const [locMapsUrl, setLocMapsUrl] = useState('');
   const [dress, setDress] = useState('');
+  // Cronograma opcional: filas del editor (vacío = la sección no aparece en la invitación)
+  const [timelineRows, setTimelineRows] = useState([]);
   const [hostWhatsapp, setHostWhatsapp] = useState('');
   const [rsvpMode, setRsvpMode] = useState('saved');
 
@@ -146,6 +149,7 @@ export default function InvitationWizard({ user }) {
           setLocMapsUrl(firstLoc.mapsUrl || '');
         }
         setDress(c.logistics?.dress || '');
+        setTimelineRows(Array.isArray(c.timeline) ? c.timeline.map((item) => newTimelineRow(item)) : []);
         setHostWhatsapp(c.rsvp?.whatsapp || '');
         setRsvpMode(c.rsvp?.mode === 'whatsapp' ? 'whatsapp' : 'saved');
         setGallery(Array.isArray(c.gallery) ? c.gallery : []);
@@ -211,6 +215,10 @@ export default function InvitationWizard({ user }) {
     if (dress.trim()) {
       payload.logistics = { dress: dress.trim() };
     }
+    const timeline = timelineFromRows(timelineRows);
+    if (timeline.length > 0) {
+      payload.timeline = timeline;
+    }
     if (hostWhatsapp.trim()) {
       const check = validateWhatsappPhone(hostWhatsapp);
       if (!check.ok) {
@@ -245,7 +253,7 @@ export default function InvitationWizard({ user }) {
       return {};
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId]);
+  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, timelineRows, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId]);
 
   const previewTheme = useMemo(() => mergeThemeWithInvitation(baseTheme, previewContent), [baseTheme, previewContent]);
 
@@ -387,6 +395,13 @@ export default function InvitationWizard({ user }) {
     const cleanSlug = slugify(slug || name);
     if (cleanSlug.length < 3) {
       setError('Define un enlace (slug) de al menos 3 caracteres en el Paso 2.');
+      setStep(2);
+      return;
+    }
+
+    const rowWithoutName = firstRowWithoutName(timelineRows);
+    if (rowWithoutName) {
+      setError(`Cronograma: escribe el nombre de la actividad ${rowWithoutName} o bórrala.`);
       setStep(2);
       return;
     }
@@ -807,6 +822,8 @@ export default function InvitationWizard({ user }) {
               />
             </div>
           </div>
+
+          <TimelineEditor rows={timelineRows} onChange={setTimelineRows} />
         </div>
       )}
 

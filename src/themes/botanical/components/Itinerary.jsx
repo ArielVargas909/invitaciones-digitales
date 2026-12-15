@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Clock, Music, PartyPopper } from 'lucide-react';
 import config from '../data/config.json';
+import { joinTitle } from '../../themeContent';
 
 export default function Itinerary({ data }) {
   const activeData = data || config.boda || config;
@@ -14,7 +15,7 @@ export default function Itinerary({ data }) {
           Programa del Día
         </p>
         <h2 className="font-script text-4xl md:text-5xl botanical-accent">
-          Itinerario & Fiesta
+          {joinTitle(' & ', [timeline?.length > 0, 'Itinerario'], [entertainment?.music?.length > 0 || entertainment?.games?.length > 0, 'Fiesta'])}
         </h2>
       </div>
 
@@ -36,10 +37,12 @@ export default function Itinerary({ data }) {
               />
 
               <div className="botanical-card p-4 rounded-2xl shadow-sm">
-                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider botanical-accent mb-1">
-                  <Clock className="w-3.5 h-3.5 shrink-0" />
-                  <span>{item.time}</span>
-                </div>
+                {item.time && (
+                  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider botanical-accent mb-1">
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <span>{item.time}</span>
+                  </div>
+                )}
                 <h3 className="font-serif font-semibold text-base md:text-lg leading-snug">
                   {item.activity}
                 </h3>

@@ -22,12 +22,14 @@ export default function Itinerary() {
               style={{ '--d': `${100 + i * 120}ms`, '--c': PARTY_COLORS[i % 6] }}
             >
               <div className="bp-card">
-                <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[color:var(--c)]">
-                  <Clock className="h-3.5 w-3.5" />
-                  {item.time}
-                </p>
+                {item.time && (
+                  <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[color:var(--c)]">
+                    <Clock className="h-3.5 w-3.5" />
+                    {item.time}
+                  </p>
+                )}
                 <h3 className="bp-card-title">{item.activity}</h3>
-                <p className="bp-text mt-0.5">{item.description}</p>
+                {item.description && <p className="bp-text mt-0.5">{item.description}</p>}
               </div>
             </li>
           ))}

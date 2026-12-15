@@ -17,12 +17,14 @@ export default function Itinerary() {
           {timeline.map((item, i) => (
             <li key={i} className="hsg-tl-item hsg-rise" style={{ '--d': `${100 + i * 120}ms` }}>
               <div className="hsg-card p-3.5">
-                <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[color:var(--hsg-gold)]">
-                  <Clock className="h-3.5 w-3.5" />
-                  <span>{item.time}</span>
-                </div>
+                {item.time && (
+                  <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[color:var(--hsg-gold)]">
+                    <Clock className="h-3.5 w-3.5" />
+                    <span>{item.time}</span>
+                  </div>
+                )}
                 <h3 className="font-display text-base font-bold">{item.activity}</h3>
-                <p className="mt-0.5 text-xs text-[color:var(--hsg-silver)]">{item.description}</p>
+                {item.description && <p className="mt-0.5 text-xs text-[color:var(--hsg-silver)]">{item.description}</p>}
               </div>
             </li>
           ))}

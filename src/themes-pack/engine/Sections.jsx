@@ -215,11 +215,13 @@ export function Itinerary({ t }) {
         {c.timeline.map((item, i) => (
           <li key={i} className="eng-tl-item eng-rise" style={{ '--d': `${100 + i * 110}ms`, '--i': i }}>
             <div className="eng-card">
-              <p className="flex items-center gap-1.5 text-xs font-bold text-[color:var(--e-accent)]">
-                <Clock className="h-3.5 w-3.5" /> {item.time}
-              </p>
+              {item.time && (
+                <p className="flex items-center gap-1.5 text-xs font-bold text-[color:var(--e-accent)]">
+                  <Clock className="h-3.5 w-3.5" /> {item.time}
+                </p>
+              )}
               <p className="eng-card-title mt-0.5">{item.activity}</p>
-              <p className="eng-soft eng-text">{item.description}</p>
+              {item.description && <p className="eng-soft eng-text">{item.description}</p>}
             </div>
           </li>
         ))}
@@ -266,12 +268,14 @@ export function Location({ t, guestPass = null, liveSlug = null }) {
       {c.locations.map((loc, i) => (
         <div key={i} className="eng-card eng-rise" style={{ '--d': `${100 + i * 140}ms` }}>
           <p className="eng-card-title">{loc.name}</p>
-          <p className="eng-text mt-1 flex items-center justify-center gap-1.5">
+          <p className="eng-text mt-1 flex items-center justify-center gap-1.5 [overflow-wrap:anywhere]">
             <MapPin className="eng-ico" aria-hidden="true" /> {loc.address}
           </p>
-          <p className="eng-soft eng-text mt-1 flex items-center justify-center gap-1.5">
-            <Clock className="eng-ico" aria-hidden="true" /> {loc.time}
-          </p>
+          {loc.time && (
+            <p className="eng-soft eng-text mt-1 flex items-center justify-center gap-1.5">
+              <Clock className="eng-ico" aria-hidden="true" /> {loc.time}
+            </p>
+          )}
           <a href={loc.mapsUrl} target="_blank" rel="noopener noreferrer" className="eng-btn mt-3">
             <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
             Ver en Google Maps

@@ -49,12 +49,9 @@ function clientLocations(c) {
   }));
 }
 
-/** Si el cliente no cargó itinerario, se arma uno con los lugares del evento. */
+/** Cronograma del cliente tal cual: vacío si no cargó ninguno (nunca se arma con el lugar). */
 function clientTimeline(c) {
-  if (c.timeline?.length) return c.timeline;
-  return (c.locations || [])
-    .filter((loc) => loc.time)
-    .map((loc) => ({ time: loc.time, activity: loc.name, description: loc.address || '' }));
+  return (c.timeline || []).map((item) => ({ ...item, time: item.time || '', description: item.description || '' }));
 }
 
 /** "Sofía & Mateo" / "Sofía y Mateo" → ['Sofía', 'Mateo']; un solo nombre → ['Sofía', ''] */
@@ -171,6 +168,26 @@ export function useThemeConfig(baseConfig, kind = 'common') {
   return useMemo(() => {
     return adaptThemeConfig(baseConfig, content, kind);
   }, [baseConfig, content, kind]);
+}
+
+/**
+ * Título de una sección según los datos que existen: une solo las partes con contenido.
+ * joinTitle(' & ', [fotos, 'Galería'], [padrinos, 'Padrinos de Honor'])
+ *   → 'Galería & Padrinos de Honor' | 'Galería' | 'Padrinos de Honor'
+ * Si ninguna parte tiene datos (o en la demo, donde están todas) queda el título completo.
+ */
+export function joinTitle(separator, ...parts) {
+  const shown = parts.filter(([has]) => has);
+  return (shown.length ? shown : parts).map(([, text]) => text).join(separator);
+}
+
+/** Datos de logística (vestimenta, indicaciones, hashtag) y de protocolo (regalos, hospedaje). */
+export function logisticsParts(cfg) {
+  const { logistics, protocol, extras } = cfg || {};
+  return {
+    hasLogistics: Boolean(logistics?.dressCode || logistics?.rules?.length || extras?.hashtag || extras?.wifi),
+    hasProtocol: Boolean(protocol?.gifts || protocol?.accommodations),
+  };
 }
 
 /** ¿La sección tiene algo que mostrar? (formato común y el de Boda Marfil) */

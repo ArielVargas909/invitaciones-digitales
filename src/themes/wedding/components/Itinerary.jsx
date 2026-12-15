@@ -41,9 +41,11 @@ export default function Itinerary({ data = config }) {
 
                 <div className="rounded-2xl bg-[#FAF6F0]/90 border border-[#D8A7B1]/35 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="px-3 py-1 rounded-full bg-[#F4E3E6] text-[#967334] text-[11px] uppercase tracking-[0.2em] font-semibold">
-                      {step.time}
-                    </span>
+                    {step.time && (
+                      <span className="px-3 py-1 rounded-full bg-[#F4E3E6] text-[#967334] text-[11px] uppercase tracking-[0.2em] font-semibold">
+                        {step.time}
+                      </span>
+                    )}
                     <span className="text-[11px] uppercase tracking-[0.18em] text-[#756268]">
                       {step.subtitle}
                     </span>

@@ -1,6 +1,6 @@
 import { Clock, Music, Sparkles } from 'lucide-react';
 import config from '../data/config.json';
-import { useThemeConfig } from '../../themeContent';
+import { useThemeConfig, joinTitle } from '../../themeContent';
 
 export default function Itinerary() {
   const { timeline, entertainment } = useThemeConfig(config);
@@ -9,20 +9,22 @@ export default function Itinerary() {
     <div className="flex flex-col justify-center h-full px-6 py-10 max-w-lg mx-auto w-full font-sans">
       <div className="text-center mb-6">
         <p className="text-xs uppercase tracking-[0.25em] gala-accent mb-1">Noche Inolvidable</p>
-        <h2 className="font-serif text-3xl">Cronograma & Show</h2>
+        <h2 className="font-serif text-3xl">{joinTitle(' & ', [timeline?.length > 0, 'Cronograma'], [entertainment?.music?.length > 0 || entertainment?.games?.length > 0, 'Show'])}</h2>
       </div>
 
       {timeline && timeline.length > 0 && (
         <div className="space-y-3 mb-5">
           {timeline.map((item, index) => (
             <div key={index} className="gala-card p-4 rounded-xl flex items-start gap-3">
-              <div className="flex items-center gap-1.5 text-xs font-bold gala-accent shrink-0 mt-0.5">
-                <Clock className="w-4 h-4" />
-                <span>{item.time}</span>
-              </div>
+              {item.time && (
+                <div className="flex items-center gap-1.5 text-xs font-bold gala-accent shrink-0 mt-0.5">
+                  <Clock className="w-4 h-4" />
+                  <span>{item.time}</span>
+                </div>
+              )}
               <div>
                 <h3 className="font-serif font-semibold text-base">{item.activity}</h3>
-                <p className="text-xs opacity-80 mt-0.5">{item.description}</p>
+                {item.description && <p className="text-xs opacity-80 mt-0.5">{item.description}</p>}
               </div>
             </div>
           ))}

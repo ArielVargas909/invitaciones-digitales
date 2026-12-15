@@ -50,7 +50,8 @@ const locationSchema = z.object({
 });
 
 const timelineItemSchema = z.object({
-  time: z.string().trim().min(1).max(40),
+  // Hora opcional: una actividad sin hora se muestra solo con su nombre
+  time: z.string().trim().max(40).default(''),
   activity: z.string().trim().min(1).max(120),
   description: z.string().trim().max(260).default(''),
 });
@@ -146,10 +147,8 @@ export function mergeThemeWithInvitation(baseTheme, validContent) {
     : // Sin lugar cargado: lista vacía (nunca los lugares de la demo)
       [];
 
-  // Si el cliente no cargó itinerario, se arma con los lugares que tienen hora (nunca el de la demo)
-  const timeline =
-    validContent.timeline ??
-    locations.filter((loc) => loc.time).map((loc) => ({ time: loc.time, activity: loc.name, description: loc.address || '' }));
+  // Cronograma: solo el que cargó el cliente. Nunca se inventa con el lugar ni con el de la demo
+  const timeline = validContent.timeline ?? [];
 
   return {
     ...baseTheme,
