@@ -30,3 +30,8 @@ supabase/.branches
 *.njsproj
 *.sln
 *.sw?
+
+# Capturas y reportes de revisión con Playwright (no se suben)
+capturas/
+test-results/
+playwright-report/
