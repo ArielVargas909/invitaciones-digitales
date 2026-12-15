@@ -21,6 +21,7 @@ const ADMIN = '11111111-1111-4111-8111-111111111111';
 const REQ_ID = '44444444-4444-4444-8444-444444444444';
 let calls = [];
 let recentDup = false;
+let recentRows = []; // pedidos del mismo WhatsApp en los últimos 10 min
 let hourCount = 0;
 let pushStatus = 201;
 
@@ -30,7 +31,10 @@ globalThis.fetch = async (url, init = {}) => {
   const res = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
   if (u.endsWith('/auth/v1/user')) return res({ id: ADMIN });
   if (u.includes('/rest/v1/organizers?id=eq.' + ADMIN)) return res([{ is_admin: true }]);
-  if (u.includes('/rest/v1/invitation_requests?select=id&whatsapp=eq.')) return res(recentDup ? [{ id: 'x' }] : []);
+  if (u.includes('/rest/v1/invitation_requests?select=id,package_id,event_type,notes,extra_animations&whatsapp=eq.')) {
+    const same = { id: 'x', package_id: 'interactiva', event_type: 'Boda', notes: 'hola', extra_animations: true };
+    return res(recentDup ? [same] : recentRows);
+  }
   if (u.includes('/rest/v1/invitation_requests?select=id&created_at')) return res(Array.from({ length: hourCount }, (_, i) => ({ id: i })));
   if (u.includes('/rest/v1/invitation_requests?select=id,created_at')) return res([{ id: REQ_ID, status: 'new' }, { id: 'b', status: 'done' }]);
   if (u.includes('/rest/v1/invitation_requests') && init.method === 'POST') return new Response(null, { status: 201 });
@@ -89,10 +93,15 @@ await run('honeypot se ignora sin guardar', async () => {
   assert.equal(r.status, 200);
   assert.ok(!calls.some((c) => c.method === 'POST'));
 });
-await run('límites: repetido por WhatsApp y exceso por hora', async () => {
+await run('límites: pedido idéntico repetido, 5 por WhatsApp en 10 min y exceso por hora', async () => {
   recentDup = true;
   assert.equal((await requestInvitation(ctxOf(pub(good)))).status, 429);
-  recentDup = false; hourCount = 41;
+  // Mismo WhatsApp pero otro paquete: es un pedido nuevo y se guarda
+  assert.equal((await requestInvitation(ctxOf(pub({ ...good, package_id: 'premium' })))).status, 200);
+  recentDup = false;
+  recentRows = Array.from({ length: 5 }, (_, i) => ({ id: i, package_id: 'basica', event_type: 'Otro', notes: '', extra_animations: false }));
+  assert.equal((await requestInvitation(ctxOf(pub(good)))).status, 429);
+  recentRows = []; hourCount = 41;
   assert.equal((await requestInvitation(ctxOf(pub(good)))).status, 429);
   hourCount = 0;
 });

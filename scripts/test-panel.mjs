@@ -100,12 +100,12 @@ await test('buildGuestWhatsappMessage incluye nombre, cupo y enlace personalizad
   assert.ok(msg.includes('?g=abc123token456789'));
 });
 
-await test('imagen > 2 MB (3.5 MB) se comprime por debajo de 2 MB antes de subir', async () => {
+await test('foto pesada (3.5 MB) se comprime a WebP por debajo de 200 KB antes de subir', async () => {
   const bigFile = { type: 'image/jpeg', size: 3.5 * 1024 * 1024 };
   const compressed = await compressImageInBrowser(bigFile, {
     encoder: async (_file, { quality }) => ({
       type: 'image/webp',
-      size: Math.round(quality * 900 * 1024),
+      size: Math.round(quality * 240 * 1024), // con calidad 0.7 baja de 180 KB
     }),
   });
   assert.ok(compressed.size < MAX_IMAGE_BYTES);
@@ -113,14 +113,14 @@ await test('imagen > 2 MB (3.5 MB) se comprime por debajo de 2 MB antes de subir
   assert.deepEqual(computeFitDimensions(4000, 3000, 1600), { width: 1600, height: 1200 });
 });
 
-await test('imagen > 2 MB que no logra bajar de 2 MB (o > 15 MB / MIME inválido) se rechaza', async () => {
+await test('foto que no logra bajar de 200 KB (o > 15 MB / MIME inválido) se rechaza', async () => {
   const uncompressible = { type: 'image/png', size: 4 * 1024 * 1024 };
   await assert.rejects(
     () =>
       compressImageInBrowser(uncompressible, {
         encoder: async () => ({ type: 'image/webp', size: 2.5 * 1024 * 1024 }),
       }),
-    /2 MB/
+    /200 KB/
   );
 
   await assert.rejects(
