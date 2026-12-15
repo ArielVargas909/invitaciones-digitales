@@ -254,6 +254,33 @@
   border: 1px solid color-mix(in srgb, var(--e-accent) 45%, transparent);
   background: linear-gradient(135deg, color-mix(in srgb, var(--e-accent) 28%, transparent), color-mix(in srgb, var(--e-accent2) 28%, transparent));
 }
+/* Galería adaptable: el alto de cada foto depende de cuántas hay, para no dejar huecos */
+.eng-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.eng-gallery--xl .eng-photo {
+  height: min(22rem, 52vh);
+}
+.eng-gallery--lg .eng-photo {
+  height: min(15rem, 40vh);
+}
+.eng-gallery--md .eng-photo {
+  height: min(9.5rem, 24vh);
+}
+.eng-gallery--sm .eng-photo {
+  height: min(7rem, 17vh);
+}
+.eng-photo--wide {
+  grid-column: 1 / -1;
+}
+.eng-gallery--md .eng-photo--wide {
+  height: min(12rem, 28vh);
+}
+.eng-gallery--sm .eng-photo--wide {
+  height: min(9rem, 21vh);
+}
 .eng-photo img {
   width: 100%;
   height: 100%;

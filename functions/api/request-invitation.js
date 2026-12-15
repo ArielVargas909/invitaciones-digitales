@@ -46,15 +46,25 @@ export async function onRequestPost(context) {
       headers: serviceHeaders(ctx, { 'content-type': 'application/json', ...(init.headers || {}) }),
     });
 
-  // Límites: 1 solicitud por WhatsApp cada 10 min y 40 en total por hora
+  // Límites anti-spam:
+  //  - solo se bloquea un pedido IDÉNTICO (mismo WhatsApp, paquete, tipo de evento y notas) repetido en 10 min
+  //    (doble clic o reenvío). Si el cliente cambia de paquete o de evento, es un pedido nuevo y se guarda.
+  //  - máx. 5 pedidos por WhatsApp cada 10 min y 40 en total por hora
   const since10 = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const since60 = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const [dupRes, hourRes] = await Promise.all([
-    rest(`invitation_requests?select=id&whatsapp=eq.${whatsapp}&created_at=gte.${encodeURIComponent(since10)}&limit=1`),
+    rest(
+      `invitation_requests?select=id,package_id,event_type,notes,extra_animations&whatsapp=eq.${whatsapp}&created_at=gte.${encodeURIComponent(since10)}&limit=10`
+    ),
     rest(`invitation_requests?select=id&created_at=gte.${encodeURIComponent(since60)}&limit=41`),
   ]);
   if (!dupRes.ok || !hourRes.ok) return json({ error: 'no_se_pudo_guardar' }, 424);
-  if ((await dupRes.json()).length > 0) return json({ error: 'solicitud_reciente' }, 429);
+  const recent = await dupRes.json();
+  const identical = recent.some(
+    (r) => r.package_id === packageId && r.event_type === eventType && r.notes === notes && r.extra_animations === extra
+  );
+  if (identical) return json({ error: 'solicitud_repetida' }, 429);
+  if (recent.length >= 5) return json({ error: 'solicitud_reciente' }, 429);
   if ((await hourRes.json()).length > 40) return json({ error: 'demasiadas_solicitudes' }, 429);
 
   const ins = await rest('invitation_requests', {

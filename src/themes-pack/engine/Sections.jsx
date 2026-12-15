@@ -158,14 +158,22 @@ export function Gallery({ t }) {
   const c = t.content;
   const Icon = ICONS[t.look.icon] ?? ICONS.Sparkles;
   const [failed, setFailed] = useState({});
-  const tiles = c.gallery.length > 0 ? c.gallery : [null, null, null, null];
+  // Solo la vista de muestra del catálogo usa espacios "Tu foto aquí"; una invitación real muestra solo sus fotos
+  const tiles = c.gallery.length > 0 ? c.gallery : t.custom ? [] : [null, null, null, null];
+  const n = tiles.length;
+  // La cuadrícula se adapta a la cantidad: 1 grande; 2 lado a lado; impares con la primera a todo el ancho
+  const size = n <= 1 ? 'xl' : n === 2 ? 'lg' : n <= 4 ? 'md' : 'sm';
 
   return (
     <section className="eng-slide">
       <Heading eyebrow="Recuerdos" title={c.labels.gallery} />
-      <div className="grid grid-cols-2 gap-3">
+      <div className={`eng-gallery eng-gallery--${size}`} data-count={n}>
         {tiles.map((src, i) => (
-          <div key={i} className="eng-photo eng-rise" style={{ '--d': `${100 + i * 110}ms`, '--i': i }}>
+          <div
+            key={i}
+            className={`eng-photo eng-rise${n % 2 === 1 && i === 0 ? ' eng-photo--wide' : ''}`}
+            style={{ '--d': `${100 + i * 110}ms`, '--i': i }}
+          >
             {src && !failed[i] ? (
               <img src={src} alt={`Foto ${i + 1}`} loading="lazy" onError={() => setFailed((f) => ({ ...f, [i]: true }))} />
             ) : (

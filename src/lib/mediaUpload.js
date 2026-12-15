@@ -11,7 +11,18 @@ export const MAX_PHOTOS_INTERACTIVA = 6;
 export const MAX_PHOTOS_PREMIUM = 8;
 
 export const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-export const ALLOWED_AUDIO_TYPES = new Set(['audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav']);
+export const ALLOWED_AUDIO_TYPES = new Set(['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/ogg', 'audio/wav', 'audio/x-wav']);
+
+const AUDIO_BY_EXT = { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav' };
+const IMAGE_BY_EXT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const extOf = (file) => String(file?.name || '').split('.').pop().toLowerCase();
+
+/** Algunos celulares Android envían el archivo sin tipo: lo deducimos por la extensión. */
+function withType(file, byExt) {
+  if (!file || file.type) return file;
+  const type = byExt[extOf(file)];
+  return type ? new File([file], file.name, { type }) : file;
+}
 
 /**
  * Devuelve el tope de fotos permitido según paquete o cupo de invitados:
@@ -83,6 +94,7 @@ export async function compressImageInBrowser(
   } = {}
 ) {
   const limitLabel = formatLimitLabel(maxBytes);
+  file = withType(file, IMAGE_BY_EXT);
 
   if (!file || !ALLOWED_IMAGE_TYPES.has(file.type)) {
     throw new Error('Formato no permitido. Sube únicamente imágenes JPG, PNG o WebP.');
@@ -127,9 +139,17 @@ export async function compressImageInBrowser(
 
   // Intentamos primero al tamaño máximo pedido (1600 px) y, si sigue superando el tope,
   // reducimos suavemente la resolución para cumplir <= 200 KB en WebP sin fallar fotos pesadas.
-  const dimensionSteps = [maxDimension, Math.min(maxDimension, 1280), Math.min(maxDimension, 960)];
+  const dimensionSteps = [
+    maxDimension,
+    Math.min(maxDimension, 1280),
+    Math.min(maxDimension, 960),
+    Math.min(maxDimension, 720),
+  ];
   const uniqueDims = [...new Set(dimensionSteps)].filter((d) => d > 0);
   const qualities = [0.82, 0.72, 0.62, 0.52, 0.42, 0.34];
+  // Safari (iPhone/Mac antiguos) no sabe generar WebP: devuelve PNG, que pesa demasiado.
+  // Si eso pasa usamos JPEG, que todos los navegadores comprimen bien.
+  let outputType = 'image/webp';
 
   let bestBlob = null;
 
@@ -145,7 +165,11 @@ export async function compressImageInBrowser(
     ctx.drawImage(img, 0, 0, width, height);
 
     for (const q of qualities) {
-      const blob = await canvasToBlob(canvas, 'image/webp', q);
+      let blob = await canvasToBlob(canvas, outputType, q);
+      if (blob && outputType === 'image/webp' && blob.type !== 'image/webp') {
+        outputType = 'image/jpeg';
+        blob = await canvasToBlob(canvas, outputType, q);
+      }
       if (!blob) continue;
       if (!bestBlob || blob.size < bestBlob.size) {
         bestBlob = blob;
@@ -189,9 +213,29 @@ export function validateAudioFile(file) {
     throw new Error('Formato de audio no permitido. Usa MP3, OGG, M4A o WAV.');
   }
   if (file.size > MAX_AUDIO_BYTES) {
-    throw new Error('El archivo de audio supera el máximo permitido.');
+    throw new Error('La canción supera los 5 MB. Usa un MP3 más liviano (128 kbps) o recórtala.');
   }
   return true;
+}
+
+/**
+ * Traduce los errores de Supabase Storage a mensajes claros en español.
+ */
+export function storageErrorMessage(error, what = 'el archivo') {
+  const raw = String(error?.message || error?.error || '').toLowerCase();
+  if (raw.includes('bucket not found')) {
+    return `No se pudo subir ${what}: falta crear el espacio de archivos "invitation-media" en Supabase (ejecuta la migración de Storage).`;
+  }
+  if (raw.includes('mime') || raw.includes('not supported') || raw.includes('invalid_mime')) {
+    return `No se pudo subir ${what}: el servidor todavía no acepta este tipo de archivo (ejecuta la migración 20261214000100_media_bucket_audio.sql en Supabase).`;
+  }
+  if (raw.includes('size') || raw.includes('too large') || raw.includes('payload')) {
+    return `No se pudo subir ${what}: supera el tamaño máximo que acepta el servidor.`;
+  }
+  if (raw.includes('row-level security') || raw.includes('unauthorized') || raw.includes('jwt') || raw.includes('403')) {
+    return `No se pudo subir ${what}: tu sesión no tiene permiso. Cierra sesión, vuelve a entrar e intenta de nuevo.`;
+  }
+  return `No pudimos subir ${what}. ${error?.message || 'Intenta nuevamente.'}`;
 }
 
 /**
@@ -208,13 +252,7 @@ export async function uploadInvitationImage(userId, invitationId, file) {
     cacheControl: '31536000',
     upsert: false,
   });
-  if (error) {
-    throw new Error(
-      error.message?.toLowerCase().includes('size')
-        ? 'La imagen excede el tamaño máximo permitido por el servidor (1 MB).'
-        : error.message || 'No pudimos subir la foto. Intenta nuevamente.'
-    );
-  }
+  if (error) throw new Error(storageErrorMessage(error, 'la foto'));
 
   const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(filePath);
   return {
@@ -230,9 +268,10 @@ export async function uploadInvitationImage(userId, invitationId, file) {
  */
 export async function uploadInvitationAudio(userId, invitationId, file) {
   if (!supabase) throw new Error('Supabase no está configurado.');
+  file = withType(file, AUDIO_BY_EXT);
   validateAudioFile(file);
 
-  const extMap = { 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav' };
+  const extMap = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav' };
   const ext = extMap[file.type] || 'mp3';
   const filePath = `${userId}/${invitationId}/music/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
@@ -241,11 +280,7 @@ export async function uploadInvitationAudio(userId, invitationId, file) {
     cacheControl: '31536000',
     upsert: false,
   });
-  if (error) {
-    throw new Error(
-      'La subida directa de audio está desactivada en el plan gratuito (límite 1 MB solo imágenes). Puedes pegar un enlace directo HTTPS de tu canción.'
-    );
-  }
+  if (error) throw new Error(storageErrorMessage(error, 'la música'));
 
   const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(filePath);
   return {

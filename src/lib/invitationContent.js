@@ -145,6 +145,8 @@ export function mergeThemeWithInvitation(baseTheme, validContent) {
 
   return {
     ...baseTheme,
+    // Invitación real de un cliente: lo que no llenó (ej. fotos) se oculta en vez de mostrar espacios vacíos
+    custom: true,
     music: validContent.musicUrl ?? baseTheme.music,
     intro: {
       ...baseTheme.intro,
@@ -166,7 +168,7 @@ export function mergeThemeWithInvitation(baseTheme, validContent) {
       music: validContent.music ?? baseContent.music,
       games: validContent.games ?? baseContent.games,
       honorees: validContent.honorees ?? baseContent.honorees,
-      gallery: validContent.gallery ?? baseContent.gallery,
+      gallery: validContent.gallery ?? [],
       logistics: {
         ...baseContent.logistics,
         ...validContent.logistics,

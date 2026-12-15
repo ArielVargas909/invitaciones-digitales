@@ -10,7 +10,8 @@ const EVENT_TYPES = ['Boda', 'Quince años', 'Cumpleaños', 'Bautizo / Baby show
 const ERRORS = {
   nombre_invalido: 'Escribe tu nombre.',
   whatsapp_invalido: 'Escribe un WhatsApp válido, con código de país (ej. 59162138948).',
-  solicitud_reciente: 'Ya recibimos tu pedido hace un momento. Te escribiremos pronto por WhatsApp.',
+  solicitud_repetida: 'Ya recibimos este mismo pedido hace un momento. Si quieres cambiar el paquete o el evento, elige otra opción y vuelve a enviarlo.',
+  solicitud_reciente: 'Ya recibimos varios pedidos desde este número. Espera unos minutos o escríbenos directo por WhatsApp.',
   demasiadas_solicitudes: 'Hay muchas solicitudes ahora mismo. Escríbenos directo por WhatsApp.',
 };
 

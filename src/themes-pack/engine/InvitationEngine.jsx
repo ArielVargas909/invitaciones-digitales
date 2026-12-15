@@ -11,7 +11,7 @@ import { FUTURE_INTROS } from './IntrosFuture';
 import { TRANSITIONS } from './transitions';
 import { buildVars } from './defaults';
 
-const SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
+const ALL_SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
 const ALL_INTROS = { ...INTROS, ...FUTURE_INTROS };
 
 /**
@@ -25,6 +25,11 @@ export default function InvitationEngine({ theme, guestPass = null, liveSlug = n
 
   const [revealed, setRevealed] = useState(!Intro);
   const [introDone, setIntroDone] = useState(!Intro);
+  // Si el cliente no subió fotos, la sección de galería no se muestra
+  const SLIDES = useMemo(
+    () => (theme.custom && !(theme.content.gallery?.length > 0) ? ALL_SLIDES.filter((S) => S !== Gallery) : ALL_SLIDES),
+    [theme]
+  );
   const [[current, dir], setPage] = useState([0, 0]);
   const [playing, setPlaying] = useState(false);
   const touchStart = useRef(null);
@@ -35,7 +40,7 @@ export default function InvitationEngine({ theme, guestPass = null, liveSlug = n
       if (!revealed) return;
       setPage(([prev]) => [(prev + step + SLIDES.length) % SLIDES.length, step]);
     },
-    [revealed]
+    [revealed, SLIDES.length]
   );
   const goTo = (i) => setPage(([prev]) => [i, i >= prev ? 1 : -1]);
 
@@ -69,7 +74,7 @@ export default function InvitationEngine({ theme, guestPass = null, liveSlug = n
   };
 
   const variants = TRANSITIONS[theme.look.transition] ?? TRANSITIONS.rise;
-  const CurrentSlide = SLIDES[current];
+  const CurrentSlide = SLIDES[current] ?? SLIDES[0];
 
   return (
     <main

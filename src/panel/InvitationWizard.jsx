@@ -12,7 +12,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { getTheme, PACK_THEMES, ACTIVE_THEMES } from '../themes-pack/registry';
-import { CATEGORIES } from '../landing-options/shared/templates';
+import { CATEGORIES, TEMPLATES } from '../landing-options/shared/templates';
+import { EXCLUSIVE_FROM_BS, formatPriceBs } from '../landing-options/shared/pricing';
 import TemplatePreview from '../landing-options/shared/TemplatePreview';
 import { createInvitation, getMyInvitation, updateInvitation } from '../lib/panelApi';
 import { mergeThemeWithInvitation, parseInvitationContent } from '../lib/invitationContent';
@@ -25,6 +26,7 @@ import {
 } from '../lib/mediaUpload';
 import { slugify } from '../lib/panelCsv';
 import { validateWhatsappPhone } from '../lib/rsvp';
+import DateTimeField from './DateTimeField';
 
 const InvitationEngine = lazy(() => import('../themes-pack/engine/InvitationEngine'));
 
@@ -89,6 +91,8 @@ export default function InvitationWizard({ user }) {
   const [musicUrl, setMusicUrl] = useState('');
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [uploadInfo, setUploadInfo] = useState('');
+  const [mediaError, setMediaError] = useState('');
+  const [musicLink, setMusicLink] = useState('');
 
   // Cargar datos si estamos editando
   useEffect(() => {
@@ -150,6 +154,18 @@ export default function InvitationWizard({ user }) {
       return catOk && searchOk;
     });
   }, [templateCategory, templateSearch, themeSlug]);
+
+  // Diseños exclusivos del catálogo (hechos a mano): se muestran para que la lista coincida con el catálogo,
+  // pero no se pueden generar desde el panel y tienen un precio superior a los paquetes.
+  const exclusiveTemplates = useMemo(() => {
+    const q = templateSearch.trim().toLowerCase();
+    return TEMPLATES.filter((t) => {
+      if (!t.exclusive) return false;
+      const catOk = templateCategory === 'todos' || t.category === templateCategory;
+      const searchOk = !q || t.title.toLowerCase().includes(q) || t.id.includes(q);
+      return catOk && searchOk;
+    });
+  }, [templateCategory, templateSearch]);
 
   const buildContentPayload = () => {
     const payload = {};
@@ -224,30 +240,39 @@ export default function InvitationWizard({ user }) {
 
     const remainingSlots = maxPhotos - gallery.length;
     if (remainingSlots <= 0) {
-      setError(
+      setMediaError(
         `Alcanzaste el máximo de ${maxPhotos} fotos para esta invitación (${MAX_PHOTOS_INTERACTIVA} en Interactiva, ${MAX_PHOTOS_PREMIUM} en Premium).`
       );
       return;
     }
 
     setUploadingMedia(true);
-    setError('');
+    setMediaError('');
     setUploadInfo('');
+    const uploadedUrls = [];
     try {
-      const uploadedUrls = [];
       let totalOrig = 0;
       let totalComp = 0;
+      const failures = [];
       for (const file of files.slice(0, remainingSlots)) {
-        const res = await uploadInvitationImage(user.id, uploadFolderRef.current, file);
-        uploadedUrls.push(res.publicUrl);
-        totalOrig += res.originalBytes;
-        totalComp += res.uploadedBytes;
+        try {
+          const res = await uploadInvitationImage(user.id, uploadFolderRef.current, file);
+          uploadedUrls.push(res.publicUrl);
+          totalOrig += res.originalBytes;
+          totalComp += res.uploadedBytes;
+          // Se muestran apenas suben, sin esperar a las demás
+          setGallery((prev) => [...prev, res.publicUrl].slice(0, maxPhotos));
+        } catch (err) {
+          failures.push(`${file.name}: ${err?.message || 'no se pudo subir'}`);
+        }
       }
-      setGallery((prev) => [...prev, ...uploadedUrls].slice(0, maxPhotos));
       const skipped = files.length > remainingSlots ? ` (se omitieron ${files.length - remainingSlots} por el tope de ${maxPhotos})` : '';
-      setUploadInfo(`Subida optimizada a WebP: ${formatKb(totalOrig)} → ${formatKb(totalComp)}${skipped}`);
+      if (uploadedUrls.length) {
+        setUploadInfo(`${uploadedUrls.length} foto(s) subida(s) y optimizada(s): ${formatKb(totalOrig)} → ${formatKb(totalComp)}${skipped}`);
+      }
+      if (failures.length) setMediaError(failures.join(' · '));
     } catch (err) {
-      setError(err?.message || 'No pudimos comprimir o subir la imagen.');
+      setMediaError(err?.message || 'No pudimos comprimir o subir la imagen.');
     } finally {
       setUploadingMedia(false);
     }
@@ -259,17 +284,29 @@ export default function InvitationWizard({ user }) {
     if (!file) return;
 
     setUploadingMedia(true);
-    setError('');
+    setMediaError('');
     setUploadInfo('');
     try {
       const res = await uploadInvitationAudio(user.id, uploadFolderRef.current, file);
       setMusicUrl(res.publicUrl);
-      setUploadInfo(`Audio subido (${formatKb(res.uploadedBytes)})`);
+      setUploadInfo(`Música subida (${formatKb(res.uploadedBytes)})`);
     } catch (err) {
-      setError(err?.message || 'No pudimos subir el audio.');
+      setMediaError(err?.message || 'No pudimos subir el audio.');
     } finally {
       setUploadingMedia(false);
     }
+  };
+
+  const handleMusicLink = () => {
+    const url = musicLink.trim();
+    setMediaError('');
+    if (!/^https:\/\/\S+$/i.test(url)) {
+      setMediaError('Pega un enlace directo que empiece con https:// (por ejemplo, el enlace de descarga de tu MP3).');
+      return;
+    }
+    setMusicUrl(url);
+    setMusicLink('');
+    setUploadInfo('Enlace de música agregado.');
   };
 
   const handleSave = async (action) => {
@@ -438,6 +475,31 @@ export default function InvitationWizard({ user }) {
                 </button>
               );
             })}
+
+            {exclusiveTemplates.map((t) => (
+              <a
+                key={t.id}
+                href={t.route}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Diseño exclusivo: se arma a mano, no desde el panel. Toca para ver la demo."
+                className="overflow-hidden rounded-2xl border-2 border-dashed border-[#1b1230] bg-[#fff8f1] text-left shadow-[3px_3px_0_#1b1230]"
+              >
+                <div className="relative h-28 border-b-2 border-[#1b1230] overflow-hidden">
+                  <TemplatePreview scene={t.scene} />
+                  <span className="absolute left-2 top-2 z-10 rounded-full border-2 border-[#1b1230] bg-[#6742f5] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                    Exclusivo
+                  </span>
+                </div>
+                <div className="space-y-1 p-2.5">
+                  <p className="font-serif text-xs font-extrabold leading-snug line-clamp-2">{t.title}</p>
+                  <p className="text-[11px] font-extrabold text-[#c82848]">
+                    {EXCLUSIVE_FROM_BS ? `Precio superior · ${formatPriceBs(EXCLUSIVE_FROM_BS, { prefixDesde: true })}` : 'Precio superior a los paquetes'}
+                  </p>
+                  <p className="text-[10px] font-semibold text-[#5d5470]">Se arma a mano · ver demo</p>
+                </div>
+              </a>
+            ))}
           </div>
         </div>
       )}
@@ -500,13 +562,7 @@ export default function InvitationWizard({ user }) {
               <label htmlFor="wiz-date" className="block text-xs font-extrabold mb-1">
                 Fecha y hora del evento
               </label>
-              <input
-                id="wiz-date"
-                type="datetime-local"
-                value={dateLocal}
-                onChange={(e) => setDateLocal(e.target.value)}
-                className="w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm"
-              />
+              <DateTimeField id="wiz-date" value={dateLocal} onChange={setDateLocal} />
             </div>
           </div>
 
@@ -647,6 +703,11 @@ export default function InvitationWizard({ user }) {
       )}
 
       {/* PASO 3: Fotos y música con compresión en navegador + Storage */}
+      {step === 3 && mediaError && (
+        <p role="alert" className="rounded-2xl border-2 border-[#c82848] bg-[#fff0f2] p-3.5 text-xs font-bold text-[#c82848]">
+          {mediaError}
+        </p>
+      )}
       {step === 3 && (
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-5 shadow-[5px_5px_0_#1b1230] space-y-4">
@@ -659,7 +720,7 @@ export default function InvitationWizard({ user }) {
                 {uploadingMedia ? 'Optimizando...' : 'Subir fotos'}
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                   multiple
                   disabled={uploadingMedia || gallery.length >= maxPhotos}
                   onChange={handlePhotoUpload}
@@ -706,7 +767,7 @@ export default function InvitationWizard({ user }) {
                 {uploadingMedia ? 'Subiendo...' : 'Subir MP3'}
                 <input
                   type="file"
-                  accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav"
+                  accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,.mp3,.m4a,.ogg,.wav"
                   disabled={uploadingMedia}
                   onChange={handleAudioUpload}
                   className="sr-only"
@@ -716,6 +777,24 @@ export default function InvitationWizard({ user }) {
             <p className="text-xs text-[#5d5470]">
               Formatos MP3, M4A, OGG o WAV (máximo 5 MB). Se reproducirá al abrir la invitación con botón de silencio.
             </p>
+
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={musicLink}
+                onChange={(e) => setMusicLink(e.target.value)}
+                placeholder="O pega un enlace https:// a tu canción"
+                aria-label="Enlace de la canción"
+                className="min-w-0 flex-1 rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm text-[#1b1230]"
+              />
+              <button
+                type="button"
+                onClick={handleMusicLink}
+                className="rounded-full border-2 border-[#1b1230] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#1b1230]"
+              >
+                Usar
+              </button>
+            </div>
 
             {musicUrl ? (
               <div className="space-y-2 rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-3">
