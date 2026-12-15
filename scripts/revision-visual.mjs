@@ -5,7 +5,7 @@
  *   npm run build && npx vite preview --port 4173
  *   node scripts/revision-visual.mjs [BASE_URL] [--solo exclusivos,motor,paginas] [--datos DATOS] [--ancho 360,390,412]
  *
- *   DATOS: completo | minimo | 1foto | 3fotos | cronograma | cronograma-sin-horas | sin-cronograma
+ *   DATOS: completo | minimo | 1foto | 3fotos | cronograma | cronograma-sin-horas | sin-cronograma | secciones
  *
  * Abre la portada, el catálogo, el panel, las demos, los 12 diseños exclusivos con datos de un
  * cliente (vía /vista-previa) y varias plantillas del motor (/i/prueba con Supabase simulado)
@@ -81,6 +81,18 @@ const TIMELINE = [
 ];
 if (DATOS === 'cronograma') CONTENT.timeline = TIMELINE;
 else if (DATOS === 'cronograma-sin-horas') CONTENT.timeline = TIMELINE.map((t) => ({ ...t, time: '' }));
+
+// Secciones extra que agrega el cliente: deben verse todas, antes de la ubicación
+const EXTRA_SECTIONS = [
+  {
+    type: 'text',
+    title: 'Agradecimientos',
+    text: 'Gracias a nuestras familias por todo su apoyo.\nSin ustedes este día no sería posible.',
+  },
+  { type: 'list', title: 'Padrinos de anillos', items: ['Carlos y Ana Pérez', 'Jorge Rojas y Lucía Méndez'] },
+  { type: 'photos', title: 'Grupo musical', photos: [PHOTO(7), PHOTO(8)] },
+];
+if (DATOS === 'secciones') CONTENT.extraSections = EXTRA_SECTIONS;
 
 mkdirSync(OUT, { recursive: true });
 const problems = [];
@@ -229,8 +241,13 @@ function hasScroll(page) {
   );
 }
 
-/** Comprueba el cronograma según los datos usados. */
+/** Comprueba el cronograma (y las secciones extra) según los datos usados. */
 function checkTimeline(label, text) {
+  for (const x of CONTENT.extraSections || []) {
+    if (!text.toLowerCase().includes(x.title.toLowerCase())) problems.push(`${label}: no muestra la sección extra "${x.title}"`);
+    for (const item of x.items || []) if (!text.includes(item)) problems.push(`${label}: no muestra "${item}" en "${x.title}"`);
+    if (x.text && !text.includes(x.text.split('\n')[0])) problems.push(`${label}: no muestra el texto de "${x.title}"`);
+  }
   if (DATOS === 'cronograma' || DATOS === 'cronograma-sin-horas') {
     for (const t of TIMELINE) if (!text.includes(t.activity)) problems.push(`${label}: no muestra la actividad "${t.activity}"`);
   }
@@ -256,6 +273,12 @@ function checkClientData(label, html) {
 
 async function open(vp, label) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1 });
+  // Solo en la prueba: se pausa el avance automático de diapositivas (intervalos de 4 s o más) para
+  // revisar cada sección sin que cambie sola; los relojes y animaciones cortas siguen funcionando
+  await ctx.addInitScript(() => {
+    const original = window.setInterval;
+    window.setInterval = (fn, ms, ...rest) => (ms >= 4000 ? 0 : original(fn, ms, ...rest));
+  });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => problems.push(`${label}: error JS → ${e.message.slice(0, 160)}`));
   page.on('console', (m) => {
