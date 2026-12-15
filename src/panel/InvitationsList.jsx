@@ -152,6 +152,11 @@ export default function InvitationsList() {
                   <div>
                     <h2 className="font-serif text-lg font-extrabold leading-snug">{title}</h2>
                     <p className="mt-1 text-xs font-mono text-[#5d5470] truncate">/i/{inv.slug}</p>
+                    {inv.content?.exclusiveDesign && (
+                      <p className="mt-1 inline-block rounded-full border border-[#c82848] bg-[#fff1f3] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#c82848]">
+                        Exclusivo · precio superior
+                      </p>
+                    )}
                     {inv.is_paid && (
                       <p className="mt-1 text-[11px] font-semibold text-[#09726a]">
                         Cupo: {inv.max_guests} inv.

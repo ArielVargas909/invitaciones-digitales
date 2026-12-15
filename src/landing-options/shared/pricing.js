@@ -27,7 +27,7 @@ export const EXCLUSIVE_NOTE = 'Diseño exclusivo: se cotiza aparte por WhatsApp.
  * Precio "desde" de los diseños exclusivos, en Bs. Se muestra en el panel al crear una invitación.
  * Déjalo en null para mostrar solo "Precio superior a los paquetes".
  */
-export const EXCLUSIVE_FROM_BS = null;
+export const EXCLUSIVE_FROM_BS = 250;
 
 export const PRICING_PACKAGES = [
   {

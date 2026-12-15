@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  AlertTriangle,
   Check,
   Globe,
   ImagePlus,
@@ -45,6 +46,16 @@ function toDatetimeLocal(iso) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+const EXCLUSIVE_PRICE_LABEL = EXCLUSIVE_FROM_BS
+  ? formatPriceBs(EXCLUSIVE_FROM_BS, { prefixDesde: true })
+  : 'Precio superior a los paquetes';
+
+/** Tema del motor que se usa para la vista previa y la invitación publicada de un diseño exclusivo. */
+function engineSlugForExclusive(template) {
+  const sameCategory = ACTIVE_THEMES.find((t) => t.category === template?.category);
+  return (sameCategory || ACTIVE_THEMES[0] || PACK_THEMES[0]).slug;
+}
+
 function formatKb(bytes) {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -69,6 +80,10 @@ export default function InvitationWizard({ user }) {
   const [themeSlug, setThemeSlug] = useState(ACTIVE_THEMES[0]?.slug || 'boda-rustica');
   const [templateCategory, setTemplateCategory] = useState('todos');
   const [templateSearch, setTemplateSearch] = useState('');
+  // Diseño exclusivo elegido (id del catálogo) o null si es una plantilla normal del motor
+  const [exclusiveId, setExclusiveId] = useState(null);
+  // Ventana de "este diseño cuesta más": guarda la acción pendiente ('publish' | 'checkout')
+  const [priceConfirm, setPriceConfirm] = useState(null);
 
   // Paso 2: datos del evento
   const [slug, setSlug] = useState('');
@@ -112,6 +127,8 @@ export default function InvitationWizard({ user }) {
         setIsPaid(Boolean(inv.is_paid));
         if (typeof inv.max_guests === 'number') setMaxGuests(inv.max_guests);
         setThemeSlug(inv.theme_slug);
+        const savedExclusive = inv.content?.exclusiveDesign;
+        setExclusiveId(TEMPLATES.some((t) => t.exclusive && t.id === savedExclusive) ? savedExclusive : null);
         setSlug(inv.slug);
         setSlugTouched(true);
         const c = inv.content || {};
@@ -157,8 +174,8 @@ export default function InvitationWizard({ user }) {
     });
   }, [templateCategory, templateSearch, themeSlug]);
 
-  // Diseños exclusivos del catálogo (hechos a mano): se muestran para que la lista coincida con el catálogo,
-  // pero no se pueden generar desde el panel y tienen un precio superior a los paquetes.
+  // Diseños exclusivos del catálogo: se pueden elegir y editar, pero tienen un precio superior a los paquetes.
+  // La vista previa usa el tema del motor más parecido; el diseño exclusivo exacto se arma a mano al entregar.
   const exclusiveTemplates = useMemo(() => {
     const q = templateSearch.trim().toLowerCase();
     return TEMPLATES.filter((t) => {
@@ -211,6 +228,9 @@ export default function InvitationWizard({ user }) {
     }
     if (musicUrl.trim()) {
       payload.musicUrl = musicUrl.trim();
+    }
+    if (exclusiveId) {
+      payload.exclusiveDesign = exclusiveId;
     }
     return payload;
   };
@@ -329,8 +349,16 @@ export default function InvitationWizard({ user }) {
     setUploadInfo('Enlace de música agregado.');
   };
 
-  const handleSave = async (action) => {
+  const selectedExclusive = exclusiveId ? TEMPLATES.find((t) => t.id === exclusiveId) || null : null;
+
+  const handleSave = async (action, { priceAccepted = false } = {}) => {
     setError('');
+    // Diseño de precio superior: antes de publicar o pagar se pide confirmar que cuesta más
+    if (selectedExclusive && action !== 'draft' && !priceAccepted) {
+      setPriceConfirm(action);
+      return;
+    }
+    setPriceConfirm(null);
     const cleanSlug = slugify(slug || name);
     if (cleanSlug.length < 3) {
       setError('Define un enlace (slug) de al menos 3 caracteres en el Paso 2.');
@@ -443,6 +471,15 @@ export default function InvitationWizard({ user }) {
       {/* PASO 1: Elegir plantilla */}
       {step === 1 && (
         <div className="space-y-4">
+          {selectedExclusive && (
+            <div role="note" className="flex items-start gap-2.5 rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-3.5 text-xs font-semibold text-[#1b1230]">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#c82848]" aria-hidden="true" />
+              <span>
+                <strong>{selectedExclusive.title}</strong> es un diseño exclusivo con <strong>precio superior a los paquetes ({EXCLUSIVE_PRICE_LABEL})</strong>.
+                Puedes editar todos los datos; la vista previa usa una plantilla parecida y el diseño exclusivo se arma a mano al entregar.
+              </span>
+            </div>
+          )}
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
               type="search"
@@ -468,12 +505,15 @@ export default function InvitationWizard({ user }) {
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {filteredThemes.map((t) => {
-              const selected = t.slug === themeSlug;
+              const selected = !exclusiveId && t.slug === themeSlug;
               return (
                 <button
                   key={t.slug}
                   type="button"
-                  onClick={() => setThemeSlug(t.slug)}
+                  onClick={() => {
+                    setExclusiveId(null);
+                    setThemeSlug(t.slug);
+                  }}
                   aria-pressed={selected}
                   className={`overflow-hidden rounded-2xl border-2 text-left transition ${
                     selected
@@ -496,30 +536,53 @@ export default function InvitationWizard({ user }) {
               );
             })}
 
-            {exclusiveTemplates.map((t) => (
-              <a
-                key={t.id}
-                href={t.route}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Diseño exclusivo: se arma a mano, no desde el panel. Toca para ver la demo."
-                className="overflow-hidden rounded-2xl border-2 border-dashed border-[#1b1230] bg-[#fff8f1] text-left shadow-[3px_3px_0_#1b1230]"
-              >
-                <div className="relative h-28 border-b-2 border-[#1b1230] overflow-hidden">
-                  <TemplatePreview scene={t.scene} />
-                  <span className="absolute left-2 top-2 z-10 rounded-full border-2 border-[#1b1230] bg-[#6742f5] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
-                    Exclusivo
-                  </span>
+            {exclusiveTemplates.map((t) => {
+              const selected = exclusiveId === t.id;
+              return (
+                <div
+                  key={t.id}
+                  className={`overflow-hidden rounded-2xl border-2 border-dashed text-left transition ${
+                    selected
+                      ? 'border-[#6742f5] bg-[#efe9ff] shadow-[4px_4px_0_#6742f5]'
+                      : 'border-[#1b1230] bg-[#fff8f1] shadow-[3px_3px_0_#1b1230]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExclusiveId(t.id);
+                      setThemeSlug(engineSlugForExclusive(t));
+                    }}
+                    aria-pressed={selected}
+                    className="block w-full text-left"
+                  >
+                    <div className="relative h-28 border-b-2 border-[#1b1230] overflow-hidden">
+                      <TemplatePreview scene={t.scene} />
+                      <span className="absolute left-2 top-2 z-10 rounded-full border-2 border-[#1b1230] bg-[#6742f5] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                        Exclusivo
+                      </span>
+                      {selected && (
+                        <span className="absolute right-2 top-2 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#1b1230] bg-[#ffc93c] text-[#1b1230]">
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="space-y-1 px-2.5 pt-2.5">
+                      <p className="font-serif text-xs font-extrabold leading-snug line-clamp-2">{t.title}</p>
+                      <p className="text-[11px] font-extrabold text-[#c82848]">Precio superior · {EXCLUSIVE_PRICE_LABEL}</p>
+                    </div>
+                  </button>
+                  <a
+                    href={t.route}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block px-2.5 pb-2.5 pt-1 text-[10px] font-bold text-[#6742f5] underline"
+                  >
+                    Ver demo del diseño
+                  </a>
                 </div>
-                <div className="space-y-1 p-2.5">
-                  <p className="font-serif text-xs font-extrabold leading-snug line-clamp-2">{t.title}</p>
-                  <p className="text-[11px] font-extrabold text-[#c82848]">
-                    {EXCLUSIVE_FROM_BS ? `Precio superior · ${formatPriceBs(EXCLUSIVE_FROM_BS, { prefixDesde: true })}` : 'Precio superior a los paquetes'}
-                  </p>
-                  <p className="text-[10px] font-semibold text-[#5d5470]">Se arma a mano · ver demo</p>
-                </div>
-              </a>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -861,6 +924,14 @@ export default function InvitationWizard({ user }) {
 
           <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[5px_5px_0_#1b1230] space-y-4">
             <h2 className="font-serif text-2xl font-extrabold">¿Todo listo?</h2>
+            {selectedExclusive && (
+              <p role="note" className="flex items-start gap-2 rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-3 text-xs font-semibold text-[#1b1230]">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#c82848]" aria-hidden="true" />
+                <span>
+                  Elegiste el diseño exclusivo <strong>{selectedExclusive.title}</strong>, que tiene precio superior: <strong>{EXCLUSIVE_PRICE_LABEL}</strong>.
+                </span>
+              </p>
+            )}
             <p className="text-sm text-[#5d5470]">
               {isPaid
                 ? `Tu invitación está pagada y lista. Puedes guardar cambios en borrador o publicarla en /i/${slugify(slug || name) || 'tu-slug'}.`
@@ -899,6 +970,58 @@ export default function InvitationWizard({ user }) {
                   <span>{saving ? 'Guardando...' : 'Guardar y pagar con QR'}</span>
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {priceConfirm && selectedExclusive && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1b1230]/60 p-4 sm:items-center"
+          onClick={() => setPriceConfirm(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="price-confirm-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-4 rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[6px_6px_0_#1b1230]"
+          >
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-6 w-6 text-[#c82848]" aria-hidden="true" />
+              <h2 id="price-confirm-title" className="font-serif text-xl font-extrabold">
+                Este diseño cuesta más
+              </h2>
+            </div>
+            <p className="text-sm text-[#1b1230]">
+              <strong>{selectedExclusive.title}</strong> es un diseño exclusivo y tiene un precio superior a los paquetes normales.
+            </p>
+            <div className="rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-4 text-center">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#5d5470]">Precio del diseño exclusivo</p>
+              <p className="mt-1 font-serif text-3xl font-extrabold text-[#c82848]">{EXCLUSIVE_PRICE_LABEL}</p>
+            </div>
+            <p className="text-xs text-[#5d5470]">
+              {priceConfirm === 'publish'
+                ? 'Si continúas, la invitación se guarda y se publica con este diseño. La diferencia de precio se coordina por WhatsApp.'
+                : 'Si continúas, la invitación se guarda y pasas al pago. El monto final del diseño exclusivo se confirma por WhatsApp.'}
+            </p>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setPriceConfirm(null)}
+                className="rounded-full border-2 border-[#1b1230] bg-white px-5 py-2.5 text-xs font-extrabold text-[#1b1230]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSave(priceConfirm, { priceAccepted: true })}
+                className="rounded-full border-2 border-[#1b1230] bg-[#25d366] px-5 py-2.5 text-xs font-extrabold text-[#1b1230] shadow-[3px_3px_0_#1b1230] disabled:opacity-60"
+              >
+                {priceConfirm === 'publish' ? 'Continuar y publicar' : 'Continuar al pago'}
+              </button>
             </div>
           </div>
         </div>

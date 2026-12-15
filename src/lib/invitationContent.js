@@ -105,6 +105,8 @@ export const invitationContentSchema = z
     logistics: logisticsSchema.optional(),
     rsvp: rsvpSchema.optional(),
     intro: introSchema.optional(),
+    // Diseño exclusivo elegido en el panel (id del catálogo). Tiene precio superior a los paquetes.
+    exclusiveDesign: z.string().trim().regex(/^[a-z0-9-]{1,80}$/).optional(),
   })
   .strict();
 
