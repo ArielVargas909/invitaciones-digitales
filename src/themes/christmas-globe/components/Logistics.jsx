@@ -54,10 +54,12 @@ export default function Logistics() {
 
       {extras && (
         <div className="cg-card cg-rise cg-xs flex flex-col gap-1" style={{ '--d': '400ms' }}>
-          <span className="flex items-center gap-2">
-            <Hash className="cg-ico" />
-            <b>{extras.hashtag}</b>
-          </span>
+          {extras.hashtag && (
+            <span className="flex items-center gap-2">
+              <Hash className="cg-ico" />
+              <b>{extras.hashtag}</b>
+            </span>
+          )}
           {extras.wifi && (
             <span className="flex items-center gap-2">
               <Wifi className="cg-ico" />

@@ -86,7 +86,17 @@ const logisticsSchema = z.object({
   gifts: z.string().trim().max(320).optional(),
   parking: z.string().trim().max(240).optional(),
   hashtag: z.string().trim().max(80).optional(),
+  // Datos de la red wifi del lugar (ej. "Red: Promo2026 / Clave: Bachilleres")
+  wifi: z.string().trim().max(160).optional(),
 });
+
+/** Institución y promoción (graduaciones). */
+const institutionSchema = z
+  .object({
+    school: z.string().trim().max(140).optional(),
+    promo: z.string().trim().max(80).optional(),
+  })
+  .strict();
 
 const rsvpSchema = z.object({
   whatsapp: z.string().trim().max(30).optional(),
@@ -111,8 +121,9 @@ export const invitationContentSchema = z
     name: z.string().trim().min(1).max(140).optional(),
     sub: z.string().trim().max(180).optional(),
     date: isoDateString.optional(),
-    message: z.string().trim().max(600).optional(),
+    message: z.string().trim().max(1500).optional(),
     labels: labelsSchema.optional(),
+    institution: institutionSchema.optional(),
     locations: z.array(locationSchema).min(1).max(4).optional(),
     timeline: z.array(timelineItemSchema).max(12).optional(),
     music: z.array(z.string().trim().min(1).max(140)).max(8).optional(),
@@ -196,6 +207,7 @@ export function mergeThemeWithInvitation(baseTheme, validContent) {
       honorees: validContent.honorees ?? [],
       gallery: validContent.gallery ?? [],
       extraSections: validContent.extraSections ?? [],
+      institution: validContent.institution ?? {},
       logistics: { ...validContent.logistics },
       rsvp: {
         ...baseContent.rsvp,

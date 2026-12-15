@@ -150,7 +150,7 @@ export default function Hero() {
         <Countdown target={event.date} />
       </div>
 
-      <p className="bp-rise mx-auto mt-4 max-w-sm text-xs leading-relaxed text-[color:var(--bp-ink-soft)]" style={{ '--d': '660ms' }}>
+      <p className="whitespace-pre-line bp-rise mx-auto mt-4 max-w-sm text-xs leading-relaxed text-[color:var(--bp-ink-soft)]" style={{ '--d': '660ms' }}>
         {event.message}
       </p>
 

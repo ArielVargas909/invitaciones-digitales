@@ -51,10 +51,12 @@ export default function Logistics() {
 
       {extras && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-          <div className="corporate-card p-3.5 rounded-lg flex items-center gap-2 text-xs">
-            <Hash className="w-4 h-4 corporate-accent shrink-0" />
-            <span className="min-w-0 break-all font-semibold">{extras.hashtag}</span>
-          </div>
+          {extras.hashtag && (
+            <div className="corporate-card p-3.5 rounded-lg flex items-center gap-2 text-xs">
+              <Hash className="w-4 h-4 corporate-accent shrink-0" />
+              <span className="min-w-0 break-all font-semibold">{extras.hashtag}</span>
+            </div>
+          )}
           {extras.wifi && (
             <div className="corporate-card p-3.5 rounded-lg flex items-center gap-2 text-xs">
               <Wifi className="w-4 h-4 corporate-accent shrink-0" />

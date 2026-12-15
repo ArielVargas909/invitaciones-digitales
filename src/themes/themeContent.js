@@ -66,6 +66,7 @@ function adaptCommon(base, c, { keepType = false } = {}) {
   const event = base.event || {};
   const name = c.name ?? event.title ?? '';
   const hashtag = c.logistics?.hashtag || '';
+  const wifi = c.logistics?.wifi || '';
   const nextEvent = {
     ...event,
     // Botánica y Cortina usan el tipo como sustantivo ("Nuestra celebración de boda"): ahí se conserva
@@ -77,13 +78,17 @@ function adaptCommon(base, c, { keepType = false } = {}) {
   };
   // Campos propios de algunos diseños: se llenan con datos del panel o se vacían
   if ('name' in event) nextEvent.name = name;
-  if ('graduate' in event) nextEvent.graduate = name;
+  if ('graduate' in event) {
+    // Graduación: el título grande es la promoción (si la cargó) y el nombre va como graduado(a)
+    nextEvent.graduate = name;
+    nextEvent.title = c.institution?.promo || '';
+  }
   if ('subtitle' in event) nextEvent.subtitle = c.sub ?? '';
   // Navidad muestra "Te invita la {host}": el panel no pide anfitrión, así que se oculta
   if ('host' in event) nextEvent.host = '';
   if ('theme' in event) nextEvent.theme = c.sub ?? '';
   if ('motto' in event) nextEvent.motto = c.sub ?? '';
-  if ('school' in event) nextEvent.school = '';
+  if ('school' in event) nextEvent.school = c.institution?.school || '';
   if ('age' in event) nextEvent.age = '';
 
   const next = {
@@ -103,8 +108,8 @@ function adaptCommon(base, c, { keepType = false } = {}) {
       ],
       ...(c.logistics?.dress ? { dressCode: c.logistics.dress } : {}),
     },
-    protocol: { gifts: c.logistics?.gifts || '', accommodations: '' },
-    extras: hashtag ? { hashtag, wifi: '' } : null,
+    protocol: { gifts: c.logistics?.gifts || '', accommodations: c.logistics?.parking || '' },
+    extras: hashtag || wifi ? { hashtag, wifi } : null,
   };
   if (base.intro) next.intro = { ...base.intro, ...c.intro };
   if (base.rsvp) next.rsvp = { ...base.rsvp, whatsapp: c.rsvp?.whatsapp || '', message: c.rsvp?.message || '', mode: c.rsvp?.mode || 'saved' };
@@ -135,7 +140,12 @@ function adaptWedding(base, c) {
       message: c.message ?? '',
     },
     parents: { brideParents: [], groomParents: [], godparents: c.honorees ?? [] },
-    giftRegistry: null,
+    // Sin datos bancarios: el panel solo pide un texto de regalos; parqueo y wifi van como notas
+    giftRegistry: c.logistics?.gifts ? { title: 'Regalos', description: c.logistics.gifts } : null,
+    notes: [
+      c.logistics?.parking && `Parqueo: ${c.logistics.parking}`,
+      c.logistics?.wifi && `Wifi: ${c.logistics.wifi}`,
+    ].filter(Boolean),
     gallery: (c.gallery ?? []).map((url) => ({ url, caption: '' })),
     itinerary: clientTimeline(c).map((t) => ({
       time: t.time,

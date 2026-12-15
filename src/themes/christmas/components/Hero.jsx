@@ -67,7 +67,7 @@ export default function Hero() {
       </div>
 
       <p
-        className="xmas-rise mx-auto mt-5 max-w-sm text-xs leading-relaxed text-[color:var(--xmas-muted)]"
+        className="whitespace-pre-line xmas-rise mx-auto mt-5 max-w-sm text-xs leading-relaxed text-[color:var(--xmas-muted)]"
         style={{ '--d': '660ms' }}
       >
         {event.message}

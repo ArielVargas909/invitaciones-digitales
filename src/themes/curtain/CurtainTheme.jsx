@@ -1,6 +1,6 @@
 import { memo, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gift } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gift, Car, Wifi } from 'lucide-react';
 import botanicalConfig from '../botanical/data/config.json';
 import { joinTitle, useClientSlides, useThemeConfig } from '../themeContent';
 import { ExtraSection, useExtraSlides } from '../ExtraSection';
@@ -239,7 +239,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
   const [photoIndex, setPhotoIndex] = useState(0);
 
   const eventData = useThemeConfig(botanicalConfig[tipoEvento] || botanicalConfig.boda || botanicalConfig, 'botanical');
-  const { event, locations = [], timeline = [], entertainment = {}, honorees = [], gallery = [], protocol = {} } = eventData;
+  const { event, locations = [], timeline = [], entertainment = {}, honorees = [], gallery = [], protocol = {}, extras } = eventData;
 
   // Secciones: 0 portada, 1 itinerario, 2 galería, 3 ubicación. En la invitación de un cliente
   // se omiten las que quedaron sin datos (en la demo se ven todas).
@@ -472,7 +472,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
                 </div>
               )}
 
-              <p className="font-serif italic text-stone-600 text-xs md:text-sm max-w-xs my-1.5">
+              <p className="whitespace-pre-line font-serif italic text-stone-600 text-xs md:text-sm max-w-xs my-1.5">
                 "{event.message}"
               </p>
 
@@ -593,6 +593,15 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
                   <span>{protocol.gifts}</span>
                 </div>
               )}
+              {[
+                [Car, protocol?.accommodations],
+                [Wifi, extras?.wifi],
+              ].filter(([, text]) => text).map(([Icon, text]) => (
+                <div key={text} className="curtain-glass-card p-3.5 rounded-xl text-xs text-stone-600 flex items-center justify-center gap-2 [overflow-wrap:anywhere]">
+                  <Icon className="w-4 h-4 text-[#8C6D46] shrink-0" />
+                  <span>{text}</span>
+                </div>
+              ))}
             </div>
           )}
         </motion.div>

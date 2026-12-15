@@ -1,6 +1,6 @@
 import { memo, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gift } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gift, Car, Wifi } from 'lucide-react';
 import botanicalConfig from '../botanical/data/config.json';
 import { joinTitle, useClientSlides, useThemeConfig } from '../themeContent';
 import { ExtraSection, useExtraSlides } from '../ExtraSection';
@@ -388,7 +388,7 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
   const [photoIndex, setPhotoIndex] = useState(0);
 
   const eventData = useThemeConfig(botanicalConfig[tipoEvento] || botanicalConfig['15-anos'] || botanicalConfig.boda, 'botanical');
-  const { event, locations = [], timeline = [], entertainment = {}, honorees = [], gallery = [], protocol = {} } = eventData;
+  const { event, locations = [], timeline = [], entertainment = {}, honorees = [], gallery = [], protocol = {}, extras } = eventData;
 
   const quinceName = event?.title?.replace(/Mis 15 Años/i, '').trim() || 'Sofía';
 
@@ -492,7 +492,7 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
                 </div>
               )}
 
-              <p className="font-serif italic text-slate-700 text-xs md:text-sm max-w-xs my-1 px-3 py-1 rounded-full bg-white/70 backdrop-blur-sm">
+              <p className="whitespace-pre-line font-serif italic text-slate-700 text-xs md:text-sm max-w-xs my-1 px-3 py-1 rounded-full bg-white/70 backdrop-blur-sm">
                 "{event.message}"
               </p>
 
@@ -626,6 +626,15 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
                   <span>{protocol.gifts}</span>
                 </div>
               )}
+              {[
+                [Car, protocol?.accommodations],
+                [Wifi, extras?.wifi],
+              ].filter(([, text]) => text).map(([Icon, text]) => (
+                <div key={text} className="quince-glass-card p-3.5 rounded-xl text-xs text-slate-600 flex items-center justify-center gap-2 [overflow-wrap:anywhere]">
+                  <Icon className="w-4 h-4 text-[#2563EB] shrink-0" />
+                  <span>{text}</span>
+                </div>
+              ))}
             </div>
           )}
         </motion.div>

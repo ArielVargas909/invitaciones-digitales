@@ -23,19 +23,24 @@ export default function Hero() {
       <p className="hsg-rise hsg-eyebrow mt-3" style={{ '--d': '120ms' }}>
         {event.type}
       </p>
-      <p
-        className="hsg-rise mt-1 font-display text-xs uppercase tracking-[0.2em] text-[color:var(--hsg-silver)]"
-        style={{ '--d': '180ms' }}
-      >
-        {event.school}
-      </p>
+      {event.school && (
+        <p
+          className="hsg-rise mt-1 font-display text-xs uppercase tracking-[0.2em] text-[color:var(--hsg-silver)]"
+          style={{ '--d': '180ms' }}
+        >
+          {event.school}
+        </p>
+      )}
 
-      <h1
-        className="hsg-rise hsg-gold-text mt-3 font-display text-4xl font-bold leading-tight md:text-5xl"
-        style={{ '--d': '260ms' }}
-      >
-        {event.title}
-      </h1>
+      {/* Título grande: la promoción (en una invitación de cliente queda vacío si no la cargó) */}
+      {event.title && (
+        <h1
+          className="hsg-rise hsg-gold-text mt-3 font-display text-4xl font-bold leading-tight md:text-5xl"
+          style={{ '--d': '260ms' }}
+        >
+          {event.title}
+        </h1>
+      )}
 
       <p
         className="hsg-rise mt-4 text-[11px] uppercase tracking-[0.22em] text-[color:var(--hsg-muted)]"
@@ -85,7 +90,7 @@ export default function Hero() {
       </div>
 
       <p
-        className="hsg-rise mx-auto mt-5 max-w-sm text-xs leading-relaxed text-[color:var(--hsg-muted)]"
+        className="whitespace-pre-line hsg-rise mx-auto mt-5 max-w-sm text-xs leading-relaxed text-[color:var(--hsg-muted)]"
         style={{ '--d': '760ms' }}
       >
         {event.message}

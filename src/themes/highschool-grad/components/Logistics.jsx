@@ -103,10 +103,12 @@ export default function Logistics() {
 
         {extras && (
           <div className="hsg-rise grid grid-cols-1 gap-3 sm:grid-cols-2" style={{ '--d': '400ms' }}>
-            <div className="hsg-card flex items-center gap-2 p-3 text-xs">
-              <Hash className="h-4 w-4 shrink-0 text-[color:var(--hsg-gold)]" />
-              <span className="min-w-0 break-all font-semibold">{extras.hashtag}</span>
-            </div>
+            {extras.hashtag && (
+              <div className="hsg-card flex items-center gap-2 p-3 text-xs">
+                <Hash className="h-4 w-4 shrink-0 text-[color:var(--hsg-gold)]" />
+                <span className="min-w-0 break-all font-semibold">{extras.hashtag}</span>
+              </div>
+            )}
             {extras.wifi && (
               <div className="hsg-card flex items-center gap-2 p-3 text-xs">
                 <Wifi className="h-4 w-4 shrink-0 text-[color:var(--hsg-gold)]" />

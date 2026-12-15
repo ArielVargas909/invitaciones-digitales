@@ -21,7 +21,7 @@ export default function Hero() {
         <h1 className="text-4xl md:text-6xl font-black mb-4 leading-tight">
           {event.title}
         </h1>
-        <p className="opacity-80 text-base md:text-lg mb-8 max-w-xl">
+        <p className="whitespace-pre-line opacity-80 text-base md:text-lg mb-8 max-w-xl">
           {event.message}
         </p>
 

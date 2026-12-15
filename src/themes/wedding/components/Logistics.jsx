@@ -8,6 +8,7 @@ export default function Logistics({ data = config }) {
   // En una invitación real del panel `data` trae parents/giftRegistry vacíos a propósito: no se usan los de la demo
   const parents = data ? data.parents : config.parents;
   const giftRegistry = data ? data.giftRegistry : config.giftRegistry;
+  const notes = (data && data.notes) || [];
   const hasParents = Boolean(parents?.brideParents?.length || parents?.groomParents?.length);
 
   const [blessingSent, setBlessingSent] = useState(false);
@@ -23,7 +24,7 @@ export default function Logistics({ data = config }) {
           <h2 className="wedding-serif text-2xl sm:text-3xl font-semibold text-[#3B2E32] mt-1">
             Falta muy poco para nuestro gran día
           </h2>
-          <p className="text-xs sm:text-sm text-[#756268] mt-2 max-w-md mx-auto">
+          <p className="whitespace-pre-line text-xs sm:text-sm text-[#756268] mt-2 max-w-md mx-auto">
             {event.message}
           </p>
 
@@ -92,12 +93,20 @@ export default function Logistics({ data = config }) {
             {giftRegistry.description}
           </p>
 
+          {giftRegistry.bankName && (
           <div className="mt-4 inline-block rounded-2xl bg-[#FAF6F0] border border-[#C5A059]/35 px-5 py-3 text-xs text-[#5A464C]">
             <p className="font-semibold text-[#3B2E32]">{giftRegistry.bankName}</p>
             <p className="mt-0.5">{giftRegistry.accountHolder}</p>
             <p className="font-mono text-[#967334] mt-0.5">Cta: {giftRegistry.accountNumber}</p>
           </div>
+          )}
           </>
+          )}
+
+          {notes.length > 0 && (
+            <div className="mt-4 space-y-1 text-xs sm:text-sm text-[#756268] [overflow-wrap:anywhere]">
+              {notes.map((note) => <p key={note}>{note}</p>)}
+            </div>
           )}
 
           <div className="mt-5">

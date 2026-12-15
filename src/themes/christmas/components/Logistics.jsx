@@ -55,10 +55,12 @@ export default function Logistics() {
 
         {extras && (
           <div className="xmas-rise grid grid-cols-1 gap-3 sm:grid-cols-2" style={{ '--d': '400ms' }}>
-            <div className="xmas-card flex items-center gap-2 p-3 text-xs">
-              <Hash className="h-4 w-4 shrink-0 text-[color:var(--xmas-gold)]" />
-              <span className="min-w-0 break-all font-semibold">{extras.hashtag}</span>
-            </div>
+            {extras.hashtag && (
+              <div className="xmas-card flex items-center gap-2 p-3 text-xs">
+                <Hash className="h-4 w-4 shrink-0 text-[color:var(--xmas-gold)]" />
+                <span className="min-w-0 break-all font-semibold">{extras.hashtag}</span>
+              </div>
+            )}
             {extras.wifi && (
               <div className="xmas-card flex items-center gap-2 p-3 text-xs">
                 <Wifi className="h-4 w-4 shrink-0 text-[color:var(--xmas-gold)]" />

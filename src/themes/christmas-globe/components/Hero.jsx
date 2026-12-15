@@ -44,7 +44,7 @@ export default function Hero() {
         <Countdown target={event.date} />
       </div>
 
-      <p className="cg-xs cg-muted cg-rise" style={{ '--d': '620ms' }}>
+      <p className="whitespace-pre-line cg-xs cg-muted cg-rise" style={{ '--d': '620ms' }}>
         {event.message}
       </p>
     </section>

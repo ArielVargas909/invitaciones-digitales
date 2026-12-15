@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { Clock, MapPin, Navigation, Music, Sparkles, Shirt, ShieldAlert, Gift, Car, Hash } from 'lucide-react';
+import { Clock, MapPin, Navigation, Music, Sparkles, Shirt, ShieldAlert, Gift, Car, Hash, Wifi } from 'lucide-react';
 import { ICONS } from './icons';
 import { fmtDate } from './defaults';
 import useCountdown, { padCountdown } from '../../hooks/useCountdown';
@@ -76,6 +76,12 @@ export function Hero({ t, guestPass = null }) {
       <p className="eng-kicker eng-rise" style={{ '--d': '100ms' }}>
         {c.kicker}
       </p>
+      {/* Graduaciones: institución y promoción, si el cliente las cargó */}
+      {(c.institution?.school || c.institution?.promo) && (
+        <p className="eng-soft eng-rise text-[11px] uppercase tracking-[0.2em]" style={{ '--d': '150ms' }}>
+          {[c.institution.school, c.institution.promo].filter(Boolean).join(' · ')}
+        </p>
+      )}
       <h1 className="eng-name eng-rise" style={{ '--d': '200ms' }}>
         {c.name}
       </h1>
@@ -109,7 +115,7 @@ export function Hero({ t, guestPass = null }) {
       </div>
 
       {c.message && (
-        <p className="eng-soft eng-rise mx-auto max-w-sm text-xs leading-relaxed" style={{ '--d': '640ms' }}>
+        <p className="eng-soft eng-rise mx-auto max-w-sm whitespace-pre-line text-xs leading-relaxed" style={{ '--d': '640ms' }}>
           {c.message}
         </p>
       )}
@@ -152,7 +158,13 @@ export function Logistics({ t }) {
       {l.hashtag && (
         <div className="eng-card eng-rise flex items-center gap-2" style={{ '--d': '400ms' }}>
           <Hash className="eng-ico" />
-          <b className="text-sm">{l.hashtag}</b>
+          <b className="min-w-0 break-all text-sm">{l.hashtag}</b>
+        </div>
+      )}
+      {l.wifi && (
+        <div className="eng-card eng-rise flex items-center gap-2" style={{ '--d': '460ms' }}>
+          <Wifi className="eng-ico" />
+          <span className="min-w-0 break-all text-sm">{l.wifi}</span>
         </div>
       )}
     </section>

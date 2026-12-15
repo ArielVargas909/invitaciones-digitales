@@ -29,9 +29,34 @@ import {
 import { slugify } from '../lib/panelCsv';
 import { validateWhatsappPhone } from '../lib/rsvp';
 import DateTimeField from './DateTimeField';
+import Fold from './Fold';
+import PreviewBoundary from './PreviewBoundary';
 import TimelineEditor, { firstRowWithoutName, newTimelineRow, timelineFromRows } from './TimelineEditor';
 import ExtraSectionsEditor, { countExtraPhotos, extraSectionsFromRows, firstExtraProblem, newExtraRow } from './ExtraSectionsEditor';
 import { EDITABLE_EXCLUSIVE_IDS, PREVIEW_MESSAGE } from '../themes/themeContent';
+
+const FIELD = 'w-full rounded-xl border-2 border-[#1b1230] bg-[#fff8f1] px-3 py-2 text-sm';
+const LABEL = 'block text-xs font-extrabold mb-1';
+
+/** Campo de texto con su etiqueta (para los bloques opcionales del Paso 2). */
+function TextField({ id, label, value, onChange, placeholder, maxLength = 240, type = 'text' }) {
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        maxLength={maxLength}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={FIELD}
+      />
+    </div>
+  );
+}
 
 const InvitationEngine = lazy(() => import('../themes-pack/engine/InvitationEngine'));
 
@@ -102,6 +127,20 @@ export default function InvitationWizard({ user }) {
   const [locTime, setLocTime] = useState('18:30 hrs');
   const [locMapsUrl, setLocMapsUrl] = useState('');
   const [dress, setDress] = useState('');
+  // Indicaciones y protocolo (opcionales)
+  const [rulesText, setRulesText] = useState('');
+  const [gifts, setGifts] = useState('');
+  const [parking, setParking] = useState('');
+  const [hashtag, setHashtag] = useState('');
+  const [wifi, setWifi] = useState('');
+  // Segundo lugar (fiesta o recepción)
+  const [loc2Name, setLoc2Name] = useState('');
+  const [loc2Address, setLoc2Address] = useState('');
+  const [loc2Time, setLoc2Time] = useState('');
+  const [loc2MapsUrl, setLoc2MapsUrl] = useState('');
+  // Institución y promoción (solo graduaciones)
+  const [school, setSchool] = useState('');
+  const [promo, setPromo] = useState('');
   // Cronograma opcional: filas del editor (vacío = la sección no aparece en la invitación)
   const [timelineRows, setTimelineRows] = useState([]);
   // Secciones extra que agrega el cliente (texto, lista de nombres o fotos), con tope según el paquete
@@ -153,6 +192,20 @@ export default function InvitationWizard({ user }) {
           setLocMapsUrl(firstLoc.mapsUrl || '');
         }
         setDress(c.logistics?.dress || '');
+        setRulesText((c.logistics?.rules || []).join('\n'));
+        setGifts(c.logistics?.gifts || '');
+        setParking(c.logistics?.parking || '');
+        setHashtag(c.logistics?.hashtag || '');
+        setWifi(c.logistics?.wifi || '');
+        const secondLoc = c.locations?.[1];
+        if (secondLoc) {
+          setLoc2Name(secondLoc.name || '');
+          setLoc2Address(secondLoc.address || '');
+          setLoc2Time(secondLoc.time || '');
+          setLoc2MapsUrl(secondLoc.mapsUrl || '');
+        }
+        setSchool(c.institution?.school || '');
+        setPromo(c.institution?.promo || '');
         setTimelineRows(Array.isArray(c.timeline) ? c.timeline.map((item) => newTimelineRow(item)) : []);
         setExtraRows(Array.isArray(c.extraSections) ? c.extraSections.map((section) => newExtraRow(section)) : []);
         setHostWhatsapp(c.rsvp?.whatsapp || '');
@@ -172,6 +225,7 @@ export default function InvitationWizard({ user }) {
   }, [id, isEdit]);
 
   const baseTheme = useMemo(() => getTheme(themeSlug) || PACK_THEMES[0], [themeSlug]);
+  const isGraduation = baseTheme.category === 'graduacion';
 
   const filteredThemes = useMemo(() => {
     const q = templateSearch.trim().toLowerCase();
@@ -217,8 +271,32 @@ export default function InvitationWizard({ user }) {
       if (locMapsUrl.trim()) loc.mapsUrl = locMapsUrl.trim();
       payload.locations = [loc];
     }
-    if (dress.trim()) {
-      payload.logistics = { dress: dress.trim() };
+    if (loc2Name.trim()) {
+      const loc2 = { name: loc2Name.trim(), address: loc2Address.trim(), time: loc2Time.trim() };
+      if (loc2MapsUrl.trim()) loc2.mapsUrl = loc2MapsUrl.trim();
+      payload.locations = [...(payload.locations || []), loc2];
+    }
+    // Vestimenta, indicaciones y protocolo: solo lo que el cliente llenó
+    const rules = rulesText
+      .split('\n')
+      .map((r) => r.trim())
+      .filter(Boolean);
+    const logistics = {
+      ...(dress.trim() ? { dress: dress.trim() } : {}),
+      ...(rules.length ? { rules } : {}),
+      ...(gifts.trim() ? { gifts: gifts.trim() } : {}),
+      ...(parking.trim() ? { parking: parking.trim() } : {}),
+      ...(hashtag.trim() ? { hashtag: hashtag.trim() } : {}),
+      ...(wifi.trim() ? { wifi: wifi.trim() } : {}),
+    };
+    if (Object.keys(logistics).length) {
+      payload.logistics = logistics;
+    }
+    if (isGraduation && (school.trim() || promo.trim())) {
+      payload.institution = {
+        ...(school.trim() ? { school: school.trim() } : {}),
+        ...(promo.trim() ? { promo: promo.trim() } : {}),
+      };
     }
     const timeline = timelineFromRows(timelineRows);
     if (timeline.length > 0) {
@@ -262,7 +340,7 @@ export default function InvitationWizard({ user }) {
       return {};
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, timelineRows, extraRows, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId]);
+  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, rulesText, gifts, parking, hashtag, wifi, loc2Name, loc2Address, loc2Time, loc2MapsUrl, school, promo, isGraduation, timelineRows, extraRows, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId]);
 
   const previewTheme = useMemo(() => mergeThemeWithInvitation(baseTheme, previewContent), [baseTheme, previewContent]);
 
@@ -432,6 +510,16 @@ export default function InvitationWizard({ user }) {
       return;
     }
 
+    if (rulesText.split('\n').filter((r) => r.trim()).length > 10) {
+      setError('Indicaciones: escribe hasta 10 (una por línea).');
+      setStep(2);
+      return;
+    }
+    if (!loc2Name.trim() && (loc2Address.trim() || loc2Time.trim() || loc2MapsUrl.trim())) {
+      setError('Segundo lugar: escribe el nombre del lugar o borra sus datos.');
+      setStep(2);
+      return;
+    }
     const rowWithoutName = firstRowWithoutName(timelineRows);
     if (rowWithoutName) {
       setError(`Cronograma: escribe el nombre de la actividad ${rowWithoutName} o bórrala.`);
@@ -758,12 +846,12 @@ export default function InvitationWizard({ user }) {
 
           <div>
             <label htmlFor="wiz-msg" className="block text-xs font-extrabold mb-1">
-              Mensaje de bienvenida
+              Mensaje de bienvenida (puede ser largo)
             </label>
             <textarea
               id="wiz-msg"
-              rows={2}
-              maxLength={600}
+              rows={4}
+              maxLength={1500}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Acompáñanos a celebrar este día tan especial..."
@@ -874,6 +962,66 @@ export default function InvitationWizard({ user }) {
               />
             </div>
           </div>
+
+          {isGraduation && (
+            <Fold title="Institución y promoción" hint="Colegio o universidad y nombre de la promoción." filled={Boolean(school || promo)}>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <TextField id="wiz-school" label="Colegio o institución" value={school} onChange={setSchool} maxLength={140} placeholder="Ej. Unidad Educativa Simón Bolívar" />
+                <TextField id="wiz-promo" label="Promoción" value={promo} onChange={setPromo} maxLength={80} placeholder="Ej. Promoción 2026" />
+              </div>
+              <p className="text-xs text-[#1b1230]/70">La frase de la promoción va en el campo &quot;Subtítulo&quot;.</p>
+            </Fold>
+          )}
+
+          <Fold
+            title="Indicaciones y protocolo"
+            hint="Indicaciones, regalos, parqueo, hashtag y wifi."
+            filled={Boolean(rulesText.trim() || gifts || parking || hashtag || wifi)}
+          >
+            <div>
+              <label htmlFor="wiz-rules" className={LABEL}>
+                Indicaciones (una por línea, hasta 10)
+              </label>
+              <textarea
+                id="wiz-rules"
+                rows={3}
+                value={rulesText}
+                onChange={(e) => setRulesText(e.target.value)}
+                placeholder={'Ej.\nPuntualidad, por favor\nSilenciar celulares durante el acto'}
+                className={FIELD}
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <TextField id="wiz-gifts" label="Regalos / presentes" value={gifts} onChange={setGifts} maxLength={320} placeholder="Ej. Buzón de sobres en la recepción" />
+              <TextField id="wiz-parking" label="Parqueo y hospedaje" value={parking} onChange={setParking} placeholder="Ej. Parqueo gratuito en el lugar" />
+              <TextField id="wiz-hashtag" label="Hashtag" value={hashtag} onChange={setHashtag} maxLength={80} placeholder="#Promo2026" />
+              <TextField id="wiz-wifi" label="Wifi del lugar" value={wifi} onChange={setWifi} maxLength={160} placeholder="Red: Fiesta / Clave: 12345678" />
+            </div>
+          </Fold>
+
+          <Fold
+            title="Segundo lugar"
+            hint="Por ejemplo, la fiesta o recepción después de la ceremonia."
+            filled={Boolean(loc2Name || loc2Address)}
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <TextField id="wiz-loc2-name" label="Nombre del lugar" value={loc2Name} onChange={setLoc2Name} maxLength={140} placeholder="Ej. Salón Nueva Era" />
+              <TextField id="wiz-loc2-addr" label="Dirección" value={loc2Address} onChange={setLoc2Address} placeholder="Ej. Calle 15 de Calacoto" />
+              <TextField id="wiz-loc2-time" label="Hora (opcional)" value={loc2Time} onChange={setLoc2Time} maxLength={80} placeholder="21:30 hrs" />
+              <TextField
+                id="wiz-loc2-maps"
+                label="Enlace Google Maps (opcional)"
+                type="url"
+                value={loc2MapsUrl}
+                onChange={setLoc2MapsUrl}
+                maxLength={500}
+                placeholder="https://maps.google.com/?q=..."
+              />
+            </div>
+            {loc2Name.trim() === '' && (loc2Address.trim() || loc2Time.trim()) && (
+              <p className="text-xs font-bold text-[#c82848]">Escribe el nombre del lugar para que aparezca en la invitación.</p>
+            )}
+          </Fold>
 
           <TimelineEditor rows={timelineRows} onChange={setTimelineRows} />
 
@@ -1013,6 +1161,7 @@ export default function InvitationWizard({ user }) {
         <div className="grid gap-6 lg:grid-cols-[360px_1fr] items-start">
           <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-[32px] border-4 border-[#1b1230] bg-black shadow-[8px_8px_0_#6742f5]">
             <div style={{ transform: 'translateZ(0)' }} className="relative h-[640px] w-full overflow-hidden">
+              <PreviewBoundary resetKey={`${previewTheme.slug}:${previewExclusiveId || ''}`}>
               <Suspense
                 fallback={
                   <div className="flex h-full items-center justify-center text-xs text-white">
@@ -1032,6 +1181,7 @@ export default function InvitationWizard({ user }) {
                   <InvitationEngine key={previewTheme.slug} theme={previewTheme} watermark={!isPaid} />
                 )}
               </Suspense>
+              </PreviewBoundary>
             </div>
           </div>
 

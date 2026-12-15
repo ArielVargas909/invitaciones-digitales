@@ -32,7 +32,7 @@ export default function InvitationEngine({ theme, guestPass = null, liveSlug = n
     const c = theme.content;
     const l = c.logistics || {};
     const hasData = new Map([
-      [Logistics, Boolean(l.dress || l.rules?.length || l.gifts || l.parking || l.hashtag)],
+      [Logistics, Boolean(l.dress || l.rules?.length || l.gifts || l.parking || l.hashtag || l.wifi)],
       [Gallery, Boolean(c.gallery?.length || c.honorees?.length)],
       [Itinerary, Boolean(c.timeline?.length || c.music?.length || c.games?.length)],
     ]);
