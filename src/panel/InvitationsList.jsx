@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { deleteInvitation, listMyInvitations, setInvitationStatus } from '../lib/panelApi';
 import TemplatePreview from '../landing-options/shared/TemplatePreview';
+import { callAdmin } from './adminApi';
 
 export default function InvitationsList() {
   const [items, setItems] = useState([]);
@@ -22,6 +23,23 @@ export default function InvitationsList() {
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
+  // Nombre de cada cliente (solo para mostrar de quién es cada invitación; si falla, no se muestra)
+  const [clientNames, setClientNames] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    callAdmin('/api/admin-clients')
+      .then(({ clients }) => {
+        if (!active) return;
+        const names = {};
+        for (const c of clients || []) names[c.id] = c.is_self ? 'Tuya (sin cliente)' : c.full_name || c.whatsapp || c.email || 'Cliente';
+        setClientNames(names);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setError('');
@@ -90,7 +108,7 @@ export default function InvitationsList() {
         <div>
           <h1 className="font-serif text-2xl sm:text-3xl font-extrabold">Mis invitaciones</h1>
           <p className="text-sm text-[#5d5470]">
-            Crea, personaliza, publica tus invitaciones y revisa confirmaciones en tiempo real.
+            Las invitaciones de todos tus clientes: créalas, edítalas, publícalas y revisa quién confirmó.
           </p>
         </div>
 
@@ -151,6 +169,9 @@ export default function InvitationsList() {
                 <div className="flex flex-1 flex-col justify-between p-4 space-y-4">
                   <div>
                     <h2 className="font-serif text-lg font-extrabold leading-snug">{title}</h2>
+                    {clientNames[inv.organizer_id] && (
+                      <p className="mt-0.5 text-xs font-bold text-[#6742f5] truncate">Cliente: {clientNames[inv.organizer_id]}</p>
+                    )}
                     <p className="mt-1 text-xs font-mono text-[#5d5470] truncate">/i/{inv.slug}</p>
                     {inv.content?.exclusiveDesign && (
                       <p className="mt-1 inline-block rounded-full border border-[#c82848] bg-[#fff1f3] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#c82848]">
@@ -220,7 +241,7 @@ export default function InvitationsList() {
                       className="inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-3 py-2 text-xs font-extrabold text-[#1b1230]"
                     >
                       <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>RSVP</span>
+                      <span>Confirmaciones</span>
                     </Link>
                   </div>
 

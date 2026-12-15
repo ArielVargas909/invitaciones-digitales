@@ -11,6 +11,8 @@ import RsvpDashboard from './RsvpDashboard';
 import OrderCheckout from './OrderCheckout';
 import AdminPayments from './AdminPayments';
 import AdminClients, { NewClientForm } from './AdminClients';
+import AdminOnly from './AdminOnly';
+import ClientHome from './ClientHome';
 import MetricsView from './MetricsView';
 import AdminRequests, { registerAdminServiceWorker, useNewRequestsCount } from './AdminRequests';
 
@@ -230,8 +232,11 @@ function PanelLogin() {
 export default function PanelApp() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
+  // true mientras se sabe si la cuenta es de administrador: así nunca "parpadea" el menú de admin
+  const [profileLoading, setProfileLoading] = useState(true);
   const [loading, setLoading] = useState(true);
-  const newRequests = useNewRequestsCount(Boolean(profile?.is_admin));
+  const isAdmin = Boolean(profile?.is_admin);
+  const newRequests = useNewRequestsCount(isAdmin);
 
   useEffect(() => {
     if (profile?.is_admin) registerAdminServiceWorker();
@@ -244,16 +249,29 @@ export default function PanelApp() {
     }
 
     let active = true;
+    // La sesión se renueva sola cada hora: solo se vuelve a leer el perfil si cambió la cuenta,
+    // para no mostrar la pantalla de carga (y perder lo escrito en el asistente) a mitad de una edición
+    let loadedUserId = null;
     const syncProfile = async (nextSession) => {
-      if (!nextSession?.user) {
-        if (active) setProfile(null);
+      const userId = nextSession?.user?.id ?? null;
+      if (userId && userId === loadedUserId) return;
+      loadedUserId = userId;
+      if (!userId) {
+        if (active) {
+          setProfile(null);
+          setProfileLoading(false);
+        }
         return;
       }
+      if (active) setProfileLoading(true);
       try {
-        const p = await getMyProfile(nextSession.user.id);
+        const p = await getMyProfile(userId);
         if (active) setProfile(p);
       } catch {
+        // Sin perfil se trata como cliente: el servidor igual exige is_admin en todo lo de administración
         if (active) setProfile(null);
+      } finally {
+        if (active) setProfileLoading(false);
       }
     };
 
@@ -302,7 +320,7 @@ export default function PanelApp() {
     );
   }
 
-  if (loading) {
+  if (loading || (session?.user && profileLoading)) {
     return (
       <main
         role="status"
@@ -327,7 +345,7 @@ export default function PanelApp() {
     <div className="min-h-screen bg-[#fff8f1] text-[#1b1230] font-sans">
       <header className="sticky top-0 z-30 border-b-2 border-[#1b1230] bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
-          <Link to="/panel" className="flex items-center gap-2.5 min-w-0">
+          <Link to="/panel" className="flex items-center gap-2.5 min-w-0 shrink">
             <img
               src={BRAND_LOGO}
               srcSet={BRAND_LOGO_SRCSET}
@@ -338,23 +356,26 @@ export default function PanelApp() {
             />
             <div className="min-w-0">
               <span className="block font-serif text-sm font-extrabold leading-tight truncate">
-                Panel Organizador
+                {isAdmin ? 'Panel de administración' : 'Mi invitación'}
               </span>
               <span className="block text-[11px] font-semibold text-[#5d5470] truncate">
-                {session.user.email}
+                {isAdmin ? session.user.email : profile?.full_name || session.user.email}
               </span>
             </div>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {isAdmin && (
             <Link
               to="/panel/metricas"
+              aria-label="Métricas"
               className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-white px-3 py-2 text-xs font-extrabold text-[#1b1230]"
             >
               <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Métricas</span>
             </Link>
-            {profile?.is_admin && (
+            )}
+            {isAdmin && (
               <Link
                 to="/panel/admin/solicitudes"
                 className="relative inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#fff1f4] px-3 py-2 text-xs font-extrabold text-[#c82848]"
@@ -368,7 +389,7 @@ export default function PanelApp() {
                 )}
               </Link>
             )}
-            {profile?.is_admin && (
+            {isAdmin && (
               <Link
                 to="/panel/admin/pagos"
                 className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#efe9ff] px-3 py-2 text-xs font-extrabold text-[#6742f5]"
@@ -377,7 +398,7 @@ export default function PanelApp() {
                 <span className="hidden sm:inline">Pagos</span>
               </Link>
             )}
-            {profile?.is_admin && (
+            {isAdmin && (
               <Link
                 to="/panel/admin/clientes"
                 className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#e7fff3] px-3 py-2 text-xs font-extrabold text-[#09726a]"
@@ -386,13 +407,16 @@ export default function PanelApp() {
                 <span className="hidden sm:inline">Clientes</span>
               </Link>
             )}
+            {isAdmin && (
             <Link
               to="/panel/nueva"
+              aria-label="Nueva invitación"
               className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-3.5 py-2 text-xs font-extrabold text-[#1b1230] shadow-[3px_3px_0_#1b1230]"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Nueva</span>
+              <span className="hidden sm:inline">Nueva</span>
             </Link>
+            )}
             <button
               type="button"
               onClick={handleSignOut}
@@ -408,18 +432,19 @@ export default function PanelApp() {
 
       <main className="mx-auto max-w-6xl px-4 py-6 pb-16">
         <Routes>
-          <Route index element={<InvitationsList />} />
-          <Route path="nueva" element={<InvitationWizard user={session.user} />} />
-          <Route path="editar/:id" element={<InvitationWizard user={session.user} />} />
+          <Route index element={isAdmin ? <InvitationsList /> : <ClientHome profile={profile} />} />
+          <Route path="nueva" element={<AdminOnly isAdmin={isAdmin}><InvitationWizard user={session.user} /></AdminOnly>} />
+          <Route path="editar/:id" element={<AdminOnly isAdmin={isAdmin}><InvitationWizard user={session.user} /></AdminOnly>} />
           <Route path="invitacion/:id/invitados" element={<GuestsManager />} />
           <Route path="invitacion/:id/rsvp" element={<RsvpDashboard />} />
           <Route path="invitacion/:id/pago" element={<OrderCheckout user={session.user} />} />
-          <Route path="metricas" element={<MetricsView />} />
-          <Route path="admin" element={<AdminPayments />} />
-          <Route path="admin/pagos" element={<AdminPayments />} />
-          <Route path="admin/solicitudes" element={<AdminRequests />} />
-          <Route path="admin/clientes" element={<AdminClients />} />
-          <Route path="admin/clientes/nuevo" element={<NewClientForm />} />
+          <Route path="metricas" element={<AdminOnly isAdmin={isAdmin}><MetricsView /></AdminOnly>} />
+          <Route path="admin" element={<AdminOnly isAdmin={isAdmin}><AdminPayments /></AdminOnly>} />
+          <Route path="admin/pagos" element={<AdminOnly isAdmin={isAdmin}><AdminPayments /></AdminOnly>} />
+          <Route path="admin/solicitudes" element={<AdminOnly isAdmin={isAdmin}><AdminRequests /></AdminOnly>} />
+          <Route path="admin/clientes" element={<AdminOnly isAdmin={isAdmin}><AdminClients /></AdminOnly>} />
+          <Route path="admin/clientes/nuevo" element={<AdminOnly isAdmin={isAdmin}><NewClientForm /></AdminOnly>} />
+          <Route path="admin/*" element={<AdminOnly isAdmin={isAdmin}><Navigate to="/panel/admin/pagos" replace /></AdminOnly>} />
           <Route path="*" element={<Navigate to="/panel" replace />} />
         </Routes>
       </main>

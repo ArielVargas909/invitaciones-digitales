@@ -17,6 +17,7 @@ import { CATEGORIES, TEMPLATES } from '../landing-options/shared/templates';
 import { EXCLUSIVE_FROM_BS, formatPriceBs } from '../landing-options/shared/pricing';
 import TemplatePreview from '../landing-options/shared/TemplatePreview';
 import { createInvitation, getMyInvitation, updateInvitation } from '../lib/panelApi';
+import { callAdmin } from './adminApi';
 import { mergeThemeWithInvitation, parseInvitationContent } from '../lib/invitationContent';
 import {
   getMaxExtraSections,
@@ -97,6 +98,11 @@ export default function InvitationWizard({ user }) {
 
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(isEdit);
+  // Cliente dueño de la invitación: la verá en su panel. Por defecto, la cuenta del administrador
+  const [ownerId, setOwnerId] = useState(user?.id || '');
+  const [savedOwnerId, setSavedOwnerId] = useState('');
+  const [clients, setClients] = useState([]);
+  const [clientsError, setClientsError] = useState('');
   const [isPaid, setIsPaid] = useState(false);
   const [maxGuests, setMaxGuests] = useState(100);
   const [saving, setSaving] = useState(false);
@@ -158,6 +164,21 @@ export default function InvitationWizard({ user }) {
   const photoInputRef = useRef(null);
   const audioInputRef = useRef(null);
 
+  // Lista de clientes para elegir a quién pertenece la invitación
+  useEffect(() => {
+    let active = true;
+    callAdmin('/api/admin-clients')
+      .then(({ clients: list }) => {
+        if (active) setClients((list || []).filter((c) => !c.is_admin));
+      })
+      .catch(() => {
+        if (active) setClientsError('No pudimos cargar la lista de clientes. Recarga la página para intentarlo de nuevo.');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Cargar datos si estamos editando
   useEffect(() => {
     if (!isEdit) return undefined;
@@ -171,6 +192,10 @@ export default function InvitationWizard({ user }) {
           return;
         }
         uploadFolderRef.current = inv.id;
+        if (inv.organizer_id) {
+          setOwnerId(inv.organizer_id);
+          setSavedOwnerId(inv.organizer_id);
+        }
         setIsPaid(Boolean(inv.is_paid));
         if (typeof inv.max_guests === 'number') setMaxGuests(inv.max_guests);
         setThemeSlug(inv.theme_slug);
@@ -573,10 +598,11 @@ export default function InvitationWizard({ user }) {
           theme_slug: themeSlug,
           content: parsed.data,
           status: targetStatus,
+          ...(ownerId && ownerId !== savedOwnerId ? { organizer_id: ownerId } : {}),
         });
       } else {
         saved = await createInvitation({
-          organizerId: user.id,
+          organizerId: ownerId || user.id,
           slug: cleanSlug,
           themeSlug,
           content: parsed.data,
@@ -651,6 +677,34 @@ export default function InvitationWizard({ user }) {
       {/* PASO 1: Elegir plantilla */}
       {step === 1 && (
         <div className="space-y-4">
+          <div className="rounded-2xl border-2 border-[#1b1230] bg-white p-3.5">
+            <label htmlFor="wizard-owner" className="block text-sm font-extrabold">
+              ¿Para qué cliente es esta invitación?
+            </label>
+            <p className="mt-0.5 text-xs text-[#5d5470]">
+              El cliente la verá en su panel: podrá verla, compartirla, ver quién confirmó y pagar.
+            </p>
+            <select
+              id="wizard-owner"
+              value={ownerId}
+              onChange={(e) => setOwnerId(e.target.value)}
+              className="mt-2 w-full min-h-11 rounded-xl border-2 border-[#1b1230] bg-white px-3 py-2 text-base"
+            >
+              <option value={user?.id || ''}>Para mí (todavía sin cliente)</option>
+              {ownerId && ownerId !== user?.id && !clients.some((c) => c.id === ownerId) && (
+                <option value={ownerId}>Cliente actual</option>
+              )}
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {[c.full_name || 'Sin nombre', c.whatsapp || c.email].filter(Boolean).join(' · ')}
+                </option>
+              ))}
+            </select>
+            {clientsError && <p role="alert" className="mt-2 text-xs font-bold text-[#c82848]">{clientsError}</p>}
+            <Link to="/panel/admin/clientes/nuevo" className="mt-2 inline-block text-xs font-bold text-[#6742f5] underline">
+              ¿Cliente nuevo? Crea primero su acceso
+            </Link>
+          </div>
           {selectedExclusive && (
             <div role="note" className="flex items-start gap-2.5 rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-3.5 text-xs font-semibold text-[#1b1230]">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#c82848]" aria-hidden="true" />

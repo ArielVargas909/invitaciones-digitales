@@ -21,7 +21,7 @@ export async function getMyProfile(userId) {
 export async function listMyInvitations() {
   const { data, error } = await client()
     .from('invitations')
-    .select('id, slug, theme_slug, content, status, is_paid, max_guests, expires_at, created_at, updated_at')
+    .select('id, organizer_id, slug, theme_slug, content, status, is_paid, max_guests, expires_at, created_at, updated_at')
     .order('updated_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
