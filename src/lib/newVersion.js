@@ -17,14 +17,17 @@ export function canAutoReload() {
   return !window.location.pathname.startsWith('/panel');
 }
 
-/** Recarga una sola vez (si vuelve a fallar en menos de 30 s, no entra en bucle). Devuelve true si recarga. */
+/**
+ * Recarga sola una única vez por sesión de la pestaña (sessionStorage). Si después vuelve a fallar,
+ * devuelve false y la página muestra el mensaje con el botón "Recargar": nunca entra en bucle.
+ */
 export function reloadOnceForNewVersion() {
   try {
-    const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
-    if (Date.now() - last < 30000) return false;
+    if (sessionStorage.getItem(RELOAD_KEY)) return false;
     sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
   } catch {
-    // Sin sessionStorage (modo privado estricto): se recarga igual, una vez por carga
+    // Sin sessionStorage (modo privado estricto) no se puede recordar: mejor mostrar el botón que arriesgar un bucle
+    return false;
   }
   window.location.reload();
   return true;

@@ -39,7 +39,7 @@ export const PRICING_PACKAGES = [
     listPriceBs: 99,
     defaultDays: 60, // Solo respaldo si la invitación no tiene fecha: la vigencia real es fecha del evento + 5 días
     defaultMaxGuests: 50,
-    maxPhotos: 4,
+    maxPhotos: 6,
     changesIncluded: 1,
     rsvpSaved: false,
     deliveryTime: 'Entrega en 48 h',
@@ -50,6 +50,7 @@ export const PRICING_PACKAGES = [
       'Cualquier diseño del catálogo (los marcados como Exclusivo se cotizan aparte)',
       'Tus invitados confirman por WhatsApp (tú llevas la lista)',
       '1 cambio incluido antes de compartir',
+      'Galería de hasta 6 fotos',
       'Cuenta regresiva y ubicación GPS en Google Maps',
     ],
   },
@@ -235,7 +236,7 @@ export const FAQ_ITEMS = [
     id: 'fotos',
     question: '¿Puedo incluir mis propias fotos en la invitación?',
     answer:
-      'Claro. En los paquetes con galería optimizamos automáticamente tus fotos (hasta 6 en Interactiva y 8 en Premium) para que carguen rápido en cualquier celular. Recomendamos conservar siempre tus fotos originales.',
+      'Claro. Optimizamos automáticamente tus fotos (hasta 6 en Básica e Interactiva, y 8 en Premium) para que carguen rápido en cualquier celular. Recomendamos conservar siempre tus fotos originales.',
   },
   {
     id: 'musica',

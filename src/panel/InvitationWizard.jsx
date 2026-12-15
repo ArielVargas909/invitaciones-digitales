@@ -403,7 +403,7 @@ export default function InvitationWizard({ user }) {
     const remainingSlots = maxPhotos - usedPhotos;
     if (remainingSlots <= 0) {
       setMediaError(
-        `Alcanzaste el máximo de ${maxPhotos} fotos para esta invitación (${MAX_PHOTOS_INTERACTIVA} en Interactiva, ${MAX_PHOTOS_PREMIUM} en Premium).`
+        `Alcanzaste el máximo de ${maxPhotos} fotos para esta invitación (${MAX_PHOTOS_INTERACTIVA} en Básica e Interactiva, ${MAX_PHOTOS_PREMIUM} en Premium).`
       );
       return;
     }
