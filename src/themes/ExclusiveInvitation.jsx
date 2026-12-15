@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CalendarCheck, Music, Pause, X } from 'lucide-react';
 import LiveRsvpCard from '../themes-pack/engine/LiveRsvpCard';
 import '../themes-pack/engine/engine.css';
+import './adaptiveGallery.css';
 import { ExclusiveContentContext, ExclusiveLiveContext } from './themeContent';
 
 /**

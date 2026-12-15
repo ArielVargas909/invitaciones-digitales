@@ -13,7 +13,7 @@ export default function Gallery() {
       </div>
 
       {gallery && gallery.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="eyp-gallery grid grid-cols-2 gap-3 mb-6">
           {gallery.map((url, idx) => (
             <div
               key={idx}

@@ -2,7 +2,10 @@ import { memo, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gift } from 'lucide-react';
 import botanicalConfig from '../botanical/data/config.json';
-import { useThemeConfig } from '../themeContent';
+import { useClientSlides, useThemeConfig } from '../themeContent';
+
+const SLIDE_IDS = [0, 1, 2, 3];
+const SLIDE_KEYS = ['hero', 'itinerary', 'gallery', 'location'];
 
 /**
  * Universo 3D de Flores en Canvas (basado en tu código de ejemplo):
@@ -386,15 +389,21 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
 
   const quinceName = event?.title?.replace(/Mis 15 Años/i, '').trim() || 'Sofía';
 
-  const totalSlides = 4;
-  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % totalSlides);
-  const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? totalSlides - 1 : prev - 1));
+  // Secciones: 0 portada, 1 itinerario, 2 galería, 3 ubicación. En la invitación de un cliente
+  // se omiten las que quedaron sin datos (en la demo se ven todas).
+  const visibleSlides = useClientSlides(SLIDE_IDS, SLIDE_KEYS, eventData);
+  const totalSlides = visibleSlides.length;
+  const slideCount = useRef(totalSlides);
+  slideCount.current = totalSlides;
+  const activeSlide = visibleSlides[currentSlide] ?? 0;
+  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slideCount.current);
+  const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? slideCount.current - 1 : prev - 1));
 
   // Autoplay del carrusel principal cada 6 segundos (se activa tras dispersar las flores)
   useEffect(() => {
     if (!isOpen) return;
     const slideTimer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % totalSlides);
+      setCurrentSlide((prev) => (prev + 1) % slideCount.current);
     }, 6000);
     return () => clearInterval(slideTimer);
   }, [isOpen]);
@@ -451,7 +460,7 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
           className="relative z-10 h-full w-full overflow-y-auto py-16 flex items-center justify-center px-6 md:px-16"
         >
           {/* SLIDE 0: PORTADA CON TEXTO DINÁMICO SUPERPUESTO, CARRUSEL DE FOTOS Y CUENTA REGRESIVA */}
-          {currentSlide === 0 && (
+          {activeSlide === 0 && (
             <div className="flex flex-col items-center justify-center max-w-sm w-full text-center py-4">
               <span className="font-serif text-sm md:text-base uppercase tracking-[0.32em] text-[#1E3A8A] font-bold drop-shadow-[0_2px_8px_rgba(255,255,255,0.95)]">
                 Mis 15 Años
@@ -493,7 +502,7 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
           )}
 
           {/* SLIDE 1: ITINERARIO & ENTRETENIMIENTO */}
-          {currentSlide === 1 && (
+          {activeSlide === 1 && (
             <div className="flex flex-col justify-center max-w-sm w-full py-4">
               <div className="text-center mb-4">
                 <p className="text-xs uppercase tracking-[0.25em] text-[#2563EB] font-semibold">Programa</p>
@@ -536,7 +545,7 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
           )}
 
           {/* SLIDE 2: GALERÍA & CORTE DE HONOR */}
-          {currentSlide === 2 && (
+          {activeSlide === 2 && (
             <div className="flex flex-col justify-center max-w-sm w-full py-4">
               <div className="text-center mb-4">
                 <p className="text-xs uppercase tracking-[0.25em] text-[#2563EB] font-semibold">Recuerdos & Familia</p>
@@ -561,7 +570,7 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="eyp-gallery grid grid-cols-2 gap-2.5">
                 {gallery.map((img, i) => (
                   <div key={i} className="h-32 rounded-xl overflow-hidden quince-glass-card">
                     <img src={img} alt={`Foto ${i + 1}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
@@ -572,7 +581,7 @@ export default function QuinceTheme({ tipoEvento = '15-anos' }) {
           )}
 
           {/* SLIDE 3: UBICACIONES & DETALLES */}
-          {currentSlide === 3 && (
+          {activeSlide === 3 && (
             <div className="flex flex-col justify-center max-w-sm w-full py-4 text-center">
               <p className="text-xs uppercase tracking-[0.25em] text-[#2563EB] font-semibold">Dónde nos vemos</p>
               <h2 className="font-script text-4xl md:text-5xl text-[#1E3A8A] mb-4 drop-shadow-[0_2px_8px_rgba(255,255,255,0.9)]">

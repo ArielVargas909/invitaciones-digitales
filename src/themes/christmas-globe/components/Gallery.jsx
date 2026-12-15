@@ -36,7 +36,7 @@ export default function Gallery() {
       </div>
 
       {gallery?.length > 0 && (
-        <div className="cg-photos">
+        <div className="eyp-gallery cg-photos">
           {gallery.map((src, i) => (
             <Photo key={`${src}-${i}`} src={src} index={i} />
           ))}

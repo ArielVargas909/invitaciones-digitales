@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Snowflake } from 'lucide-react';
 import config from './data/config.json';
-import { useThemeConfig } from '../themeContent';
+import { useClientSlides, useThemeConfig } from '../themeContent';
 import Decorations, { GlobeSnow } from './components/Decorations';
 import Intro from './components/Intro';
 import MusicPlayer from './components/MusicPlayer';
@@ -13,7 +13,8 @@ import Itinerary from './components/Itinerary';
 import Location from './components/Location';
 import './styles/christmas-globe.css';
 
-const slides = [Hero, Logistics, Gallery, Itinerary, Location];
+const ALL_SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
+const SLIDE_KEYS = ['hero', 'logistics', 'gallery', 'itinerary', 'location'];
 
 // Una transición distinta para cada sector de la invitación
 const P = 900;
@@ -53,6 +54,10 @@ const sectionMotion = [
 export default function ChristmasGlobeTheme() {
   const [phase, setPhase] = useState('intro'); // 'intro' | 'invite'
   const [current, setCurrent] = useState(0);
+  // Invitación de un cliente: se omiten las secciones sin datos (en la demo se ven todas)
+  const slides = useClientSlides(ALL_SLIDES, SLIDE_KEYS, useThemeConfig(config));
+  const slideCount = useRef(slides.length);
+  slideCount.current = slides.length;
   const [shaking, setShaking] = useState(false);
   const musicRef = useRef(null);
   const touchStart = useRef(null);
@@ -62,7 +67,7 @@ export default function ChristmasGlobeTheme() {
   const paginate = useCallback(
     (step) => {
       if (phase !== 'invite') return;
-      setCurrent((prev) => (prev + step + slides.length) % slides.length);
+      setCurrent((prev) => (prev + step + slideCount.current) % slideCount.current);
     },
     [phase]
   );
@@ -97,7 +102,7 @@ export default function ChristmasGlobeTheme() {
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) paginate(dx < 0 ? 1 : -1);
   };
 
-  const CurrentSlide = slides[current];
+  const CurrentSlide = slides[current] || slides[0];
 
   return (
     <div

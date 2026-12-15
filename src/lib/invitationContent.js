@@ -143,7 +143,13 @@ export function mergeThemeWithInvitation(baseTheme, validContent) {
           loc.mapsUrl ||
           `https://maps.google.com/?q=${encodeURIComponent(`${loc.name} ${loc.address}`.trim())}`,
       }))
-    : baseContent.locations;
+    : // Sin lugar cargado: lista vacía (nunca los lugares de la demo)
+      [];
+
+  // Si el cliente no cargó itinerario, se arma con los lugares que tienen hora (nunca el de la demo)
+  const timeline =
+    validContent.timeline ??
+    locations.filter((loc) => loc.time).map((loc) => ({ time: loc.time, activity: loc.name, description: loc.address || '' }));
 
   return {
     ...baseTheme,
@@ -158,23 +164,21 @@ export function mergeThemeWithInvitation(baseTheme, validContent) {
       ...baseContent,
       kicker: validContent.kicker ?? baseContent.kicker,
       name: validContent.name ?? baseContent.name,
-      sub: validContent.sub ?? baseContent.sub,
+      // Lo que el cliente no llenó queda vacío (y su sección se oculta): no se usan textos de la demo
+      sub: validContent.sub ?? '',
       date: validContent.date ?? baseContent.date,
-      message: validContent.message ?? baseContent.message,
+      message: validContent.message ?? '',
       labels: {
         ...baseContent.labels,
         ...validContent.labels,
       },
       locations,
-      timeline: validContent.timeline ?? baseContent.timeline,
-      music: validContent.music ?? baseContent.music,
-      games: validContent.games ?? baseContent.games,
-      honorees: validContent.honorees ?? baseContent.honorees,
+      timeline,
+      music: validContent.music ?? [],
+      games: validContent.games ?? [],
+      honorees: validContent.honorees ?? [],
       gallery: validContent.gallery ?? [],
-      logistics: {
-        ...baseContent.logistics,
-        ...validContent.logistics,
-      },
+      logistics: { ...validContent.logistics },
       rsvp: {
         ...baseContent.rsvp,
         ...validContent.rsvp,

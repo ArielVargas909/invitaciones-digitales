@@ -1,8 +1,11 @@
-import { memo, useState, useEffect } from 'react';
+import { memo, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gift } from 'lucide-react';
 import botanicalConfig from '../botanical/data/config.json';
-import { useThemeConfig } from '../themeContent';
+import { useClientSlides, useThemeConfig } from '../themeContent';
+
+const SLIDE_IDS = [0, 1, 2, 3];
+const SLIDE_KEYS = ['hero', 'itinerary', 'gallery', 'location'];
 import TheaterCurtain from './TheaterCurtain';
 
 // SVG detallado y vistoso de Ave / Paloma Dorada en vuelo con plumas y brillo
@@ -235,14 +238,20 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
   const eventData = useThemeConfig(botanicalConfig[tipoEvento] || botanicalConfig.boda || botanicalConfig, 'botanical');
   const { event, locations = [], timeline = [], entertainment = {}, honorees = [], gallery = [], protocol = {} } = eventData;
 
-  const totalSlides = 4;
-  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % totalSlides);
-  const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? totalSlides - 1 : prev - 1));
+  // Secciones: 0 portada, 1 itinerario, 2 galería, 3 ubicación. En la invitación de un cliente
+  // se omiten las que quedaron sin datos (en la demo se ven todas).
+  const visibleSlides = useClientSlides(SLIDE_IDS, SLIDE_KEYS, eventData);
+  const totalSlides = visibleSlides.length;
+  const slideCount = useRef(totalSlides);
+  slideCount.current = totalSlides;
+  const activeSlide = visibleSlides[currentSlide] ?? 0;
+  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slideCount.current);
+  const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? slideCount.current - 1 : prev - 1));
 
   useEffect(() => {
     if (!isOpen) return;
     const slideTimer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % totalSlides);
+      setCurrentSlide((prev) => (prev + 1) % slideCount.current);
     }, 6000);
     return () => clearInterval(slideTimer);
   }, [isOpen]);
@@ -433,7 +442,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
           transition={{ duration: 0.45, ease: 'easeInOut' }}
           className="relative z-10 h-full w-full overflow-y-auto py-16 flex items-center justify-center px-6 md:px-16"
         >
-          {currentSlide === 0 && (
+          {activeSlide === 0 && (
             <div className="flex flex-col items-center justify-center max-w-sm w-full text-center py-4">
               <span className="text-[11px] uppercase tracking-[0.25em] text-[#9A7B2C] font-semibold mb-1">
                 Estás invitado a nuestra {event.type}
@@ -472,7 +481,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
             </div>
           )}
 
-          {currentSlide === 1 && (
+          {activeSlide === 1 && (
             <div className="flex flex-col justify-center max-w-sm w-full py-4">
               <div className="text-center mb-4">
                 <p className="text-xs uppercase tracking-[0.25em] text-[#9A7B2C]">Programa</p>
@@ -508,7 +517,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
             </div>
           )}
 
-          {currentSlide === 2 && (
+          {activeSlide === 2 && (
             <div className="flex flex-col justify-center max-w-sm w-full py-4">
               <div className="text-center mb-4">
                 <p className="text-xs uppercase tracking-[0.25em] text-[#9A7B2C]">Recuerdos & Familia</p>
@@ -531,7 +540,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="eyp-gallery grid grid-cols-2 gap-2.5">
                 {gallery.map((img, i) => (
                   <div key={i} className="h-32 rounded-xl overflow-hidden curtain-glass-card shadow-sm">
                     <img src={img} alt={`Foto ${i + 1}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
@@ -541,7 +550,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
             </div>
           )}
 
-          {currentSlide === 3 && (
+          {activeSlide === 3 && (
             <div className="flex flex-col justify-center max-w-sm w-full py-4 text-center">
               <p className="text-xs uppercase tracking-[0.25em] text-[#9A7B2C]">Dónde nos vemos</p>
               <h2 className="font-script text-4xl md:text-5xl text-[#8C6D46] mb-4">Ubicaciones</h2>

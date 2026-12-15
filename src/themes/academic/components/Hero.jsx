@@ -62,7 +62,9 @@ export default function Hero() {
         </div>
 
         <div className="text-left pl-4 font-sans text-sm md:text-base opacity-90">
-          {mainLocation ? mainLocation.time : '18:00 hrs'}
+          {/* Sin lugar cargado: la hora sale de la fecha del evento (antes mostraba un 18:00 fijo) */}
+          {mainLocation?.time ||
+            `${dateObj.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hour12: false })} hrs`}
         </div>
       </div>
 

@@ -92,7 +92,7 @@ function adaptCommon(base, c, { keepType = false } = {}) {
   const next = {
     ...base,
     event: nextEvent,
-    locations: c.locations?.length ? clientLocations(c) : base.locations,
+    locations: clientLocations(c),
     timeline: clientTimeline(c),
     // undefined (no {} vacío): así los diseños ocultan la tarjeta "Entretenimiento"
     entertainment: c.music?.length || c.games?.length ? { music: c.music ?? [], games: c.games ?? [] } : undefined,
@@ -146,7 +146,7 @@ function adaptWedding(base, c) {
       subtitle: '',
       description: t.description || '',
     })),
-    locations: c.locations?.length ? clientLocations(c) : base.locations,
+    locations: clientLocations(c),
   };
 }
 
@@ -172,6 +172,48 @@ export function useThemeConfig(baseConfig, kind = 'common') {
     return adaptThemeConfig(baseConfig, content, kind);
   }, [baseConfig, content, kind]);
 }
+
+/** ¿La sección tiene algo que mostrar? (formato común y el de Boda Marfil) */
+export function sectionHasData(cfg, key) {
+  if (!cfg) return true;
+  switch (key) {
+    case 'logistics':
+      return Boolean(
+        cfg.logistics?.rules?.length ||
+          cfg.logistics?.dressCode ||
+          cfg.protocol?.gifts ||
+          cfg.protocol?.accommodations ||
+          cfg.extras?.hashtag ||
+          cfg.extras?.wifi
+      );
+    case 'gallery':
+      return Boolean(cfg.gallery?.length || cfg.honorees?.length);
+    case 'itinerary':
+      return Boolean(
+        cfg.timeline?.length || cfg.itinerary?.length || cfg.entertainment?.music?.length || cfg.entertainment?.games?.length
+      );
+    case 'location':
+      return Boolean(cfg.locations?.length);
+    default:
+      return true;
+  }
+}
+
+/**
+ * Secciones (diapositivas) que se muestran: en la invitación de un cliente se omiten las que
+ * quedaron sin datos, para no mostrar solo un título. En las demos se muestran todas.
+ * - `keys`: nombre de cada sección, en el mismo orden que `all` ('hero', 'logistics', 'gallery'...).
+ * - `keep`: secciones que se muestran siempre (por ejemplo, las que traen un juego o el formulario).
+ */
+export function useClientSlides(all, keys, cfg, keep = NO_KEEP) {
+  const content = useContext(ExclusiveContentContext);
+  return useMemo(() => {
+    if (!content) return all;
+    const visible = all.filter((_, i) => keys[i] === 'hero' || keep.includes(keys[i]) || sectionHasData(cfg, keys[i]));
+    return visible.length ? visible : all;
+  }, [all, keys, cfg, keep, content]);
+}
+const NO_KEEP = [];
 
 /** En /i/:slug: { slug, guestPass } para que la confirmación de asistencia se guarde de verdad. */
 export const ExclusiveLiveContext = createContext({ slug: null, guestPass: null });

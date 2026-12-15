@@ -3,7 +3,7 @@
  *
  * Uso:
  *   npm run build && npx vite preview --port 4173
- *   node scripts/revision-visual.mjs [BASE_URL] [--solo exclusivos|paginas]
+ *   node scripts/revision-visual.mjs [BASE_URL] [--solo exclusivos|paginas] [--datos completo|minimo|1foto|3fotos] [--ancho 360]
  *
  * Abre la portada, el catálogo, el panel, las demos y los 12 diseños exclusivos con datos de un
  * cliente (vía /vista-previa) en 360, 768 y 1280 px. Guarda capturas en capturas/ (ignorada por git)
@@ -15,6 +15,8 @@ import { chromium } from '@playwright/test';
 const args = process.argv.slice(2);
 const BASE = (args.find((a) => a.startsWith('http')) || 'http://localhost:4173').replace(/\/$/, '');
 const SOLO = args.includes('--solo') ? args[args.indexOf('--solo') + 1] : null;
+const DATOS = args.includes('--datos') ? args[args.indexOf('--datos') + 1] : 'completo';
+const ANCHO = args.includes('--ancho') ? args[args.indexOf('--ancho') + 1] : null;
 const OUT = 'capturas';
 const WIDTHS = [
   { name: '360', width: 360, height: 740 },
@@ -47,6 +49,13 @@ const CONTENT = {
   rsvp: { whatsapp: '59170000000', mode: 'whatsapp' },
   gallery: [`${'https://images.unsplash.com/photo-1519741497674-611481863552'}?w=800&q=70`],
 };
+
+// Invitaciones incompletas: el diseño debe adaptarse (sin secciones con solo el título ni fotos a un costado)
+const PHOTO = (n) => `https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=70&n=${n}`;
+if (DATOS === 'minimo') {
+  for (const k of ['message', 'locations', 'logistics', 'gallery', 'sub']) delete CONTENT[k];
+} else if (DATOS === '1foto') CONTENT.gallery = [PHOTO(1)];
+else if (DATOS === '3fotos') CONTENT.gallery = [PHOTO(1), PHOTO(2), PHOTO(3)];
 
 mkdirSync(OUT, { recursive: true });
 const problems = [];
@@ -92,7 +101,7 @@ if (SOLO !== 'exclusivos') {
 }
 
 if (SOLO !== 'paginas') {
-  for (const vp of WIDTHS) {
+  for (const vp of WIDTHS.filter((w) => !ANCHO || w.name === ANCHO)) {
     for (const id of EXCLUSIVES) {
       const label = `exclusivo:${id}@${vp.name}`;
       const { ctx, page } = await open(vp, label);
@@ -103,7 +112,7 @@ if (SOLO !== 'paginas') {
       );
       await page.waitForTimeout(1800);
       await check(page, `${label} (inicio)`);
-      await page.screenshot({ path: `${OUT}/exc-${id}-${vp.name}-0.png` });
+      await page.screenshot({ path: `${OUT}/exc-${DATOS}-${id}-${vp.name}-0.png` });
       // El nombre del cliente debe estar en la portada (o en la intro, que se abre con un toque)
       let html = await page.content();
       // Diseños con intro: se abren con su propio control (regalo, árbol, flores o telón)
@@ -119,7 +128,7 @@ if (SOLO !== 'paginas') {
         await opener.click({ force: true }).catch(() => {});
         await page.waitForTimeout(2200);
       }
-      await page.screenshot({ path: `${OUT}/exc-${id}-${vp.name}-abierta.png` });
+      await page.screenshot({ path: `${OUT}/exc-${DATOS}-${id}-${vp.name}-abierta.png` });
       html += await page.content();
       // Recorre las secciones con el botón "Siguiente" del diseño (o la flecha del teclado si no tiene)
       const next = page.locator('button[aria-label="Siguiente"], button[aria-label="Siguiente sección"]').first();
@@ -129,13 +138,16 @@ if (SOLO !== 'paginas') {
         await page.waitForTimeout(1600);
         html += await page.content();
         await check(page, `${label} (sección ${i})`);
-        if (vp.width === 360) await page.screenshot({ path: `${OUT}/exc-${id}-${vp.name}-${i}.png` });
+        if (vp.width === 360) await page.screenshot({ path: `${OUT}/exc-${DATOS}-${id}-${vp.name}-${i}.png` });
       }
       html += await page.content();
       if (!/Sofía|Sofia/.test(html)) problems.push(`${label}: no muestra el nombre del cliente`);
-      for (const demo of ['Juan Pérez', 'Pass:', '150-2489103', 'Camila', 'Valentina', 'Ana & Carlos']) {
+      for (const demo of ['Juan Pérez', 'Pass:', '150-2489103', 'Camila', 'Valentina', 'Ana & Carlos', 'Iglesia de San', 'Catedral Metropolitana', 'Gran Salón']) {
         if (html.includes(demo)) problems.push(`${label}: aparece dato de la demo "${demo}"`);
       }
+      // Cuántas secciones quedaron (puntos de navegación)
+      const dots = await page.locator('[aria-label^="Ir a"]').count();
+      console.log(`${label} [${DATOS}]: ${dots} secciones`);
       await ctx.close();
     }
   }

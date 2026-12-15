@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useReducedMotion } from '../../lib/motion.js';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import config from './data/config.json';
-import { useThemeConfig } from '../themeContent';
+import { useClientSlides, useThemeConfig } from '../themeContent';
 import Decorations from './components/Decorations';
 import Hero from './components/Hero';
 import Logistics from './components/Logistics';
@@ -33,7 +33,8 @@ const variantStyles = {
   }
 };
 
-const slides = [Hero, Logistics, Gallery, Itinerary, Location];
+const ALL_SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
+const SLIDE_KEYS = ['hero', 'logistics', 'gallery', 'itinerary', 'location'];
 
 export default function BotanicalTheme({ tipoEvento = 'boda' }) {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -41,12 +42,16 @@ export default function BotanicalTheme({ tipoEvento = 'boda' }) {
 
   // Selecciona dinámicamente los datos según la prop tipoEvento ('boda' | '15-anos' | 'graduacion' | 'cumpleanos')
   const eventData = useThemeConfig(config[tipoEvento] || config.boda, 'botanical');
+  // Invitación de un cliente: se omiten las secciones sin datos (en la demo se ven todas)
+  const slides = useClientSlides(ALL_SLIDES, SLIDE_KEYS, eventData);
+  const slideCount = useRef(slides.length);
+  slideCount.current = slides.length;
   const variant = eventData.variant || 'crystal';
   const currentStyle = variantStyles[variant] || variantStyles.crystal;
-  const CurrentSlideComponent = slides[currentSlide];
+  const CurrentSlideComponent = slides[currentSlide] || slides[0];
 
-  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slides.length);
-  const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slideCount.current);
+  const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? slideCount.current - 1 : prev - 1));
 
   // Reinicia a la primera diapositiva cuando cambia la ruta / tipoEvento
   useEffect(() => {
@@ -57,7 +62,7 @@ export default function BotanicalTheme({ tipoEvento = 'boda' }) {
   useEffect(() => {
     if (prefersReducedMotion) return undefined;
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slides.length);
+      setCurrentSlide((prev) => (prev + 1) % slideCount.current);
     }, 6000);
     return () => clearInterval(timer);
   }, [prefersReducedMotion]);
@@ -65,8 +70,8 @@ export default function BotanicalTheme({ tipoEvento = 'boda' }) {
   // Navegación con flechas del teclado
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === 'ArrowRight') setCurrentSlide((prev) => (prev + 1) % slides.length);
-      if (e.key === 'ArrowLeft') setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+      if (e.key === 'ArrowRight') setCurrentSlide((prev) => (prev + 1) % slideCount.current);
+      if (e.key === 'ArrowLeft') setCurrentSlide((prev) => (prev === 0 ? slideCount.current - 1 : prev - 1));
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

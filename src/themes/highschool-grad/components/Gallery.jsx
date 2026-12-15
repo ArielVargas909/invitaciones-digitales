@@ -41,7 +41,7 @@ export default function Gallery() {
       </div>
 
       {gallery?.length > 0 && (
-        <div className="mb-5 grid grid-cols-2 gap-3">
+        <div className="eyp-gallery mb-5 grid grid-cols-2 gap-3">
           {gallery.map((src, i) => (
             <Photo key={`${src}-${i}`} src={src} index={i} />
           ))}

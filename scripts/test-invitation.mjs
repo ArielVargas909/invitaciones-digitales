@@ -80,9 +80,32 @@ test('acepta contenido completo válido y genera mapsUrl automáticamente cuando
   assert.equal(merged.content.locations.length, 1);
   assert.ok(merged.content.locations[0].mapsUrl.startsWith('https://maps.google.com/?q='));
   assert.equal(merged.content.logistics.dress, 'Formal campestre');
-  // Conserva campos no sobrescritos del tema base
-  assert.equal(merged.content.logistics.parking, baseTheme.content.logistics.parking);
-  assert.equal(baseTheme.content.name !== 'Sofía & Mateo' || true, true);
+  // Lo que el cliente no llenó NO se toma de la demo (antes heredaba, por ejemplo, el estacionamiento)
+  assert.equal(merged.content.logistics.parking, undefined);
+  assert.equal(merged.content.timeline.length, 2);
+});
+
+test('invitación incompleta: los campos vacíos no muestran datos de la demo', () => {
+  const res = parseInvitationContent({
+    name: 'Sofía & Mateo',
+    date: '2026-12-24T19:00:00-04:00',
+    locations: [{ name: 'Quinta Los Olivos', address: 'Km 7', time: '19:00 hrs' }],
+  });
+  assert.equal(res.ok, true);
+  const c = mergeThemeWithInvitation(baseTheme, res.data).content;
+  assert.equal(c.sub, '');
+  assert.equal(c.message, '');
+  assert.deepEqual(c.music, []);
+  assert.deepEqual(c.games, []);
+  assert.deepEqual(c.honorees, []);
+  assert.deepEqual(c.gallery, []);
+  assert.deepEqual(c.logistics, {});
+  // Sin itinerario cargado: se arma con el lugar (nunca el programa de la demo)
+  assert.deepEqual(c.timeline, [{ time: '19:00 hrs', activity: 'Quinta Los Olivos', description: 'Km 7' }]);
+  // Sin lugar: lista vacía, no los lugares de la demo
+  const sinLugar = mergeThemeWithInvitation(baseTheme, parseInvitationContent({ name: 'Ana' }).data).content;
+  assert.deepEqual(sinLugar.locations, []);
+  assert.deepEqual(sinLugar.timeline, []);
 });
 
 // --- Casos inválidos ---

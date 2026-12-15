@@ -92,21 +92,27 @@ export function Hero({ t, guestPass = null }) {
           <span className="eng-day">{date.getDate()}</span>
           <span className="text-[11px] tracking-widest text-[color:var(--e-accent)]">{date.getFullYear()}</span>
         </div>
-        <span className="eng-soft text-left text-sm">{main.time}</span>
+        <span className="eng-soft text-left text-sm">
+          {main?.time || `${date.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hour12: false })} hrs`}
+        </span>
       </div>
 
-      <div className="eng-rise" style={{ '--d': '480ms' }}>
-        <p className="text-sm font-semibold">{main.name}</p>
-        <p className="eng-soft text-xs">{main.address}</p>
-      </div>
+      {main && (
+        <div className="eng-rise" style={{ '--d': '480ms' }}>
+          <p className="text-sm font-semibold">{main.name}</p>
+          <p className="eng-soft text-xs">{main.address}</p>
+        </div>
+      )}
 
       <div className="eng-rise" style={{ '--d': '560ms' }}>
         <PackCountdown target={c.date} />
       </div>
 
-      <p className="eng-soft eng-rise mx-auto max-w-sm text-xs leading-relaxed" style={{ '--d': '640ms' }}>
-        {c.message}
-      </p>
+      {c.message && (
+        <p className="eng-soft eng-rise mx-auto max-w-sm text-xs leading-relaxed" style={{ '--d': '640ms' }}>
+          {c.message}
+        </p>
+      )}
     </section>
   );
 }

@@ -74,7 +74,11 @@ export default function Gallery({ data }) {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.4, delay: idx * 0.1 }}
                 className={`relative overflow-hidden rounded-2xl botanical-card shadow-sm flex items-center justify-center ${
-                  idx % 3 === 0 && gallery.length > 2 ? 'col-span-2 h-44' : 'h-40'
+                  (idx % 3 === 0 && gallery.length > 2) ||
+                  // Foto que quedaría sola en su fila (1 foto, o un par incompleto al final): ocupa todo el ancho
+                  (idx === gallery.length - 1 && (gallery.length === 1 || (gallery.length > 2 && idx % 3 === 1)))
+                    ? 'col-span-2 h-44'
+                    : 'h-40'
                 }`}
               >
                 <img

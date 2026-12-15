@@ -41,7 +41,7 @@ export default function Gallery({ data = config }) {
               >
                 <img
                   src={photo.url}
-                  alt={photo.caption}
+                  alt={photo.caption || `Fotografía ${index + 1}`}
                   loading="lazy"
                   decoding="async"
                   draggable="false"
@@ -56,6 +56,9 @@ export default function Gallery({ data = config }) {
             );
           })}
 
+          {/* Con una sola foto no hay nada que pasar: sin flechas ni miniaturas */}
+          {photos.length > 1 && (
+          <>
           <button
             type="button"
             onClick={prevPhoto}
@@ -79,10 +82,20 @@ export default function Gallery({ data = config }) {
           >
             <ChevronRight className="w-4 h-4" />
           </button>
+          </>
+          )}
         </div>
 
-        {/* Miniaturas */}
-        <div className="wedding-stagger-date grid grid-cols-4 gap-2.5 sm:gap-3.5 mt-4">
+        {/* Miniaturas: con menos de 4 fotos se centran (mismo tamaño) en vez de quedar a la izquierda */}
+        {photos.length > 1 && (
+        <div
+          className="wedding-stagger-date grid grid-cols-4 gap-2.5 sm:gap-3.5 mt-4 mx-auto"
+          style={
+            photos.length < 4
+              ? { gridTemplateColumns: `repeat(${photos.length}, minmax(0, 1fr))`, maxWidth: `${photos.length * 25}%` }
+              : undefined
+          }
+        >
           {photos.map((photo, index) => {
             const isSelected = index === activeIdx;
             return (
@@ -103,7 +116,7 @@ export default function Gallery({ data = config }) {
               >
                 <img
                   src={photo.url}
-                  alt={photo.caption}
+                  alt={photo.caption || `Fotografía ${index + 1}`}
                   loading="lazy"
                   decoding="async"
                   draggable="false"
@@ -113,6 +126,7 @@ export default function Gallery({ data = config }) {
             );
           })}
         </div>
+        )}
 
         {activePhoto && (data?.event || config.event)?.hashtag && (
           <p className="text-[11px] uppercase tracking-[0.24em] text-[#967334] mt-4">

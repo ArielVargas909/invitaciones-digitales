@@ -25,11 +25,19 @@ export default function InvitationEngine({ theme, guestPass = null, liveSlug = n
 
   const [revealed, setRevealed] = useState(!Intro);
   const [introDone, setIntroDone] = useState(!Intro);
-  // Si el cliente no subió fotos, la sección de galería no se muestra
-  const SLIDES = useMemo(
-    () => (theme.custom && !(theme.content.gallery?.length > 0) ? ALL_SLIDES.filter((S) => S !== Gallery) : ALL_SLIDES),
-    [theme]
-  );
+  // Invitación de un cliente: las secciones sin datos no se muestran (para no ver solo el título).
+  // Portada y Ubicación se muestran siempre (Ubicación trae el formulario de confirmación).
+  const SLIDES = useMemo(() => {
+    if (!theme.custom) return ALL_SLIDES;
+    const c = theme.content;
+    const l = c.logistics || {};
+    const hasData = new Map([
+      [Logistics, Boolean(l.dress || l.rules?.length || l.gifts || l.parking || l.hashtag)],
+      [Gallery, Boolean(c.gallery?.length || c.honorees?.length)],
+      [Itinerary, Boolean(c.timeline?.length || c.music?.length || c.games?.length)],
+    ]);
+    return ALL_SLIDES.filter((S) => hasData.get(S) ?? true);
+  }, [theme]);
   const [[current, dir], setPage] = useState([0, 0]);
   const [playing, setPlaying] = useState(false);
   const touchStart = useRef(null);

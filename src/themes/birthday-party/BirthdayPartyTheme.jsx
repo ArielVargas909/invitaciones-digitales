@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import config from './data/config.json';
+import { useClientSlides, useThemeConfig } from '../themeContent';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Decorations from './components/Decorations';
@@ -11,7 +13,10 @@ import Itinerary from './components/Itinerary';
 import Location from './components/Location';
 import './styles/birthday-party.css';
 
-const slides = [Hero, Logistics, Gallery, Itinerary, Location];
+const ALL_SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
+const SLIDE_KEYS = ['hero', 'logistics', 'gallery', 'itinerary', 'location'];
+// Se muestra siempre aunque no tenga datos (trae un juego o el formulario de asistencia)
+const KEEP = ['location'];
 
 const bounce = { type: 'spring', stiffness: 220, damping: 16 };
 const P = 900;
@@ -55,12 +60,16 @@ const DOT_COLORS = ['#ff4f8b', '#ffc93c', '#19c6c0', '#8e5cff', '#ff8a3d'];
 export default function BirthdayPartyTheme() {
   const [phase, setPhase] = useState('gift'); // 'gift' | 'party'
   const [current, setCurrent] = useState(0);
+  // Invitación de un cliente: se omiten las secciones sin datos (en la demo se ven todas)
+  const slides = useClientSlides(ALL_SLIDES, SLIDE_KEYS, useThemeConfig(config), KEEP);
+  const slideCount = useRef(slides.length);
+  slideCount.current = slides.length;
   const touchStart = useRef(null);
 
   const paginate = useCallback(
     (step) => {
       if (phase !== 'party') return;
-      setCurrent((prev) => (prev + step + slides.length) % slides.length);
+      setCurrent((prev) => (prev + step + slideCount.current) % slideCount.current);
     },
     [phase]
   );
@@ -87,7 +96,7 @@ export default function BirthdayPartyTheme() {
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) paginate(dx < 0 ? 1 : -1);
   };
 
-  const CurrentSlide = slides[current];
+  const CurrentSlide = slides[current] || slides[0];
 
   return (
     <div

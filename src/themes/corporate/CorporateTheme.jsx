@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import config from './data/config.json';
+import { useClientSlides, useThemeConfig } from '../themeContent';
 import Hero from './components/Hero';
 import Logistics from './components/Logistics';
 import Gallery from './components/Gallery';
@@ -33,21 +34,26 @@ const variantStyles = {
   }
 };
 
-const slides = [Hero, Logistics, Gallery, Itinerary, Location];
+const ALL_SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
+const SLIDE_KEYS = ['hero', 'logistics', 'gallery', 'itinerary', 'location'];
 
 export default function CorporateTheme() {
   const [currentSlide, setCurrentSlide] = useState(0);
+  // Invitación de un cliente: se omiten las secciones sin datos (en la demo se ven todas)
+  const slides = useClientSlides(ALL_SLIDES, SLIDE_KEYS, useThemeConfig(config));
+  const slideCount = useRef(slides.length);
+  slideCount.current = slides.length;
   const variant = config.variant || 'summit-dark';
   const currentStyle = variantStyles[variant] || variantStyles['summit-dark'];
-  const CurrentSlideComponent = slides[currentSlide];
+  const CurrentSlideComponent = slides[currentSlide] || slides[0];
 
-  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slides.length);
-  const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slideCount.current);
+  const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? slideCount.current - 1 : prev - 1));
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === 'ArrowRight') setCurrentSlide((prev) => (prev + 1) % slides.length);
-      if (e.key === 'ArrowLeft') setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+      if (e.key === 'ArrowRight') setCurrentSlide((prev) => (prev + 1) % slideCount.current);
+      if (e.key === 'ArrowLeft') setCurrentSlide((prev) => (prev === 0 ? slideCount.current - 1 : prev - 1));
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

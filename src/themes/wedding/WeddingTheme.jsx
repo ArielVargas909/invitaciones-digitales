@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import baseConfig from './data/config.json';
-import { useThemeConfig } from '../themeContent';
+import { useClientSlides, useThemeConfig } from '../themeContent';
 import Decorations from './components/Decorations';
 import Hero from './components/Hero';
 import Logistics from './components/Logistics';
@@ -11,13 +11,16 @@ import Itinerary from './components/Itinerary';
 import Location from './components/Location';
 import './styles/wedding.css';
 
-const SLIDES = [
+const ALL_SLIDES = [
   { id: 'hero', label: 'Portada', Component: Hero },
   { id: 'logistics', label: 'Detalles', Component: Logistics },
   { id: 'gallery', label: 'Galería', Component: Gallery },
   { id: 'itinerary', label: 'Itinerario', Component: Itinerary },
   { id: 'location', label: 'Ubicación', Component: Location }
 ];
+// Nombre de cada sección para decidir si tiene datos (Detalles trae cuenta regresiva y brindis: siempre se ve)
+const SLIDE_KEYS = ['hero', 'logistics', 'gallery', 'itinerary', 'location'];
+const KEEP = ['logistics'];
 
 // Curva de inercia física: cubic-bezier(0.22, 1, 0.36, 1)
 const INERTIA_EASE = [0.22, 1, 0.36, 1];
@@ -48,12 +51,16 @@ const depthVariants = {
 
 export default function WeddingTheme() {
   const config = useThemeConfig(baseConfig, 'wedding');
+  // Invitación de un cliente: se omiten las secciones sin datos (en la demo se ven todas)
+  const SLIDES = useClientSlides(ALL_SLIDES, SLIDE_KEYS, config, KEEP);
+  const slideCount = useRef(SLIDES.length);
+  slideCount.current = SLIDES.length;
   const [[currentSlide, direction], setSlideState] = useState([0, 1]);
   const touchStartRef = useRef(null);
 
   const paginate = useCallback((step) => {
     setSlideState(([prev]) => [
-      (prev + step + SLIDES.length) % SLIDES.length,
+      (prev + step + slideCount.current) % slideCount.current,
       step
     ]);
   }, []);
@@ -93,7 +100,8 @@ export default function WeddingTheme() {
     }
   };
 
-  const ActiveSlideComponent = SLIDES[currentSlide].Component;
+  const activeSlide = SLIDES[currentSlide] || SLIDES[0];
+  const ActiveSlideComponent = activeSlide.Component;
 
   return (
     <div
@@ -108,7 +116,7 @@ export default function WeddingTheme() {
       <div className="wedding-stage relative z-10">
         <AnimatePresence initial={false} custom={direction}>
           <motion.div
-            key={SLIDES[currentSlide].id}
+            key={activeSlide.id}
             custom={direction}
             variants={depthVariants}
             initial="enter"
