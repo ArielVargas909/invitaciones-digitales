@@ -93,7 +93,7 @@ export default function AcademicTheme() {
       <button
         onClick={prevSlide}
         aria-label="Anterior"
-        className={`fixed left-3 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full border shadow-md transition ${currentStyle.navBtn}`}
+        className={`fixed left-3 bottom-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-20 p-2.5 rounded-full border shadow-md transition ${currentStyle.navBtn}`}
       >
         <ChevronLeft className="w-5 h-5" />
       </button>
@@ -101,7 +101,7 @@ export default function AcademicTheme() {
       <button
         onClick={nextSlide}
         aria-label="Siguiente"
-        className={`fixed right-3 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full border shadow-md transition ${currentStyle.navBtn}`}
+        className={`fixed right-3 bottom-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-20 p-2.5 rounded-full border shadow-md transition ${currentStyle.navBtn}`}
       >
         <ChevronRight className="w-5 h-5" />
       </button>

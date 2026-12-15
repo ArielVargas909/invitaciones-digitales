@@ -2,7 +2,7 @@ import { memo, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gift } from 'lucide-react';
 import botanicalConfig from '../botanical/data/config.json';
-import { useClientSlides, useThemeConfig } from '../themeContent';
+import { joinTitle, useClientSlides, useThemeConfig } from '../themeContent';
 
 const SLIDE_IDS = [0, 1, 2, 3];
 const SLIDE_KEYS = ['hero', 'itinerary', 'gallery', 'location'];
@@ -491,12 +491,14 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
               <div className="space-y-2.5 mb-4">
                 {timeline.map((item, idx) => (
                   <div key={idx} className="curtain-glass-card p-3.5 rounded-xl shadow-sm">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#8C6D46] uppercase mb-0.5">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>{item.time}</span>
-                    </div>
+                    {item.time && (
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#8C6D46] uppercase mb-0.5">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{item.time}</span>
+                      </div>
+                    )}
                     <h3 className="font-serif font-semibold text-sm md:text-base">{item.activity}</h3>
-                    <p className="text-xs text-stone-600 mt-0.5">{item.description}</p>
+                    {item.description && <p className="text-xs text-stone-600 mt-0.5">{item.description}</p>}
                   </div>
                 ))}
               </div>
@@ -521,7 +523,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
             <div className="flex flex-col justify-center max-w-sm w-full py-4">
               <div className="text-center mb-4">
                 <p className="text-xs uppercase tracking-[0.25em] text-[#9A7B2C]">Recuerdos & Familia</p>
-                <h2 className="font-script text-4xl md:text-5xl text-[#8C6D46]">Padrinos & Galería</h2>
+                <h2 className="font-script text-4xl md:text-5xl text-[#8C6D46]">{joinTitle(' & ', [honorees.length > 0, 'Padrinos'], [gallery.length > 0, 'Galería'])}</h2>
               </div>
 
               {honorees.length > 0 && (
@@ -559,9 +561,9 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
                 {locations.map((loc, idx) => (
                   <div key={idx} className="curtain-glass-card p-4 rounded-2xl shadow-sm flex flex-col items-center">
                     <h3 className="font-serif text-base font-semibold text-[#8C6D46]">{loc.name}</h3>
-                    <p className="text-xs text-stone-600 my-1 flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-[#8C6D46]" />
-                      {loc.address} ({loc.time})
+                    <p className="text-xs text-stone-600 my-1 flex items-center gap-1 [overflow-wrap:anywhere]">
+                      <MapPin className="w-3.5 h-3.5 shrink-0 text-[#8C6D46]" />
+                      {loc.address}{loc.time ? ` (${loc.time})` : ''}
                     </p>
                     {loc.mapsUrl && (
                       <a
@@ -593,7 +595,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
       <button
         onClick={prevSlide}
         aria-label="Anterior"
-        className="fixed left-3 top-1/2 -translate-y-1/2 z-30 p-2 rounded-full bg-white/90 border border-[#D4AF37]/50 text-[#8C6D46] shadow-md hover:bg-white transition"
+        className="fixed left-3 bottom-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-30 p-2 rounded-full bg-white/90 border border-[#D4AF37]/50 text-[#8C6D46] shadow-md hover:bg-white transition"
       >
         <ChevronLeft className="w-5 h-5" />
       </button>
@@ -601,7 +603,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
       <button
         onClick={nextSlide}
         aria-label="Siguiente"
-        className="fixed right-3 top-1/2 -translate-y-1/2 z-30 p-2 rounded-full bg-white/90 border border-[#D4AF37]/50 text-[#8C6D46] shadow-md hover:bg-white transition"
+        className="fixed right-3 bottom-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-30 p-2 rounded-full bg-white/90 border border-[#D4AF37]/50 text-[#8C6D46] shadow-md hover:bg-white transition"
       >
         <ChevronRight className="w-5 h-5" />
       </button>

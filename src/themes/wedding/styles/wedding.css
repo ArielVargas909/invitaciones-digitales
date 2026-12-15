@@ -266,6 +266,16 @@
   transform: translate3d(0, -50%, 0) scale(0.94);
 }
 
+/* En celular las flechas van abajo (sin centrar en vertical): el toque solo las achica */
+@media (max-width: 639px) {
+  .wedding-nav-btn:hover {
+    transform: none;
+  }
+  .wedding-nav-btn:active {
+    transform: scale(0.94);
+  }
+}
+
 .wedding-dot {
   height: 8px;
   border-radius: 9999px;

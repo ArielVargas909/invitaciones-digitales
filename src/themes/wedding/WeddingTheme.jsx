@@ -138,7 +138,7 @@ export default function WeddingTheme() {
         type="button"
         onClick={() => paginate(-1)}
         aria-label="Sección anterior"
-        className="wedding-nav-btn fixed left-3 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full"
+        className="wedding-nav-btn fixed left-3 bottom-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full"
       >
         <ChevronLeft className="w-5 h-5" />
       </button>
@@ -147,7 +147,7 @@ export default function WeddingTheme() {
         type="button"
         onClick={() => paginate(1)}
         aria-label="Siguiente sección"
-        className="wedding-nav-btn fixed right-3 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full"
+        className="wedding-nav-btn fixed right-3 bottom-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full"
       >
         <ChevronRight className="w-5 h-5" />
       </button>

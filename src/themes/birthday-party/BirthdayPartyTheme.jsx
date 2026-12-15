@@ -136,7 +136,7 @@ export default function BirthdayPartyTheme() {
               type="button"
               onClick={() => paginate(-1)}
               aria-label="Anterior"
-              className="bp-nav fixed left-2 top-1/2 z-20 -translate-y-1/2 rounded-full p-2.5"
+              className="bp-nav fixed left-2 bottom-3 sm:bottom-auto sm:top-1/2 z-20 sm:-translate-y-1/2 rounded-full p-2.5"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -144,7 +144,7 @@ export default function BirthdayPartyTheme() {
               type="button"
               onClick={() => paginate(1)}
               aria-label="Siguiente"
-              className="bp-nav fixed right-2 top-1/2 z-20 -translate-y-1/2 rounded-full p-2.5"
+              className="bp-nav fixed right-2 bottom-3 sm:bottom-auto sm:top-1/2 z-20 sm:-translate-y-1/2 rounded-full p-2.5"
             >
               <ChevronRight className="h-5 w-5" />
             </button>

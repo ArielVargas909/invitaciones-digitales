@@ -375,6 +375,14 @@
 .eng-nav-btn--r {
   right: 0.5rem;
 }
+/* En celular las flechas van abajo, junto a los puntos, para no tapar el contenido */
+@media (max-width: 639px) {
+  .eng-nav-btn {
+    top: auto;
+    bottom: 0.75rem;
+    transform: none;
+  }
+}
 .eng-dots {
   position: fixed;
   bottom: 1.4rem;

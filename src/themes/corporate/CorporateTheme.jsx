@@ -84,7 +84,7 @@ export default function CorporateTheme() {
       <button
         onClick={prevSlide}
         aria-label="Anterior"
-        className={`fixed left-3 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full border shadow-sm transition ${currentStyle.navBtn}`}
+        className={`fixed left-3 bottom-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-20 p-2.5 rounded-full border shadow-sm transition ${currentStyle.navBtn}`}
       >
         <ChevronLeft className="w-6 h-6" />
       </button>
@@ -92,7 +92,7 @@ export default function CorporateTheme() {
       <button
         onClick={nextSlide}
         aria-label="Siguiente"
-        className={`fixed right-3 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full border shadow-sm transition ${currentStyle.navBtn}`}
+        className={`fixed right-3 bottom-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-20 p-2.5 rounded-full border shadow-sm transition ${currentStyle.navBtn}`}
       >
         <ChevronRight className="w-6 h-6" />
       </button>
