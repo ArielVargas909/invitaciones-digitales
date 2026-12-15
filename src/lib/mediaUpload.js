@@ -218,6 +218,15 @@ export function validateAudioFile(file) {
   return true;
 }
 
+/** Evita que una subida colgada deje el botón en "Subiendo..." para siempre. */
+function withTimeout(promise, ms, what) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`La subida de ${what} tardó demasiado. Revisa tu conexión e intenta de nuevo.`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Traduce los errores de Supabase Storage a mensajes claros en español.
  */
@@ -247,11 +256,15 @@ export async function uploadInvitationImage(userId, invitationId, file) {
   const ext = compressed.type === 'image/jpeg' ? 'jpg' : 'webp';
   const filePath = `${userId}/${invitationId}/photos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
-  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(filePath, compressed, {
-    contentType: compressed.type || 'image/webp',
-    cacheControl: '31536000',
-    upsert: false,
-  });
+  const { error } = await withTimeout(
+    supabase.storage.from(MEDIA_BUCKET).upload(filePath, compressed, {
+      contentType: compressed.type || 'image/webp',
+      cacheControl: '31536000',
+      upsert: false,
+    }),
+    60000,
+    'la foto'
+  );
   if (error) throw new Error(storageErrorMessage(error, 'la foto'));
 
   const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(filePath);
@@ -275,11 +288,15 @@ export async function uploadInvitationAudio(userId, invitationId, file) {
   const ext = extMap[file.type] || 'mp3';
   const filePath = `${userId}/${invitationId}/music/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
-  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(filePath, file, {
-    contentType: file.type,
-    cacheControl: '31536000',
-    upsert: false,
-  });
+  const { error } = await withTimeout(
+    supabase.storage.from(MEDIA_BUCKET).upload(filePath, file, {
+      contentType: file.type,
+      cacheControl: '31536000',
+      upsert: false,
+    }),
+    120000,
+    'la música'
+  );
   if (error) throw new Error(storageErrorMessage(error, 'la música'));
 
   const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(filePath);

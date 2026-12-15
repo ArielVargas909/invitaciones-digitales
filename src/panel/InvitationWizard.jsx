@@ -93,6 +93,8 @@ export default function InvitationWizard({ user }) {
   const [uploadInfo, setUploadInfo] = useState('');
   const [mediaError, setMediaError] = useState('');
   const [musicLink, setMusicLink] = useState('');
+  const photoInputRef = useRef(null);
+  const audioInputRef = useRef(null);
 
   // Cargar datos si estamos editando
   useEffect(() => {
@@ -232,6 +234,24 @@ export default function InvitationWizard({ user }) {
   };
 
   const maxPhotos = getMaxPhotosLimit({ maxGuests });
+
+  // Abre el selector de archivos del sistema. Si no se puede, explica por qué en vez de no hacer nada.
+  const openPicker = (ref, kind) => {
+    setMediaError('');
+    if (uploadingMedia) {
+      setMediaError('Espera a que termine la subida en curso.');
+      return;
+    }
+    if (kind === 'fotos' && gallery.length >= maxPhotos) {
+      setMediaError(`Ya tienes ${maxPhotos} fotos, que es el máximo. Quita una para subir otra.`);
+      return;
+    }
+    if (!user?.id) {
+      setMediaError('Tu sesión expiró. Cierra sesión, vuelve a entrar e intenta de nuevo.');
+      return;
+    }
+    ref.current?.click();
+  };
 
   const handlePhotoUpload = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -716,17 +736,21 @@ export default function InvitationWizard({ user }) {
                 <ImagePlus className="h-5 w-5 text-[#6742f5]" aria-hidden="true" />
                 <span>Fotos de galería ({gallery.length}/{maxPhotos})</span>
               </h2>
-              <label className="cursor-pointer rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-3.5 py-1.5 text-xs font-extrabold text-[#1b1230]">
+              <button
+                type="button"
+                onClick={() => openPicker(photoInputRef, 'fotos')}
+                className="rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-3.5 py-1.5 text-xs font-extrabold text-[#1b1230] disabled:opacity-50"
+              >
                 {uploadingMedia ? 'Optimizando...' : 'Subir fotos'}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                  multiple
-                  disabled={uploadingMedia || gallery.length >= maxPhotos}
-                  onChange={handlePhotoUpload}
-                  className="sr-only"
-                />
-              </label>
+              </button>
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                multiple
+                onChange={handlePhotoUpload}
+                hidden
+              />
             </div>
             <p className="text-xs text-[#5d5470]">
               Las fotos se reducen en tu navegador a WebP (máx. 1600 px y ≤ 200 KB c/u). Tope: {MAX_PHOTOS_INTERACTIVA} fotos en Interactiva y {MAX_PHOTOS_PREMIUM} en Premium. Conserva siempre tus originales.
@@ -763,16 +787,20 @@ export default function InvitationWizard({ user }) {
                 <Music className="h-5 w-5 text-[#09726a]" aria-hidden="true" />
                 <span>Música de fondo (opcional)</span>
               </h2>
-              <label className="cursor-pointer rounded-full border-2 border-[#1b1230] bg-[#efe9ff] px-3.5 py-1.5 text-xs font-extrabold text-[#6742f5]">
+              <button
+                type="button"
+                onClick={() => openPicker(audioInputRef, 'musica')}
+                className="rounded-full border-2 border-[#1b1230] bg-[#efe9ff] px-3.5 py-1.5 text-xs font-extrabold text-[#6742f5]"
+              >
                 {uploadingMedia ? 'Subiendo...' : 'Subir MP3'}
-                <input
-                  type="file"
-                  accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,.mp3,.m4a,.ogg,.wav"
-                  disabled={uploadingMedia}
-                  onChange={handleAudioUpload}
-                  className="sr-only"
-                />
-              </label>
+              </button>
+              <input
+                ref={audioInputRef}
+                type="file"
+                accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,.mp3,.m4a,.ogg,.wav"
+                onChange={handleAudioUpload}
+                hidden
+              />
             </div>
             <p className="text-xs text-[#5d5470]">
               Formatos MP3, M4A, OGG o WAV (máximo 5 MB). Se reproducirá al abrir la invitación con botón de silencio.
