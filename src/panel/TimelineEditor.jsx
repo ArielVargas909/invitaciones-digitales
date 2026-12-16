@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
-export const MAX_TIMELINE_ITEMS = 12;
+export const MAX_TIMELINE_ITEMS = 40;
 
 let nextRowId = 1;
 

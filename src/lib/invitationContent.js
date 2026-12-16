@@ -159,7 +159,7 @@ export const invitationContentSchema = z
     labels: labelsSchema.optional(),
     institution: institutionSchema.optional(),
     locations: z.array(locationSchema).min(1).max(4).optional(),
-    timeline: z.array(timelineItemSchema).max(12).optional(),
+    timeline: z.array(timelineItemSchema).max(40).optional(),
     music: z.array(z.string().trim().min(1).max(140)).max(8).optional(),
     musicUrl: safeMediaUrl.optional(),
     games: z.array(z.string().trim().min(1).max(140)).max(10).optional(),
