@@ -158,3 +158,9 @@ DROP TRIGGER IF EXISTS trg_invitations_reset_edits ON public.invitations;
 CREATE TRIGGER trg_invitations_reset_edits
   BEFORE UPDATE ON public.invitations
   FOR EACH ROW EXECUTE FUNCTION public.reset_edits_on_first_publish();
+
+-- 5) El servidor (/api/client-access, /api/client-login, /api/admin-clients) guarda el plan y el
+--    código de acceso del cliente con la clave de servicio: necesita poder actualizar organizers.
+GRANT SELECT, UPDATE ON public.organizers TO service_role;
+
+NOTIFY pgrst, 'reload schema';
