@@ -77,5 +77,22 @@ async function abrir(rol) {
   ok(new URL(p.url()).pathname === '/panel/admin/pagos', 'admin: /panel/admin/pagos redirigió');
   await ctx.close();
 }
+// --- Enlace de acceso de un cliente abierto donde ya hay sesión de admin ---
+{
+  const { ctx, p } = await abrir('admin');
+  await p.goto('http://localhost:4173/panel?acceso=token-de-prueba');
+  await p.waitForLoadState('networkidle');
+  await p.waitForTimeout(2000);
+  const t = await p.locator('body').innerText();
+  ok(t.includes('Tu acceso está listo') && t.includes('admin-1@prueba.bo'), 'enlace de cliente: no avisa que hay otra cuenta abierta');
+  for (const txt of ['Panel de administración', 'Pagos', 'Clientes', 'Métricas']) ok(!new RegExp(`\\b${txt}\\b`).test(t), `enlace de cliente: muestra "${txt}" del admin`);
+  ok(await p.getByRole('button', { name: 'Cerrar la otra cuenta y entrar' }).isVisible(), 'enlace de cliente: falta el botón para entrar como cliente');
+  await p.screenshot({ path: 'capturas/panel-enlace-con-admin-360.png', fullPage: true });
+  await p.getByRole('button', { name: /No, seguir con/ }).click();
+  await p.waitForTimeout(1500);
+  ok(new URL(p.url()).search === '' && (await p.locator('body').innerText()).includes('Panel de administración'), 'enlace de cliente: "seguir con mi cuenta" no vuelve al panel');
+  await ctx.close();
+}
+
 await b.close();
 console.log(problemas.length ? `PROBLEMAS (${problemas.length}):\n${problemas.join('\n')}` : 'Sin problemas.');

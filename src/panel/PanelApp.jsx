@@ -22,15 +22,22 @@ const LOGIN_ERRORS = {
   'Email not confirmed': 'Esta cuenta aún no está confirmada.',
 };
 
-function PanelLogin() {
-  // Enlace de acceso enviado por WhatsApp: /panel?acceso=<token>
-  const [accessToken] = useState(() => {
-    try {
-      return new URLSearchParams(window.location.search).get('acceso') || '';
-    } catch {
-      return '';
-    }
-  });
+/** Enlace de acceso enviado por WhatsApp: /panel?acceso=<token> */
+function readAccessToken() {
+  try {
+    return new URLSearchParams(window.location.search).get('acceso') || '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Inicio de sesión. Con un enlace de acceso de cliente y otra sesión ya abierta en este navegador
+ * (por ejemplo la del administrador), primero se cierra esa sesión: así el enlace del cliente nunca
+ * muestra el panel de otra cuenta.
+ */
+function PanelLogin({ currentEmail = '', onAccessDone }) {
+  const [accessToken] = useState(readAccessToken);
   const [mode, setMode] = useState('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -86,14 +93,21 @@ function PanelLogin() {
     setError('');
     setBusy(true);
     try {
+      if (currentEmail) await supabase.auth.signOut({ scope: 'local' });
       const { error: authError } = await supabase.auth.verifyOtp({ token_hash: accessToken, type: 'magiclink' });
       if (authError) throw authError;
       window.history.replaceState(null, '', '/panel');
+      onAccessDone?.();
     } catch {
       setError('Este enlace ya se usó o venció. Pídele uno nuevo a Eventos & Papel por WhatsApp.');
     } finally {
       setBusy(false);
     }
+  };
+
+  const keepSession = () => {
+    window.history.replaceState(null, '', '/panel');
+    onAccessDone?.();
   };
 
   const inputCls =
@@ -121,6 +135,12 @@ function PanelLogin() {
             <p className="mt-2 text-sm text-[#5d5470]">
               Toca el botón para entrar a tu panel y ver tus invitaciones y confirmaciones.
             </p>
+            {currentEmail && (
+              <p role="note" className="mt-4 rounded-2xl border-2 border-[#1b1230] bg-[#fff1c2] p-3 text-sm font-semibold">
+                En este celular o computadora ya está abierta la cuenta <strong>{currentEmail}</strong>. Al entrar con este
+                enlace se cerrará esa cuenta aquí y verás solo el panel del cliente.
+              </p>
+            )}
             {error && (
               <p role="alert" className="mt-4 text-xs font-bold text-[#c82848]">
                 {error}
@@ -128,8 +148,18 @@ function PanelLogin() {
             )}
             <button type="button" onClick={redeemAccess} disabled={busy} className={`${btnCls} mt-6`}>
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>{busy ? 'Entrando...' : 'Entrar a mi panel'}</span>
+              <span>{busy ? 'Entrando...' : currentEmail ? 'Cerrar la otra cuenta y entrar' : 'Entrar a mi panel'}</span>
             </button>
+            {currentEmail && (
+              <button
+                type="button"
+                onClick={keepSession}
+                disabled={busy}
+                className="mt-3 min-h-[44px] w-full text-sm font-bold text-[#6742f5] underline"
+              >
+                No, seguir con {currentEmail}
+              </button>
+            )}
           </>
         ) : (
           <>
@@ -236,6 +266,8 @@ export default function PanelApp() {
   // true mientras se sabe si la cuenta es de administrador: así nunca "parpadea" el menú de admin
   const [profileLoading, setProfileLoading] = useState(true);
   const [loading, setLoading] = useState(true);
+  // Enlace de acceso de un cliente pendiente de usar: tiene prioridad sobre una sesión ya abierta
+  const [accessPending, setAccessPending] = useState(() => Boolean(readAccessToken()));
   const isAdmin = Boolean(profile?.is_admin);
   const newRequests = useNewRequestsCount(isAdmin);
 
@@ -334,8 +366,13 @@ export default function PanelApp() {
     );
   }
 
-  if (!session?.user) {
-    return <PanelLogin />;
+  if (!session?.user || accessPending) {
+    return (
+      <PanelLogin
+        currentEmail={accessPending ? session?.user?.email || '' : ''}
+        onAccessDone={() => setAccessPending(false)}
+      />
+    );
   }
 
   const handleSignOut = async () => {
