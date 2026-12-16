@@ -52,11 +52,16 @@ export async function onRequestPost({ request, env }) {
   const gen = await genRes.json().catch(() => null);
   const tokenHash = gen?.hashed_token || gen?.properties?.hashed_token;
   if (!tokenHash) return json({ error: 'respuesta_inesperada' }, 424);
+  // Con un cliente nuevo Supabase crea la cuenta y el enlace es de tipo "signup", no "magiclink":
+  // el panel necesita saberlo para canjearlo (si no, responde "ya se usó o venció").
+  const verificationType = String(gen?.verification_type || gen?.properties?.verification_type || 'magiclink');
+  const tipo = ['signup', 'magiclink', 'invite', 'email'].includes(verificationType) ? verificationType : 'magiclink';
 
   return json({
     email,
     token_hash: tokenHash,
-    link: `${url.origin}/panel?acceso=${encodeURIComponent(tokenHash)}`,
+    verification_type: tipo,
+    link: `${url.origin}/panel?acceso=${encodeURIComponent(tokenHash)}&tipo=${tipo}`,
   });
 }
 

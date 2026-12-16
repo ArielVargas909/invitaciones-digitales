@@ -94,7 +94,20 @@ function PanelLogin({ currentEmail = '', onAccessDone }) {
     setBusy(true);
     try {
       if (currentEmail) await supabase.auth.signOut({ scope: 'local' });
-      const { error: authError } = await supabase.auth.verifyOtp({ token_hash: accessToken, type: 'magiclink' });
+      // Un cliente nuevo recibe un enlace de registro ("signup") y uno que ya existía, uno de inicio
+      // de sesión ("magiclink"). "email" acepta los dos. Un intento con el tipo equivocado no gasta el enlace.
+      let tipo = '';
+      try {
+        tipo = new URLSearchParams(window.location.search).get('tipo') || '';
+      } catch {
+        tipo = '';
+      }
+      const types = [...new Set([tipo, 'email', 'magiclink', 'signup'].filter((t) => ['email', 'magiclink', 'signup', 'invite'].includes(t)))];
+      let authError = null;
+      for (const type of types) {
+        ({ error: authError } = await supabase.auth.verifyOtp({ token_hash: accessToken, type }));
+        if (!authError) break;
+      }
       if (authError) throw authError;
       window.history.replaceState(null, '', '/panel');
       onAccessDone?.();
