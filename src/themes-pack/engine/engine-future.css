@@ -25,6 +25,12 @@
   color: transparent;
   animation: eng-sheen 5s ease-in-out infinite;
 }
+/* Tarjeta que además entra animada (eng-rise): se combinan las dos animaciones.
+   Si el giro del borde reemplazara a eng-rise, la tarjeta quedaría invisible (empieza con opacidad 0). */
+.eng-card--holo .eng-card.eng-rise {
+  animation: eng-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards, eng-holo-spin 6s linear infinite;
+  animation-delay: var(--d, 0ms), 0ms;
+}
 @keyframes eng-holo-spin {
   to {
     --holo-a: 360deg;
