@@ -54,7 +54,10 @@ export async function onRequestPost({ request, env }) {
     headers: serviceHeaders(ctx, { 'content-type': 'application/json' }),
     body: JSON.stringify({ type: 'magiclink', email, data: { full_name: name || null, whatsapp: digits || null } }),
   });
-  if (!genRes.ok) return json({ error: 'no_se_pudo_generar' }, 424);
+  if (!genRes.ok) {
+    const text = await genRes.text().catch(() => '');
+    return json({ error: 'no_se_pudo_generar', detalle: `generate_link ${genRes.status} ${text.slice(0, 160)}` }, 424);
+  }
   const gen = await genRes.json().catch(() => null);
   let userId = gen?.id || gen?.user?.id || '';
   if (!userId) {
@@ -75,7 +78,7 @@ export async function onRequestPost({ request, env }) {
       planId: planId || undefined,
     });
   } catch (err) {
-    return json({ error: err?.message || 'no_se_pudo_guardar' }, 424);
+    return json({ error: err?.message || 'no_se_pudo_guardar', detalle: err?.detail || '' }, 424);
   }
 
   return json({ email, user_id: userId, link: accessLink(url.origin, code) });

@@ -72,7 +72,11 @@ export async function ensureAccessCode(ctx, organizerId, { renew = false, name, 
     `${ctx.base}/rest/v1/organizers?id=eq.${encodeURIComponent(organizerId)}&select=id,access_code,is_admin`,
     { headers: serviceHeaders(ctx) }
   );
-  if (!res.ok) throw new Error('consulta_fallida');
+  if (!res.ok) {
+    const e = new Error(res.status === 400 ? 'falta_sql_plan' : 'consulta_fallida');
+    e.detail = `organizers ${res.status} ${(await res.text().catch(() => '')).slice(0, 160)}`;
+    throw e;
+  }
   const row = (await res.json())?.[0];
   if (!row) throw new Error('cliente_no_encontrado');
   if (row.is_admin) throw new Error('no_se_da_acceso_a_administrador');
@@ -93,7 +97,11 @@ export async function ensureAccessCode(ctx, organizerId, { renew = false, name, 
       headers: serviceHeaders(ctx, { 'content-type': 'application/json', prefer: 'return=minimal' }),
       body: JSON.stringify(patch),
     });
-    if (!up.ok) throw new Error('no_se_pudo_guardar');
+    if (!up.ok) {
+      const e = new Error(up.status === 400 ? 'falta_sql_plan' : 'no_se_pudo_guardar');
+      e.detail = `organizers ${up.status} ${(await up.text().catch(() => '')).slice(0, 160)}`;
+      throw e;
+    }
   }
   return code;
 }

@@ -19,6 +19,7 @@ const ERRORS = {
   no_se_pudo_eliminar: 'No se pudo eliminar. No se borró nada; intenta de nuevo.',
   consulta_fallida: 'No se pudo cargar la lista. Intenta de nuevo.',
   plan_invalido: 'Elige un plan válido.',
+  falta_sql_plan: 'Falta ejecutar en Supabase el archivo 20261218000100_client_builds_invitation.sql (SQL Editor → pegar → Run).',
   no_se_pudo_guardar: 'No se pudo guardar. Revisa que ejecutaste en Supabase el archivo 20261218000100_client_builds_invitation.sql.',
   no_se_da_acceso_a_administrador: 'Las cuentas de administrador no usan enlace de acceso.',
 };

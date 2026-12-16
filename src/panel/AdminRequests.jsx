@@ -11,6 +11,11 @@ const ERRORS = {
   consulta_fallida: 'No se pudieron cargar las solicitudes. Intenta de nuevo.',
   whatsapp_invalido: 'El WhatsApp de esta solicitud no es válido.',
   no_se_pudo_generar: 'No se pudo generar el acceso. Intenta de nuevo.',
+  falta_sql_plan: 'Falta ejecutar en Supabase el archivo 20261218000100_client_builds_invitation.sql (SQL Editor → pegar → Run).',
+  no_se_pudo_guardar: 'Se creó la cuenta pero no se pudo guardar su enlace. Intenta de nuevo.',
+  respuesta_inesperada: 'Supabase respondió algo inesperado al crear la cuenta. Intenta de nuevo.',
+  servidor_no_configurado: 'Falta configurar la clave de servicio en Cloudflare (SUPABASE_SERVICE_ROLE_KEY).',
+  no_se_da_acceso_a_administrador: 'Ese número es de una cuenta de administrador: no se le crea enlace.',
 };
 
 const STATUS_LABEL = { new: 'Nueva', contacted: 'Contactada', done: 'Hecha', discarded: 'Descartada' };
@@ -269,7 +274,8 @@ export default function AdminRequests() {
       });
       setLinks((m) => ({ ...m, [r.id]: { link: out.link } }));
     } catch (err) {
-      setLinks((m) => ({ ...m, [r.id]: { error: ERRORS[err?.message] || 'No se pudo generar el acceso.' } }));
+      const why = `(código: ${err?.message || '-'}${err?.detail ? ` · ${err.detail}` : ''})`;
+      setLinks((m) => ({ ...m, [r.id]: { error: `${ERRORS[err?.message] || 'No se pudo generar el acceso.'} ${why}` } }));
     }
   };
 

@@ -119,7 +119,7 @@ export async function onRequestPost({ request, env }) {
       const code = await ensureAccessCode(ctx, id, { renew: body?.renew === true });
       return json({ link: accessLink(new URL(request.url).origin, code) });
     } catch (err) {
-      return json({ error: err?.message || 'no_se_pudo_generar' }, 424);
+      return json({ error: err?.message || 'no_se_pudo_generar', detalle: err?.detail || '' }, 424);
     }
   }
 
@@ -130,7 +130,7 @@ export async function onRequestPost({ request, env }) {
       await ensureAccessCode(ctx, id, { planId });
       return json({ ok: true, plan_id: planId });
     } catch (err) {
-      return json({ error: err?.message || 'no_se_pudo_guardar' }, 424);
+      return json({ error: err?.message || 'no_se_pudo_guardar', detalle: err?.detail || '' }, 424);
     }
   }
 
