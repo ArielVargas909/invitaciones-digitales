@@ -115,6 +115,27 @@ if (DATOS === 'todo') {
   CONTENT.locations = [...CONTENT.locations, { name: 'Salón Nueva Era', address: 'Calle 15 de Calacoto', time: '21:30 hrs' }];
 }
 
+// Familia y Padrinos con fotos en marco (y una persona sin foto: deben verse sus iniciales)
+const FAMILY = {
+  frame: 'arch',
+  color: 'gold',
+  people: [
+    { role: 'Mis padres', name: 'Juan Vargas y Rosa Choque', photo: PHOTO(11), x: 40, y: 30, zoom: 1.4 },
+    { role: 'Hermanos', name: 'Luis y Carla Vargas' },
+  ],
+};
+const SPONSORS = {
+  title: 'Padrinos de promoción',
+  frame: 'circle',
+  color: 'theme',
+  people: [
+    { role: 'Padrino de promoción', name: 'Lic. Roberto Morales', photo: PHOTO(12) },
+    { role: 'Madrina de brindis', name: 'Patricia Quispe', photo: PHOTO(13), frame: 'heart' },
+    { role: 'Director(a)', name: 'Prof. Mario Ticona' },
+  ],
+};
+if (DATOS === 'personas' || DATOS === 'todo') Object.assign(CONTENT, { family: FAMILY, sponsors: SPONSORS });
+
 mkdirSync(OUT, { recursive: true });
 const problems = [];
 const browser = await chromium.launch();
@@ -269,6 +290,10 @@ function checkTimeline(label, text) {
       if (!text.includes(t)) problems.push(`${label}: no muestra "${t}"`);
     }
   }
+  for (const g of [CONTENT.family, CONTENT.sponsors].filter(Boolean)) {
+    for (const p of g.people) if (!text.includes(p.name)) problems.push(`${label}: no muestra a "${p.name}"`);
+  }
+  if (CONTENT.sponsors && !text.toLowerCase().includes('padrinos de promoción')) problems.push(`${label}: falta el título de Padrinos`);
   for (const x of CONTENT.extraSections || []) {
     if (!text.toLowerCase().includes(x.title.toLowerCase())) problems.push(`${label}: no muestra la sección extra "${x.title}"`);
     for (const item of x.items || []) if (!text.includes(item)) problems.push(`${label}: no muestra "${item}" en "${x.title}"`);

@@ -1,5 +1,21 @@
 import { useContext, useMemo, useState } from 'react';
 import { ExclusiveContentContext } from './themeContent';
+import PeopleGrid, { PEOPLE_TITLES } from '../components/PeopleGrid';
+
+/** Color de marco "del diseño" para Familia y Padrinos en cada diseño exclusivo. */
+const FRAME_COLOR = {
+  academic: '#B8913A',
+  gala: '#D4AF37',
+  corporate: '#3B82F6',
+  botanical: '#7A9A6B',
+  'birthday-party': '#FF5FA2',
+  christmas: '#C9A227',
+  'christmas-globe': '#E5C76B',
+  'highschool-grad': '#C9CED6',
+  wedding: '#C5A059',
+  curtain: '#8C6D46',
+  quince: '#2563EB',
+};
 
 /**
  * Secciones extra que agrega el cliente en el panel (texto, lista de nombres o fotos con título),
@@ -146,13 +162,38 @@ export function ExtraSection({ index, styleKey }) {
   return <section className={s.wrap}>{s.inner ? <div className={s.inner}>{body}</div> : body}</section>;
 }
 
+/** Familia o Padrinos del cliente con el estilo del diseño indicado (solo si hay personas). */
+export function PeopleSection({ group, styleKey }) {
+  const content = useContext(ExclusiveContentContext);
+  const data = content?.[group];
+  const s = STYLES[styleKey] || STYLES.academic;
+  if (!data?.people?.length) return null;
+  const body = (
+    <>
+      <div className={s.head}>
+        <h2 className={`${s.title} [overflow-wrap:anywhere]`}>{data.title || PEOPLE_TITLES[group]}</h2>
+      </div>
+      <div className={s.card}>
+        <PeopleGrid group={data} themeColor={FRAME_COLOR[styleKey] || '#C9A227'} nameClass={s.text} roleClass={s.text} />
+      </div>
+    </>
+  );
+  return <section className={s.wrap}>{s.inner ? <div className={s.inner}>{body}</div> : body}</section>;
+}
+
+/** Diapositiva del cliente por clave: 'family', 'sponsors' o el número de una sección extra. */
+export function ClientSlide({ slideKey, styleKey }) {
+  if (slideKey === 'family' || slideKey === 'sponsors') return <PeopleSection group={slideKey} styleKey={styleKey} />;
+  return <ExtraSection index={Number(slideKey)} styleKey={styleKey} />;
+}
+
 // Un componente estable por diseño y posición: la diapositiva no se vuelve a montar en cada render
 const slideCache = new Map();
 function extraSlide(styleKey, index) {
   const key = `${styleKey}:${index}`;
   if (!slideCache.has(key)) {
-    const Slide = () => <ExtraSection index={index} styleKey={styleKey} />;
-    Slide.displayName = `ExtraSection${index + 1}`;
+    const Slide = () => <ClientSlide slideKey={String(index)} styleKey={styleKey} />;
+    Slide.displayName = `ClientSlide-${index}`;
     slideCache.set(key, Slide);
   }
   return slideCache.get(key);
@@ -166,12 +207,21 @@ function extraSlide(styleKey, index) {
 export function useExtraSlides(slides, styleKey, toSlide = null) {
   const content = useContext(ExclusiveContentContext);
   const sections = content?.extraSections;
+  const family = content?.family;
+  const sponsors = content?.sponsors;
   return useMemo(() => {
-    if (!sections?.length) return slides;
-    const extras = sections.map((section, i) => {
-      const Slide = extraSlide(styleKey, i);
-      return toSlide ? toSlide(Slide, i, section) : Slide;
-    });
-    return [...slides.slice(0, -1), ...extras, slides[slides.length - 1]];
-  }, [slides, styleKey, sections, toSlide]);
+    const make = (key, section) => {
+      const Slide = extraSlide(styleKey, key);
+      return toSlide ? toSlide(Slide, key, section) : Slide;
+    };
+    // Familia y Padrinos van justo después de la portada; las secciones extra, antes de la última
+    const people = [
+      family?.people?.length && make('family', { title: family.title || PEOPLE_TITLES.family }),
+      sponsors?.people?.length && make('sponsors', { title: sponsors.title || PEOPLE_TITLES.sponsors }),
+    ].filter(Boolean);
+    const extras = (sections || []).map((section, i) => make(i, section));
+    if (!people.length && !extras.length) return slides;
+    if (slides.length < 2) return [...slides, ...people, ...extras];
+    return [slides[0], ...people, ...slides.slice(1, -1), ...extras, slides[slides.length - 1]];
+  }, [slides, styleKey, sections, family, sponsors, toSlide]);
 }

@@ -33,6 +33,8 @@ import DateTimeField from './DateTimeField';
 import Fold from './Fold';
 import PreviewBoundary from './PreviewBoundary';
 import TimelineEditor, { firstRowWithoutName, newTimelineRow, timelineFromRows } from './TimelineEditor';
+import PeopleEditor, { countPeoplePhotos, groupToState, personWithoutName, stateToGroup } from './PeopleEditor';
+import { MAX_PEOPLE_PHOTOS } from '../lib/invitationContent';
 import ExtraSectionsEditor, { countExtraPhotos, extraSectionsFromRows, firstExtraProblem, newExtraRow } from './ExtraSectionsEditor';
 import { EDITABLE_EXCLUSIVE_IDS, PREVIEW_MESSAGE } from '../themes/themeContent';
 
@@ -103,6 +105,9 @@ export default function InvitationWizard({ user }) {
   const [savedOwnerId, setSavedOwnerId] = useState('');
   const [clients, setClients] = useState([]);
   const [clientsError, setClientsError] = useState('');
+  // Familia y Padrinos (personas con foto opcional en marco)
+  const [familyState, setFamilyState] = useState(() => groupToState(null));
+  const [sponsorsState, setSponsorsState] = useState(() => groupToState(null));
   const [isPaid, setIsPaid] = useState(false);
   const [maxGuests, setMaxGuests] = useState(100);
   const [saving, setSaving] = useState(false);
@@ -229,6 +234,8 @@ export default function InvitationWizard({ user }) {
           setLoc2Time(secondLoc.time || '');
           setLoc2MapsUrl(secondLoc.mapsUrl || '');
         }
+        setFamilyState(groupToState(c.family));
+        setSponsorsState(groupToState(c.sponsors));
         setSchool(c.institution?.school || '');
         setPromo(c.institution?.promo || '');
         setTimelineRows(Array.isArray(c.timeline) ? c.timeline.map((item) => newTimelineRow(item)) : []);
@@ -323,6 +330,10 @@ export default function InvitationWizard({ user }) {
         ...(promo.trim() ? { promo: promo.trim() } : {}),
       };
     }
+    const family = stateToGroup(familyState);
+    if (family) payload.family = family;
+    const sponsors = stateToGroup(sponsorsState);
+    if (sponsors) payload.sponsors = sponsors;
     const timeline = timelineFromRows(timelineRows);
     if (timeline.length > 0) {
       payload.timeline = timeline;
@@ -365,7 +376,7 @@ export default function InvitationWizard({ user }) {
       return {};
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, rulesText, gifts, parking, hashtag, wifi, loc2Name, loc2Address, loc2Time, loc2MapsUrl, school, promo, isGraduation, timelineRows, extraRows, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId]);
+  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, rulesText, gifts, parking, hashtag, wifi, loc2Name, loc2Address, loc2Time, loc2MapsUrl, school, promo, isGraduation, familyState, sponsorsState, timelineRows, extraRows, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId]);
 
   const previewTheme = useMemo(() => mergeThemeWithInvitation(baseTheme, previewContent), [baseTheme, previewContent]);
 
@@ -380,6 +391,19 @@ export default function InvitationWizard({ user }) {
   const maxExtraSections = getMaxExtraSections({ maxGuests });
   // Las fotos de las secciones extra cuentan dentro del mismo tope de fotos del paquete
   const usedPhotos = gallery.length + countExtraPhotos(extraRows);
+
+  // Fotos de Familia y Padrinos: tope propio, no descuentan de la galería
+  const peoplePhotosLeft = Math.max(0, MAX_PEOPLE_PHOTOS - countPeoplePhotos(familyState, sponsorsState));
+  const uploadPersonPhoto = async (file) => {
+    if (!user?.id) throw new Error('Tu sesión expiró. Cierra sesión, vuelve a entrar e intenta de nuevo.');
+    setUploadingMedia(true);
+    try {
+      const res = await uploadInvitationImage(user.id, uploadFolderRef.current, file);
+      return res.publicUrl;
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
 
   // Sube fotos de una sección extra (mismo proceso y carpeta que la galería)
   const uploadSectionPhotos = async (files, slotsLeft) => {
@@ -550,6 +574,15 @@ export default function InvitationWizard({ user }) {
       setError(`Cronograma: escribe el nombre de la actividad ${rowWithoutName} o bórrala.`);
       setStep(2);
       return;
+    }
+
+    for (const [label, state] of [['Familia', familyState], ['Padrinos', sponsorsState]]) {
+      const missing = personWithoutName(state);
+      if (missing) {
+        setError(`${label}: falta el nombre de la persona ${missing}. Escríbelo o quita a esa persona.`);
+        setStep(2);
+        return;
+      }
     }
 
     const extraProblem = firstExtraProblem(extraRows);
@@ -1026,6 +1059,43 @@ export default function InvitationWizard({ user }) {
               <p className="text-xs text-[#1b1230]/70">La frase de la promoción va en el campo &quot;Subtítulo&quot;.</p>
             </Fold>
           )}
+
+          <Fold
+            title="Familia"
+            hint="Padres, hermanos, abuelos… con foto opcional en un marco."
+            filled={familyState.rows.length > 0}
+          >
+            <PeopleEditor
+              kind="family"
+              category={baseTheme.category}
+              state={familyState}
+              onChange={setFamilyState}
+              uploadPhoto={uploadPersonPhoto}
+              photosLeft={peoplePhotosLeft}
+              themeColor={baseTheme.palette?.accent || '#C9A227'}
+              disabled={saving}
+            />
+          </Fold>
+
+          <Fold
+            title="Padrinos"
+            hint="Padrinos y madrinas con su rol y foto opcional en un marco."
+            filled={sponsorsState.rows.length > 0}
+          >
+            <PeopleEditor
+              kind="sponsors"
+              category={baseTheme.category}
+              state={sponsorsState}
+              onChange={setSponsorsState}
+              uploadPhoto={uploadPersonPhoto}
+              photosLeft={peoplePhotosLeft}
+              themeColor={baseTheme.palette?.accent || '#C9A227'}
+              disabled={saving}
+            />
+            <p className="text-xs text-[#1b1230]/70">
+              Puedes usar hasta {MAX_PEOPLE_PHOTOS} fotos entre Familia y Padrinos (no cuentan para la galería). Te quedan {peoplePhotosLeft}.
+            </p>
+          </Fold>
 
           <Fold
             title="Indicaciones y protocolo"

@@ -56,6 +56,37 @@ const timelineItemSchema = z.object({
   description: z.string().trim().max(260).default(''),
 });
 
+/** Marcos de foto para Familia y Padrinos (ver src/components/FramedPhoto.jsx). */
+export const PHOTO_FRAMES = ['circle', 'oval', 'rounded', 'arch', 'polaroid', 'ornamental', 'heart', 'hexagon'];
+export const FRAME_COLORS = ['theme', 'gold', 'silver', 'white', 'rose', 'black'];
+/** Máximo de personas por sección y de fotos de personas por invitación (aparte de la galería). */
+export const MAX_PEOPLE_PER_GROUP = 12;
+export const MAX_PEOPLE_PHOTOS = 8;
+
+const personSchema = z
+  .object({
+    role: z.string().trim().max(80).default(''),
+    name: z.string().trim().min(1).max(160),
+    photo: safeMediaUrl.optional(),
+    // Encuadre de la foto dentro del marco: punto central (0–100 %) y acercamiento
+    x: z.number().min(0).max(100).optional(),
+    y: z.number().min(0).max(100).optional(),
+    zoom: z.number().min(1).max(3).optional(),
+    // Marco propio de esta persona (si no, usa el de la sección)
+    frame: z.enum(PHOTO_FRAMES).optional(),
+  })
+  .strict();
+
+const peopleGroupSchema = z
+  .object({
+    // Título propio (ej. "Mis padres", "Padrinos de promoción"); vacío = "Familia" / "Padrinos"
+    title: z.string().trim().max(60).optional(),
+    frame: z.enum(PHOTO_FRAMES).default('circle'),
+    color: z.enum(FRAME_COLORS).default('theme'),
+    people: z.array(personSchema).min(1).max(MAX_PEOPLE_PER_GROUP),
+  })
+  .strict();
+
 /** Máximo de secciones extra por invitación (el panel limita según el paquete: 2 / 4 / 8). */
 export const MAX_EXTRA_SECTIONS = 8;
 
@@ -130,6 +161,9 @@ export const invitationContentSchema = z
     musicUrl: safeMediaUrl.optional(),
     games: z.array(z.string().trim().min(1).max(140)).max(10).optional(),
     honorees: z.array(z.string().trim().min(1).max(160)).max(12).optional(),
+    // Familia (padres, hermanos…) y Padrinos, cada persona con foto opcional en un marco
+    family: peopleGroupSchema.optional(),
+    sponsors: peopleGroupSchema.optional(),
     gallery: z.array(safeMediaUrl).max(12).optional(),
     extraSections: z.array(extraSectionSchema).max(MAX_EXTRA_SECTIONS).optional(),
     logistics: logisticsSchema.optional(),
@@ -138,7 +172,13 @@ export const invitationContentSchema = z
     // Diseño exclusivo elegido en el panel (id del catálogo). Tiene precio superior a los paquetes.
     exclusiveDesign: z.string().trim().regex(/^[a-z0-9-]{1,80}$/).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((c, ctx) => {
+    const photos = [c.family, c.sponsors].reduce((n, g) => n + (g?.people || []).filter((p) => p.photo).length, 0);
+    if (photos > MAX_PEOPLE_PHOTOS) {
+      ctx.addIssue({ code: 'custom', path: ['sponsors'], message: `Máximo ${MAX_PEOPLE_PHOTOS} fotos entre Familia y Padrinos` });
+    }
+  });
 
 /**
  * Valida el JSON recibido desde la base de datos.
@@ -207,6 +247,8 @@ export function mergeThemeWithInvitation(baseTheme, validContent) {
       honorees: validContent.honorees ?? [],
       gallery: validContent.gallery ?? [],
       extraSections: validContent.extraSections ?? [],
+      family: validContent.family ?? null,
+      sponsors: validContent.sponsors ?? null,
       institution: validContent.institution ?? {},
       logistics: { ...validContent.logistics },
       rsvp: {

@@ -1,4 +1,5 @@
 import { memo, useState } from 'react';
+import PeopleGrid, { PEOPLE_TITLES } from '../../components/PeopleGrid';
 import { Clock, MapPin, Navigation, Music, Sparkles, Shirt, ShieldAlert, Gift, Car, Hash, Wifi } from 'lucide-react';
 import { ICONS } from './icons';
 import { fmtDate } from './defaults';
@@ -277,6 +278,24 @@ export function extraSlide(index) {
   }
   return extraSlides[index];
 }
+
+/* ------------------------- Familia y Padrinos ------------------------- */
+function PeopleSection({ t, group }) {
+  const data = t.content[group];
+  if (!data?.people?.length) return null;
+  return (
+    <section className="eng-slide">
+      <div className="text-center">
+        <h2 className="eng-h2 [overflow-wrap:anywhere]">{data.title || PEOPLE_TITLES[group]}</h2>
+      </div>
+      <div className="eng-card eng-rise" style={{ '--d': '120ms' }}>
+        <PeopleGrid group={data} themeColor="var(--e-accent)" themeInk="var(--e-on)" nameClass="eng-text" roleClass="eng-text" />
+      </div>
+    </section>
+  );
+}
+export const FamilySection = (props) => <PeopleSection {...props} group="family" />;
+export const SponsorsSection = (props) => <PeopleSection {...props} group="sponsors" />;
 
 /* ------------------------------ Programa ------------------------------ */
 export function Itinerary({ t }) {

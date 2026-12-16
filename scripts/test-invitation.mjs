@@ -226,6 +226,31 @@ test('rechaza fechas inválidas, mensajes excesivos y locations vacías', () => 
   assert.equal(parseInvitationContent({ locations: [] }).ok, false);
 });
 
+test('Familia y Padrinos: personas con foto opcional, marco y límite de fotos', () => {
+  const ok = parseInvitationContent({
+    family: { frame: 'arch', color: 'gold', people: [{ role: 'Mis padres', name: 'Juan y Rosa', photo: 'https://x.supabase.co/a.webp', x: 40, y: 30, zoom: 1.5 }] },
+    sponsors: { title: 'Padrinos de promoción', people: [{ name: 'Lic. Roberto Morales', frame: 'heart' }] },
+  });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.data.sponsors.frame, 'circle');
+  assert.equal(ok.data.sponsors.color, 'theme');
+  assert.equal(ok.data.sponsors.people[0].role, '');
+  // Nombre obligatorio, marco y color de la lista, foto segura y encuadre dentro de rango
+  assert.equal(parseInvitationContent({ family: { people: [{ role: 'Papá', name: '' }] } }).ok, false);
+  assert.equal(parseInvitationContent({ family: { frame: 'estrella', people: [{ name: 'A' }] } }).ok, false);
+  assert.equal(parseInvitationContent({ family: { color: 'verde', people: [{ name: 'A' }] } }).ok, false);
+  assert.equal(parseInvitationContent({ family: { people: [{ name: 'A', photo: 'javascript:alert(1)' }] } }).ok, false);
+  assert.equal(parseInvitationContent({ family: { people: [{ name: 'A', zoom: 5 }] } }).ok, false);
+  assert.equal(parseInvitationContent({ family: { people: [] } }).ok, false);
+  // Máximo 8 fotos entre Familia y Padrinos
+  const conFoto = (n) => Array.from({ length: n }, (_, i) => ({ name: `P${i}`, photo: `https://x.supabase.co/${i}.webp` }));
+  assert.equal(parseInvitationContent({ family: { people: conFoto(4) }, sponsors: { people: conFoto(4) } }).ok, true);
+  assert.equal(parseInvitationContent({ family: { people: conFoto(5) }, sponsors: { people: conFoto(4) } }).ok, false);
+  // Sin Familia ni Padrinos, la invitación queda sin esas secciones
+  const merged = mergeThemeWithInvitation({ content: { name: 'X', rsvp: {}, labels: {} } }, {});
+  assert.equal(merged.content.family, null);
+});
+
 // --- Seguridad: cero dangerouslySetInnerHTML en todo src/ ---
 test('ningún archivo en src/ usa dangerouslySetInnerHTML', () => {
   const found = [];

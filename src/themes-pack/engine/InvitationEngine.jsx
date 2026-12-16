@@ -5,7 +5,7 @@ import '../../landing-options/shared/shared.css';
 import './engine.css';
 import './engine-future.css';
 import Particles from './Particles';
-import { Hero, Logistics, Gallery, Itinerary, Location, extraSlide } from './Sections';
+import { Hero, Logistics, Gallery, Itinerary, Location, extraSlide, FamilySection, SponsorsSection } from './Sections';
 import { INTROS } from './Intros';
 import { FUTURE_INTROS } from './IntrosFuture';
 import { TRANSITIONS } from './transitions';
@@ -37,6 +37,9 @@ export default function InvitationEngine({ theme, guestPass = null, liveSlug = n
       [Itinerary, Boolean(c.timeline?.length || c.music?.length || c.games?.length)],
     ]);
     const visible = ALL_SLIDES.filter((S) => hasData.get(S) ?? true);
+    // Familia y Padrinos (solo si tienen personas): justo después de la portada
+    const people = [c.family?.people?.length && FamilySection, c.sponsors?.people?.length && SponsorsSection].filter(Boolean);
+    visible.splice(1, 0, ...people);
     // Secciones que agregó el cliente: van antes de Ubicación (que cierra con la confirmación)
     const extras = (c.extraSections || []).map((_, i) => extraSlide(i));
     return [...visible.slice(0, -1), ...extras, visible[visible.length - 1]];
