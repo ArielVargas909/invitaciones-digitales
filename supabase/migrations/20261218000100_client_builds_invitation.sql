@@ -59,6 +59,9 @@ END;
 $$;
 
 -- 4) Columnas de ediciones en invitations --------------------------------------
+-- (client_can_customize viene de 20261216000100; se asegura aquí por si ese archivo no se ejecutó)
+ALTER TABLE public.invitations
+  ADD COLUMN IF NOT EXISTS client_can_customize boolean NOT NULL DEFAULT false;
 ALTER TABLE public.invitations
   ADD COLUMN IF NOT EXISTS edits_used integer NOT NULL DEFAULT 0;
 ALTER TABLE public.invitations
