@@ -2,10 +2,12 @@ import { motion } from 'framer-motion';
 import { Users, Images, Heart } from 'lucide-react';
 import config from '../data/config.json';
 import { joinTitle } from '../../themeContent';
+import ClientGallery, { useIsClientInvitation } from '../../ClientGallery';
 
 export default function Gallery({ data }) {
   const activeData = data || config.boda || config;
   const { gallery, honorees } = activeData;
+  const client = useIsClientInvitation();
 
   return (
     <div className="flex flex-col justify-center min-h-full px-5 py-10 max-w-md mx-auto w-full">
@@ -67,6 +69,9 @@ export default function Gallery({ data }) {
             </h3>
           </div>
 
+          {client ? (
+            <ClientGallery styleKey="botanical" photos={gallery} />
+          ) : (
           <div className="grid grid-cols-2 gap-3">
             {gallery.map((imgUrl, idx) => (
               <motion.div
@@ -98,6 +103,7 @@ export default function Gallery({ data }) {
               </motion.div>
             ))}
           </div>
+          )}
         </div>
       )}
     </div>

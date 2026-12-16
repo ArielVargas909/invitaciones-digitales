@@ -1,9 +1,10 @@
-import { useContext, useMemo, useState } from 'react';
+import { useContext, useMemo } from 'react';
 import { ExclusiveContentContext } from './themeContent';
 import PeopleGrid, { PEOPLE_TITLES } from '../components/PeopleGrid';
+import AdaptiveGallery from '../components/AdaptiveGallery';
 
 /** Color de marco "del diseño" para Familia y Padrinos en cada diseño exclusivo. */
-const FRAME_COLOR = {
+export const FRAME_COLOR = {
   academic: '#B8913A',
   gala: '#D4AF37',
   corporate: '#3B82F6',
@@ -113,16 +114,6 @@ const STYLES = {
   },
 };
 
-function Photo({ src, alt, className }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
-  return (
-    <div className={className}>
-      <img src={src} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-cover" onError={() => setFailed(true)} />
-    </div>
-  );
-}
-
 /** Una sección extra del cliente con el estilo del diseño indicado. */
 export function ExtraSection({ index, styleKey }) {
   const content = useContext(ExclusiveContentContext);
@@ -150,11 +141,14 @@ export function ExtraSection({ index, styleKey }) {
         </div>
       )}
       {section.type === 'photos' && (
-        <div className="eyp-gallery grid grid-cols-2 gap-3">
-          {section.photos.map((src, i) => (
-            <Photo key={`${src}-${i}`} src={src} alt={`${section.title}: foto ${i + 1}`} className={s.photo} />
-          ))}
-        </div>
+        <AdaptiveGallery
+          photos={section.photos}
+          // La clase de foto del diseño sin su alto fijo: el alto lo da la galería según la cantidad
+          tileClass={s.photo.replace(/\b(h-\d+|relative|overflow-hidden)\b/g, '').trim()}
+          frameColor={FRAME_COLOR[styleKey] || '#C9A227'}
+          compact={styleKey === 'christmas-globe'}
+          alt={`${section.title}: foto`}
+        />
       )}
     </>
   );

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Snowflake, Heart } from 'lucide-react';
 import config from '../data/config.json';
+import ClientGallery, { useIsClientInvitation } from '../../ClientGallery';
 import { useThemeConfig, joinTitle } from '../../themeContent';
 
 function Photo({ src, index }) {
@@ -31,6 +32,7 @@ function Photo({ src, index }) {
 
 export default function Gallery() {
   const { gallery, honorees } = useThemeConfig(config);
+  const client = useIsClientInvitation();
 
   return (
     <section className="m-auto w-full max-w-lg px-6 py-6">
@@ -39,7 +41,12 @@ export default function Gallery() {
         <h2 className="xmas-glow-title font-script text-4xl">{joinTitle(' y ', [gallery?.length > 0, 'Momentos'], [honorees?.length > 0, 'Anfitriones'])}</h2>
       </div>
 
-      {gallery?.length > 0 && (
+      {gallery?.length > 0 && client && (
+        <div className="mb-5">
+          <ClientGallery styleKey="christmas" photos={gallery} />
+        </div>
+      )}
+      {gallery?.length > 0 && !client && (
         <div className="eyp-gallery mb-5 grid grid-cols-2 gap-3">
           {gallery.map((src, i) => (
             <Photo key={`${src}-${i}`} src={src} index={i} />

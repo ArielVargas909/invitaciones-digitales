@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, MapPin, Navigation, Clock, Music, Users, Gif
 import botanicalConfig from '../botanical/data/config.json';
 import { joinTitle, useClientSlides, useThemeConfig } from '../themeContent';
 import { ClientSlide, useExtraSlides } from '../ExtraSection';
+import ClientGallery, { useIsClientInvitation } from '../ClientGallery';
 
 const SLIDE_IDS = [0, 1, 2, 3];
 // Secciones extra del cliente: ids 'extra-0', 'extra-1'… antes de Ubicaciones
@@ -240,6 +241,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
 
   const eventData = useThemeConfig(botanicalConfig[tipoEvento] || botanicalConfig.boda || botanicalConfig, 'botanical');
   const { event, locations = [], timeline = [], entertainment = {}, honorees = [], gallery = [], protocol = {}, extras } = eventData;
+  const client = useIsClientInvitation();
 
   // Secciones: 0 portada, 1 itinerario, 2 galería, 3 ubicación. En la invitación de un cliente
   // se omiten las que quedaron sin datos (en la demo se ven todas).
@@ -545,6 +547,9 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
                 </div>
               )}
 
+              {client ? (
+                <ClientGallery styleKey="curtain" photos={gallery} />
+              ) : (
               <div className="eyp-gallery grid grid-cols-2 gap-2.5">
                 {gallery.map((img, i) => (
                   <div key={i} className="h-32 rounded-xl overflow-hidden curtain-glass-card shadow-sm">
@@ -552,6 +557,7 @@ export default function CurtainTheme({ tipoEvento = 'boda' }) {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           )}
 

@@ -254,6 +254,11 @@
   border: 1px solid color-mix(in srgb, var(--e-accent) 45%, transparent);
   background: linear-gradient(135deg, color-mix(in srgb, var(--e-accent) 28%, transparent), color-mix(in srgb, var(--e-accent2) 28%, transparent));
 }
+/* Fotos de la galería de una invitación real (AdaptiveGallery): mismo borde y fondo, sin alto fijo */
+.eng-tile {
+  border: 1px solid color-mix(in srgb, var(--e-accent) 45%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--e-accent) 28%, transparent), color-mix(in srgb, var(--e-accent2) 28%, transparent));
+}
 /* Galería adaptable: el alto de cada foto depende de cuántas hay, para no dejar huecos */
 .eng-gallery {
   display: grid;

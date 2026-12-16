@@ -1,9 +1,11 @@
 import { Images, Award } from 'lucide-react';
 import config from '../data/config.json';
+import ClientGallery, { useIsClientInvitation } from '../../ClientGallery';
 import { useThemeConfig, joinTitle } from '../../themeContent';
 
 export default function Gallery() {
   const { gallery, honorees } = useThemeConfig(config);
+  const client = useIsClientInvitation();
 
   return (
     <div className="flex flex-col justify-center h-full px-6 py-10 max-w-lg mx-auto w-full font-sans">
@@ -12,7 +14,12 @@ export default function Gallery() {
         <h2 className="font-serif text-3xl">{joinTitle(' & ', [gallery?.length > 0, 'Galería'], [honorees?.length > 0, 'Padrinos de Honor'])}</h2>
       </div>
 
-      {gallery && gallery.length > 0 && (
+      {gallery && gallery.length > 0 && client && (
+        <div className="mb-6">
+          <ClientGallery styleKey="academic" photos={gallery} />
+        </div>
+      )}
+      {gallery && gallery.length > 0 && !client && (
         <div className="eyp-gallery grid grid-cols-2 gap-3 mb-6">
           {gallery.map((url, idx) => (
             <div

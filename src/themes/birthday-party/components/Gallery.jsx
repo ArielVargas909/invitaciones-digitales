@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PartyPopper, Heart } from 'lucide-react';
 import config from '../data/config.json';
+import ClientGallery, { useIsClientInvitation } from '../../ClientGallery';
 import { useThemeConfig } from '../../themeContent';
 import { PARTY_COLORS } from './Decorations';
 
@@ -35,6 +36,7 @@ function Polaroid({ src, index }) {
 
 export default function Gallery() {
   const { gallery, honorees } = useThemeConfig(config);
+  const client = useIsClientInvitation();
 
   return (
     <section className="m-auto w-full max-w-lg px-6 py-4">
@@ -43,7 +45,12 @@ export default function Gallery() {
         <h2 className="bp-h2">Galería</h2>
       </div>
 
-      {gallery?.length > 0 && (
+      {gallery?.length > 0 && client && (
+        <div className="mb-5">
+          <ClientGallery styleKey="birthday-party" photos={gallery} captionClass="bp-text" />
+        </div>
+      )}
+      {gallery?.length > 0 && !client && (
         <div className="eyp-gallery mb-5 grid grid-cols-2 gap-4">
           {gallery.map((src, i) => (
             <Polaroid key={`${src}-${i}`} src={src} index={i} />

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Camera, ChevronLeft, ChevronRight } from 'lucide-react';
 import config from '../data/config.json';
+import ClientGallery, { useIsClientInvitation } from '../../ClientGallery';
 
 export default function Gallery({ data = config }) {
   const photos = data?.gallery || config.gallery;
   const [activeIdx, setActiveIdx] = useState(0);
+  const client = useIsClientInvitation();
 
   const nextPhoto = () => setActiveIdx((prev) => (prev + 1) % photos.length);
   const prevPhoto = () => setActiveIdx((prev) => (prev - 1 + photos.length) % photos.length);
@@ -23,6 +25,12 @@ export default function Gallery({ data = config }) {
           Momentos Inolvidables
         </h2>
 
+        {client ? (
+          <div className="mt-6">
+            <ClientGallery styleKey="wedding" photos={photos.map((p) => p.url)} />
+          </div>
+        ) : (
+        <>
         {/* Visor Principal con marco dorado suave */}
         <div className=" wedding-stagger-names relative mt-6 rounded-[24px] overflow-hidden border border-[#C5A059]/45 bg-[#FAF6F0] aspect-[4/3] shadow-lg">
           {photos.map((photo, index) => {
@@ -126,6 +134,9 @@ export default function Gallery({ data = config }) {
             );
           })}
         </div>
+        )}
+
+        </>
         )}
 
         {activePhoto && (data?.event || config.event)?.hashtag && (

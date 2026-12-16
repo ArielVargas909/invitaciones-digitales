@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import PeopleGrid, { PEOPLE_TITLES } from '../../components/PeopleGrid';
+import AdaptiveGallery from '../../components/AdaptiveGallery';
 import { Clock, MapPin, Navigation, Music, Sparkles, Shirt, ShieldAlert, Gift, Car, Hash, Wifi } from 'lucide-react';
 import { ICONS } from './icons';
 import { fmtDate } from './defaults';
@@ -183,6 +184,25 @@ export function Gallery({ t }) {
   // La cuadrícula se adapta a la cantidad: 1 grande; 2 lado a lado; impares con la primera a todo el ancho
   const size = n <= 1 ? 'xl' : n === 2 ? 'lg' : n <= 4 ? 'md' : 'sm';
 
+  // Invitación real: el diseño de la galería depende de cuántas fotos subió el cliente
+  if (t.custom) {
+    return (
+      <section className="eng-slide">
+        <Heading eyebrow="Recuerdos" title={c.labels.gallery} />
+        <AdaptiveGallery photos={c.gallery} caption={c.sub} tileClass="eng-tile" frameColor="var(--e-accent)" alt="Foto" captionClass="eng-text" />
+        {c.honorees.length > 0 && (
+          <div className="eng-card eng-rise text-center" style={{ '--d': '560ms' }}>
+            <ul className="eng-text space-y-1">
+              {c.honorees.map((h, i) => (
+                <li key={i}>{h}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section className="eng-slide">
       <Heading eyebrow="Recuerdos" title={c.labels.gallery} />
@@ -220,24 +240,7 @@ export function Gallery({ t }) {
 /* ------------------------- Secciones extra del cliente ------------------------- */
 /** Fotos de una sección extra con la misma cuadrícula adaptable de la galería. */
 function ExtraPhotos({ photos, title }) {
-  const [failed, setFailed] = useState({});
-  const n = photos.length;
-  const size = n <= 1 ? 'xl' : n === 2 ? 'lg' : n <= 4 ? 'md' : 'sm';
-  return (
-    <div className={`eng-gallery eng-gallery--${size}`} data-count={n}>
-      {photos.map((src, i) =>
-        failed[i] ? null : (
-          <div
-            key={`${src}-${i}`}
-            className={`eng-photo eng-rise${n % 2 === 1 && i === 0 ? ' eng-photo--wide' : ''}`}
-            style={{ '--d': `${100 + i * 110}ms`, '--i': i }}
-          >
-            <img src={src} alt={`${title}: foto ${i + 1}`} loading="lazy" onError={() => setFailed((f) => ({ ...f, [i]: true }))} />
-          </div>
-        )
-      )}
-    </div>
-  );
+  return <AdaptiveGallery photos={photos} tileClass="eng-tile" frameColor="var(--e-accent)" alt={`${title}: foto`} />;
 }
 
 /** Sección que agregó el cliente (texto, lista de nombres o fotos). */

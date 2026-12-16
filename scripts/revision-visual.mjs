@@ -71,7 +71,7 @@ const PHOTO = (n) => `https://images.unsplash.com/photo-1519741497674-6114818635
 if (DATOS === 'minimo') {
   for (const k of ['message', 'locations', 'logistics', 'gallery', 'sub']) delete CONTENT[k];
 } else if (DATOS === '1foto') CONTENT.gallery = [PHOTO(1)];
-else if (DATOS === '3fotos') CONTENT.gallery = [PHOTO(1), PHOTO(2), PHOTO(3)];
+else if (/^\dfotos$/.test(DATOS)) CONTENT.gallery = Array.from({ length: Number(DATOS[0]) }, (_, i) => PHOTO(i + 1));
 
 // Cronograma cargado en el panel: con horas, sin horas o vacío (entonces la sección no debe aparecer)
 const TIMELINE = [
@@ -343,6 +343,41 @@ async function open(vp, label) {
 }
 
 /** Recorre las secciones de una invitación abierta, revisando cada una. */
+/**
+ * En la sección de la galería de una invitación real: comprueba el diseño según la cantidad de fotos,
+ * que no haya casillas de relleno y que la foto se abra en pantalla completa, se deslice y se cierre
+ * sin cambiar de sección.
+ */
+async function checkGallery(page, label) {
+  const gallery = page.locator('.eyp-adaptive-gallery:visible').first();
+  if (!(await gallery.count())) return false;
+  const n = Number(await gallery.getAttribute('data-count'));
+  const expected = (CONTENT.gallery || []).length;
+  // Solo la galería principal (no las secciones extra de fotos)
+  if (expected && n !== expected && !(CONTENT.extraSections || []).some((x) => x.photos?.length === n)) {
+    problems.push(`${label}: la galería muestra ${n} fotos y el cliente subió ${expected}`);
+  }
+  if (/Tu foto aquí/.test(await page.locator('body').innerText())) problems.push(`${label}: hay casillas de relleno "Tu foto aquí"`);
+  await gallery.locator('button[aria-label^="Ver"]').first().click({ force: true });
+  await page.waitForTimeout(500);
+  const dialog = page.locator('[role="dialog"][aria-label="Foto en pantalla completa"]');
+  if (!(await dialog.isVisible().catch(() => false))) {
+    problems.push(`${label}: tocar la foto no la abre en pantalla completa`);
+    return true;
+  }
+  if (n > 1) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(700);
+    const counter = await dialog.locator('[aria-live]').innerText();
+    if (!counter.startsWith('2 /')) problems.push(`${label}: en pantalla completa no pasa a la foto siguiente (${counter})`);
+  }
+  await dialog.getByRole('button', { name: 'Cerrar foto' }).click();
+  await page.waitForTimeout(400);
+  if (await dialog.isVisible().catch(() => false)) problems.push(`${label}: la foto en pantalla completa no se cierra`);
+  if (!(await gallery.isVisible().catch(() => false))) problems.push(`${label}: al usar la foto en pantalla completa cambió de sección`);
+  return true;
+}
+
 async function walkSections(page, label, shot) {
   let html = await page.content();
   let seen = await page.locator('body').innerText();
@@ -351,6 +386,7 @@ async function walkSections(page, label, shot) {
   const dots = page.locator('[aria-label^="Ir a"]');
   const dotCount = await dots.count();
   const total = dotCount > 1 ? dotCount : 5;
+  let galleryChecked = false;
   for (let i = 1; i < total; i++) {
     if (dotCount > 1) await dots.nth(i).click({ force: true });
     else if (await next.isVisible().catch(() => false)) await next.click({ force: true });
@@ -360,7 +396,9 @@ async function walkSections(page, label, shot) {
     seen += '\n' + (await page.locator('body').innerText());
     await check(page, `${label} (sección ${i})`);
     if (shot) await page.screenshot({ path: `${shot}-${i}.png` });
+    if (!galleryChecked && CONTENT.gallery?.length) galleryChecked = await checkGallery(page, `${label} (sección ${i})`);
   }
+  if (CONTENT.gallery?.length && !galleryChecked) problems.push(`${label}: no se encontró la galería adaptable`);
   return { html, seen };
 }
 
