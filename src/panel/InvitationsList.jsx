@@ -13,7 +13,7 @@ import {
   Trash2,
   QrCode,
 } from 'lucide-react';
-import { deleteInvitation, listMyInvitations, setInvitationStatus } from '../lib/panelApi';
+import { deleteInvitation, listMyInvitations, setClientCanCustomize, setInvitationStatus } from '../lib/panelApi';
 import TemplatePreview from '../landing-options/shared/TemplatePreview';
 import { callAdmin } from './adminApi';
 
@@ -25,6 +25,24 @@ export default function InvitationsList() {
   const [copiedId, setCopiedId] = useState(null);
   // Nombre de cada cliente (solo para mostrar de quién es cada invitación; si falla, no se muestra)
   const [clientNames, setClientNames] = useState({});
+  const [clientIds, setClientIds] = useState(() => new Set());
+
+  const handleToggleCustomize = async (inv) => {
+    setBusyId(inv.id);
+    setError('');
+    try {
+      const updated = await setClientCanCustomize(inv.id, !inv.client_can_customize);
+      setItems((prev) => prev.map((it) => (it.id === inv.id ? { ...it, client_can_customize: updated.client_can_customize } : it)));
+    } catch (err) {
+      setError(
+        /client_can_customize/.test(err?.message || '')
+          ? 'Falta ejecutar en Supabase el SQL del permiso para personalizar (archivo 20261216000100_client_can_customize.sql).'
+          : 'No pudimos cambiar el permiso. Intenta de nuevo.'
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -34,6 +52,7 @@ export default function InvitationsList() {
         const names = {};
         for (const c of clients || []) names[c.id] = c.is_self ? 'Tuya (sin cliente)' : c.full_name || c.whatsapp || c.email || 'Cliente';
         setClientNames(names);
+        setClientIds(new Set((clients || []).filter((c) => !c.is_admin).map((c) => c.id)));
       })
       .catch(() => {});
     return () => {
@@ -185,6 +204,19 @@ export default function InvitationsList() {
                       </p>
                     )}
                   </div>
+
+                  {clientIds.has(inv.organizer_id) && (
+                    <label className="flex min-h-11 items-center gap-2.5 rounded-xl bg-[#f6f3ff] px-3 text-xs font-bold text-[#1b1230]">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(inv.client_can_customize)}
+                        disabled={busyId === inv.id}
+                        onChange={() => handleToggleCustomize(inv)}
+                        className="h-5 w-5 accent-[#6742f5]"
+                      />
+                      Permitir que el cliente personalice (tipo de letra)
+                    </label>
+                  )}
 
                   <div className="grid grid-cols-2 gap-2">
                     <Link

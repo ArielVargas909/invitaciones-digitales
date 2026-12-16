@@ -60,3 +60,36 @@
 @media (prefers-reduced-motion: reduce) {
   [style*='eyp-frame-in'] { animation: none !important; }
 }
+
+/* Tipo de letra elegido en un diseño exclusivo (ExclusiveInvitation): títulos y textos */
+.eyp-font p,
+.eyp-font li,
+.eyp-font span,
+.eyp-font a,
+.eyp-font button,
+.eyp-font label,
+.eyp-font input,
+.eyp-font textarea,
+.eyp-font select,
+.eyp-font small,
+.eyp-font div {
+  font-family: var(--eyp-body) !important;
+}
+.eyp-font h1,
+.eyp-font h1 *,
+.eyp-font h2,
+.eyp-font h2 *,
+.eyp-font h3,
+.eyp-font h3 *,
+.eyp-font .font-script,
+.eyp-font .font-script *,
+.eyp-font .font-display,
+.eyp-font .font-display *,
+.eyp-font .font-serif,
+.eyp-font .font-serif *,
+.eyp-font .wedding-serif,
+.eyp-font .wedding-serif *,
+.eyp-font .wedding-script,
+.eyp-font .wedding-script * {
+  font-family: var(--eyp-display) !important;
+}

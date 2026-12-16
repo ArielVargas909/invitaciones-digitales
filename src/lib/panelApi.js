@@ -21,7 +21,7 @@ export async function getMyProfile(userId) {
 export async function listMyInvitations() {
   const { data, error } = await client()
     .from('invitations')
-    .select('id, organizer_id, slug, theme_slug, content, status, is_paid, max_guests, expires_at, created_at, updated_at')
+    .select('*') // incluye client_can_customize si la migración ya se ejecutó
     .order('updated_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
@@ -30,7 +30,7 @@ export async function listMyInvitations() {
 export async function getMyInvitation(id) {
   const { data, error } = await client()
     .from('invitations')
-    .select('id, organizer_id, slug, theme_slug, content, status, is_paid, max_guests, expires_at, created_at, updated_at')
+    .select('*') // incluye client_can_customize si la migración ya se ejecutó
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
@@ -63,6 +63,11 @@ export async function updateInvitation(id, patch) {
     .single();
   if (error) throw error;
   return data;
+}
+
+/** Solo administrador: permite (o no) que el cliente personalice el tipo de letra de su invitación. */
+export async function setClientCanCustomize(id, allowed) {
+  return updateInvitation(id, { client_can_customize: allowed });
 }
 
 export async function setInvitationStatus(id, status) {

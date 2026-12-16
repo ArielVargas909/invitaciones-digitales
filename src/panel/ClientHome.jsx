@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Share2, Copy, Check, Users, ListChecks, QrCode, CheckCircle2, MessageCircle, RefreshCw } from 'lucide-react';
+import { ExternalLink, Share2, Copy, Check, Users, ListChecks, QrCode, CheckCircle2, MessageCircle, RefreshCw, Type } from 'lucide-react';
 import { listMyInvitations } from '../lib/panelApi';
 import { whatsappUrl } from '../landing-options/shared/contact';
 import TemplatePreview from '../landing-options/shared/TemplatePreview';
@@ -167,6 +167,13 @@ export default function ClientHome({ profile }) {
                     <span>Quién confirmó</span>
                   </Link>
                 </div>
+
+                {inv.client_can_customize && (
+                  <Link to={`/panel/invitacion/${inv.id}/personalizar`} className={`${BTN} w-full bg-[#f6f3ff] text-[#4b2fc9]`}>
+                    <Type className="h-5 w-5" aria-hidden="true" />
+                    <span>Personalizar el tipo de letra</span>
+                  </Link>
+                )}
 
                 <div className="rounded-2xl border-2 border-[#1b1230]/15 p-3.5">
                   <p className="text-xs font-extrabold uppercase tracking-wider text-[#5d5470]">Pago</p>

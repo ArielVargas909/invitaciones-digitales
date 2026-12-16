@@ -13,6 +13,7 @@ import AdminPayments from './AdminPayments';
 import AdminClients, { NewClientForm } from './AdminClients';
 import AdminOnly from './AdminOnly';
 import ClientHome from './ClientHome';
+import CustomizeFont from './CustomizeFont';
 import MetricsView from './MetricsView';
 import AdminRequests, { registerAdminServiceWorker, useNewRequestsCount } from './AdminRequests';
 
@@ -438,6 +439,7 @@ export default function PanelApp() {
           <Route path="invitacion/:id/invitados" element={<GuestsManager />} />
           <Route path="invitacion/:id/rsvp" element={<RsvpDashboard />} />
           <Route path="invitacion/:id/pago" element={<OrderCheckout user={session.user} />} />
+          <Route path="invitacion/:id/personalizar" element={<CustomizeFont isAdmin={isAdmin} />} />
           <Route path="metricas" element={<AdminOnly isAdmin={isAdmin}><MetricsView /></AdminOnly>} />
           <Route path="admin" element={<AdminOnly isAdmin={isAdmin}><AdminPayments /></AdminOnly>} />
           <Route path="admin/pagos" element={<AdminOnly isAdmin={isAdmin}><AdminPayments /></AdminOnly>} />

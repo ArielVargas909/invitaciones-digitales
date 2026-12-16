@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FONT_IDS, fontById } from './fontStyles';
 
 const safeHttpUrl = z
   .string()
@@ -171,6 +172,8 @@ export const invitationContentSchema = z
     logistics: logisticsSchema.optional(),
     rsvp: rsvpSchema.optional(),
     intro: introSchema.optional(),
+    // Personalización: por ahora solo el tipo de letra (los colores son los del diseño)
+    style: z.object({ font: z.enum(FONT_IDS).optional() }).strict().optional(),
     // Diseño exclusivo elegido en el panel (id del catálogo). Tiene precio superior a los paquetes.
     exclusiveDesign: z.string().trim().regex(/^[a-z0-9-]{1,80}$/).optional(),
   })
@@ -225,6 +228,8 @@ export function mergeThemeWithInvitation(baseTheme, validContent) {
     ...baseTheme,
     // Invitación real de un cliente: lo que no llenó (ej. fotos) se oculta en vez de mostrar espacios vacíos
     custom: true,
+    // Tipo de letra elegido (si no, el del diseño)
+    look: fontById(validContent.style?.font) ? { ...baseTheme.look, font: fontById(validContent.style.font).engine } : baseTheme.look,
     music: validContent.musicUrl ?? baseTheme.music,
     intro: {
       ...baseTheme.intro,

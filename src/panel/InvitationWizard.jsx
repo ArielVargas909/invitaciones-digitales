@@ -32,6 +32,7 @@ import { validateWhatsappPhone } from '../lib/rsvp';
 import DateTimeField from './DateTimeField';
 import Fold from './Fold';
 import PreviewBoundary from './PreviewBoundary';
+import FontPicker from './FontPicker';
 import TimelineEditor, { firstRowWithoutName, newTimelineRow, timelineFromRows } from './TimelineEditor';
 import PeopleEditor, { countPeoplePhotos, groupToState, personWithoutName, stateToGroup } from './PeopleEditor';
 import { MAX_PEOPLE_PHOTOS } from '../lib/invitationContent';
@@ -108,6 +109,8 @@ export default function InvitationWizard({ user }) {
   // Familia y Padrinos (personas con foto opcional en marco)
   const [familyState, setFamilyState] = useState(() => groupToState(null));
   const [sponsorsState, setSponsorsState] = useState(() => groupToState(null));
+  // Tipo de letra elegido ('' = el del diseño)
+  const [fontId, setFontId] = useState('');
   const [isPaid, setIsPaid] = useState(false);
   const [maxGuests, setMaxGuests] = useState(100);
   const [saving, setSaving] = useState(false);
@@ -234,6 +237,7 @@ export default function InvitationWizard({ user }) {
           setLoc2Time(secondLoc.time || '');
           setLoc2MapsUrl(secondLoc.mapsUrl || '');
         }
+        setFontId(c.style?.font || '');
         setFamilyState(groupToState(c.family));
         setSponsorsState(groupToState(c.sponsors));
         setSchool(c.institution?.school || '');
@@ -364,6 +368,9 @@ export default function InvitationWizard({ user }) {
     if (exclusiveId) {
       payload.exclusiveDesign = exclusiveId;
     }
+    if (fontId) {
+      payload.style = { font: fontId };
+    }
     return payload;
   };
 
@@ -376,7 +383,7 @@ export default function InvitationWizard({ user }) {
       return {};
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, rulesText, gifts, parking, hashtag, wifi, loc2Name, loc2Address, loc2Time, loc2MapsUrl, school, promo, isGraduation, familyState, sponsorsState, timelineRows, extraRows, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId]);
+  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, rulesText, gifts, parking, hashtag, wifi, loc2Name, loc2Address, loc2Time, loc2MapsUrl, school, promo, isGraduation, familyState, sponsorsState, timelineRows, extraRows, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId, fontId]);
 
   const previewTheme = useMemo(() => mergeThemeWithInvitation(baseTheme, previewContent), [baseTheme, previewContent]);
 
@@ -1310,6 +1317,11 @@ export default function InvitationWizard({ user }) {
           </div>
 
           <div className="rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[5px_5px_0_#1b1230] space-y-4">
+            <div className="space-y-2 border-b border-[#1b1230]/10 pb-5">
+              <h2 className="font-serif text-xl font-extrabold">Tipo de letra</h2>
+              <p className="text-sm text-[#5d5470]">Toca una opción y mira el cambio en la vista previa. Los colores son los del diseño.</p>
+              <FontPicker value={fontId} onChange={setFontId} disabled={saving} />
+            </div>
             <h2 className="font-serif text-2xl font-extrabold">¿Todo listo?</h2>
             {selectedExclusive && (
               <p role="note" className="flex items-start gap-2 rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-3 text-xs font-semibold text-[#1b1230]">

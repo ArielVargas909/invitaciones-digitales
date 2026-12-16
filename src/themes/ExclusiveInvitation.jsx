@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { fontById } from '../lib/fontStyles';
 import { CalendarCheck, Music, Pause, X } from 'lucide-react';
 import LiveRsvpCard from '../themes-pack/engine/LiveRsvpCard';
 import '../themes-pack/engine/engine.css';
@@ -92,12 +93,20 @@ export default function ExclusiveInvitation({ designId, content, liveSlug = null
   const mainLocation = content.locations?.[0] || { name: '', address: '' };
   const showMusic = Boolean(content.musicUrl) && !design.ownMusic;
   const showRsvp = !design.ownRsvp;
+  const font = fontById(content.style?.font);
 
   return (
     <ExclusiveContentContext.Provider value={content}>
       <ExclusiveLiveContext.Provider value={{ slug: liveSlug, guestPass }}>
         <Suspense fallback={<div className="flex min-h-[100dvh] items-center justify-center bg-neutral-950 text-xs text-white">Cargando invitación...</div>}>
-          <Component {...(design.props || {})} />
+          {font ? (
+            // Tipo de letra elegido: reemplaza la del diseño sin tocar colores ni distribución
+            <div className="eyp-font contents" style={{ '--eyp-display': font.display, '--eyp-body': font.body }}>
+              <Component {...(design.props || {})} />
+            </div>
+          ) : (
+            <Component {...(design.props || {})} />
+          )}
         </Suspense>
 
         {(showMusic || showRsvp) && (

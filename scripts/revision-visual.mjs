@@ -135,6 +135,8 @@ const SPONSORS = {
   ],
 };
 if (DATOS === 'personas' || DATOS === 'todo') Object.assign(CONTENT, { family: FAMILY, sponsors: SPONSORS });
+// Tipo de letra elegido (--datos letra-elegante, letra-moderna…): con todo lleno, nada debe cortarse
+if (DATOS.startsWith('letra-')) Object.assign(CONTENT, { family: FAMILY, sponsors: SPONSORS, timeline: TIMELINE, style: { font: DATOS.slice(6) } });
 
 mkdirSync(OUT, { recursive: true });
 const problems = [];

@@ -253,6 +253,17 @@ test('Familia y Padrinos: personas con foto opcional, marco y límite de fotos',
   assert.equal(merged.content.family, null);
 });
 
+test('Tipo de letra: solo opciones de la lista y cambia la letra del motor', () => {
+  const ok = parseInvitationContent({ style: { font: 'elegante' } });
+  assert.equal(ok.ok, true);
+  assert.equal(parseInvitationContent({ style: { font: 'comic-sans' } }).ok, false);
+  assert.equal(parseInvitationContent({ style: { color: 'rojo' } }).ok, false);
+  const base = { look: { font: 'script', card: 'glass' }, content: { name: 'X', rsvp: {}, labels: {} } };
+  assert.equal(mergeThemeWithInvitation(base, ok.data).look.font, 'elegant');
+  assert.equal(mergeThemeWithInvitation(base, {}).look.font, 'script');
+  assert.equal(mergeThemeWithInvitation(base, ok.data).look.card, 'glass');
+});
+
 // --- Seguridad: cero dangerouslySetInnerHTML en todo src/ ---
 test('ningún archivo en src/ usa dangerouslySetInnerHTML', () => {
   const found = [];
