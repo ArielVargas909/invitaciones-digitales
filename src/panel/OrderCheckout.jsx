@@ -54,6 +54,8 @@ export default function OrderCheckout({ user }) {
   }, [load]);
 
   const activeOrder = orders[0] ?? null;
+  // El administrador está pagando la invitación de un cliente (no la suya)
+  const forClient = Boolean(invitation?.organizer_id && user?.id && invitation.organizer_id !== user.id);
   const activeMeta = activeOrder ? ORDER_STATUS_META[activeOrder.status] ?? ORDER_STATUS_META.pending : null;
 
   const handleSelectPackage = async (pkg) => {
@@ -66,13 +68,18 @@ export default function OrderCheckout({ user }) {
       invitation_slug: invitation?.slug,
     });
     try {
+      // El pedido queda a nombre del dueño de la invitación (el cliente), aunque lo cree el administrador
       const { order } = await provider.createCheckout({
-        organizerId: user.id,
+        organizerId: invitation?.organizer_id || user.id,
         invitationId: id,
         pkg,
       });
       setOrders((prev) => [order, ...prev]);
-      setNotice('Pedido creado. Escanea el QR bancario y sube tu comprobante para activarlo.');
+      setNotice(
+        forClient
+          ? 'Pedido creado a nombre del cliente. Cuando te pague, márcalo como pagado en "Pagos".'
+          : 'Pedido creado. Escanea el QR bancario y sube tu comprobante para activarlo.'
+      );
     } catch (err) {
       setError(err?.message || 'No pudimos crear el pedido.');
     } finally {
@@ -126,7 +133,7 @@ export default function OrderCheckout({ user }) {
 
   const canCreateNewOrder =
     !invitation.is_paid && (!activeOrder || ['cancelled', 'refunded'].includes(activeOrder.status));
-  const canUploadProof = activeOrder && ['pending', 'rejected'].includes(activeOrder.status);
+  const canUploadProof = !forClient && activeOrder && ['pending', 'rejected'].includes(activeOrder.status);
 
   return (
     <section className="space-y-6">
@@ -365,6 +372,21 @@ export default function OrderCheckout({ user }) {
                 <div className="flex items-center gap-2 text-xs font-bold text-[#6742f5]">
                   <Clock className="h-4 w-4" aria-hidden="true" />
                   <span>Comprobante enviado. Puedes recargar esta vista para consultar la aprobación.</span>
+                </div>
+              )}
+
+              {forClient && activeOrder && ['pending', 'rejected', 'review'].includes(activeOrder.status) && (
+                <div className="rounded-2xl border-2 border-[#1b1230] bg-[#fff1c2] p-3 text-sm font-semibold">
+                  <p>
+                    Este pedido es del cliente: él sube su comprobante desde su panel. Si ya te pagó (por QR o en
+                    efectivo), márcalo como pagado.
+                  </p>
+                  <Link
+                    to="/panel/admin/pagos"
+                    className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#6742f5] px-4 py-2 text-sm font-extrabold text-white"
+                  >
+                    Ir a Pagos para aprobarlo
+                  </Link>
                 </div>
               )}
 

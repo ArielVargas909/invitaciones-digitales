@@ -657,7 +657,9 @@ export default function InvitationWizard({ user }) {
     } catch (err) {
       const msg = err?.message?.includes('duplicate key')
         ? `El enlace "/i/${cleanSlug}" ya está en uso. Prueba otro.`
-        : err?.message || 'No pudimos guardar la invitación.';
+        : err?.message?.includes('row-level security')
+          ? 'Tu cuenta no tiene permiso para guardar esta invitación. Si eres el administrador, falta ejecutar en Supabase el permiso de administrador (archivo 20261215000100_admin_manages_all_invitations.sql).'
+          : err?.message || 'No pudimos guardar la invitación.';
       setError(msg);
     } finally {
       setSaving(false);
