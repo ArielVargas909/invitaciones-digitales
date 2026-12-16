@@ -579,7 +579,7 @@ export default function InvitationWizard({ user }) {
     for (const [label, state] of [['Familia', familyState], ['Padrinos', sponsorsState]]) {
       const missing = personWithoutName(state);
       if (missing) {
-        setError(`${label}: falta el nombre de la persona ${missing}. Escríbelo o quita a esa persona.`);
+        setError(`${label}: a la persona ${missing} le falta el nombre o la foto. Agrega uno de los dos o quítala.`);
         setStep(2);
         return;
       }

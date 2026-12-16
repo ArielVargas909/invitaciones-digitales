@@ -66,7 +66,8 @@ export const MAX_PEOPLE_PHOTOS = 8;
 const personSchema = z
   .object({
     role: z.string().trim().max(80).default(''),
-    name: z.string().trim().min(1).max(160),
+    // Nombre o foto: basta uno de los dos (ej. "Mis padres" solo con su foto)
+    name: z.string().trim().max(160).default(''),
     photo: safeMediaUrl.optional(),
     // Encuadre de la foto dentro del marco: punto central (0–100 %) y acercamiento
     x: z.number().min(0).max(100).optional(),
@@ -75,7 +76,8 @@ const personSchema = z
     // Marco propio de esta persona (si no, usa el de la sección)
     frame: z.enum(PHOTO_FRAMES).optional(),
   })
-  .strict();
+  .strict()
+  .refine((p) => p.name || p.photo, { message: 'Cada persona necesita su nombre o su foto' });
 
 const peopleGroupSchema = z
   .object({

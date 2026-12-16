@@ -65,10 +65,10 @@ export function groupToState(group) {
   };
 }
 
-/** Estado del editor → grupo para guardar (undefined si no hay personas con nombre). */
+/** Estado del editor → grupo para guardar (undefined si no hay personas con nombre o foto). */
 export function stateToGroup(state) {
   const people = state.rows
-    .filter((r) => r.name.trim())
+    .filter((r) => r.name.trim() || r.photo)
     .map((r) => ({
       role: r.role.trim(),
       name: r.name.trim(),
@@ -81,9 +81,9 @@ export function stateToGroup(state) {
   return { ...(state.title.trim() ? { title: state.title.trim() } : {}), frame: state.frame, color: state.color, people };
 }
 
-/** Primera persona con datos pero sin nombre (para avisar antes de guardar). */
+/** Primera persona con rol pero sin nombre ni foto (no se vería: se avisa antes de guardar). */
 export function personWithoutName(state) {
-  const i = state.rows.findIndex((r) => !r.name.trim() && (r.role.trim() || r.photo));
+  const i = state.rows.findIndex((r) => !r.name.trim() && !r.photo && r.role.trim());
   return i === -1 ? null : i + 1;
 }
 
@@ -456,6 +456,12 @@ export default function PeopleEditor({ kind, category, state, onChange, uploadPh
         <p className="text-sm font-extrabold">Color del marco</p>
         <ColorPicker value={state.color} onChange={(color) => set({ color })} themeColor={themeColor} />
       </div>
+
+      {state.rows.some((r) => !r.name.trim() && !r.photo) && (
+        <p className="rounded-xl bg-[#fff8f1] p-3 text-sm font-semibold text-[#5d5470]">
+          Escribe el nombre o sube una foto de cada persona: si no, esa persona no aparece en la invitación.
+        </p>
+      )}
 
       {previewGroup && (
         <div className="rounded-2xl border-2 border-[#1b1230]/15 bg-[#fff8f1] p-4">

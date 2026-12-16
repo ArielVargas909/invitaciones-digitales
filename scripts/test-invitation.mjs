@@ -237,6 +237,8 @@ test('Familia y Padrinos: personas con foto opcional, marco y límite de fotos',
   assert.equal(ok.data.sponsors.people[0].role, '');
   // Nombre obligatorio, marco y color de la lista, foto segura y encuadre dentro de rango
   assert.equal(parseInvitationContent({ family: { people: [{ role: 'Papá', name: '' }] } }).ok, false);
+  // Solo con foto (sin nombre) también vale
+  assert.equal(parseInvitationContent({ family: { people: [{ role: 'Mis padres', photo: 'https://x.supabase.co/p.webp' }] } }).ok, true);
   assert.equal(parseInvitationContent({ family: { frame: 'estrella', people: [{ name: 'A' }] } }).ok, false);
   assert.equal(parseInvitationContent({ family: { color: 'verde', people: [{ name: 'A' }] } }).ok, false);
   assert.equal(parseInvitationContent({ family: { people: [{ name: 'A', photo: 'javascript:alert(1)' }] } }).ok, false);

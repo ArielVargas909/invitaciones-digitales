@@ -18,7 +18,7 @@ export default function PeopleGrid({ group, themeColor, themeInk = null, nameCla
   return (
     <ul className="flex flex-wrap justify-center gap-y-5">
       {people.map((person, i) => (
-        <li key={`${person.name}-${i}`} className={`flex min-w-0 flex-col items-center px-2 text-center ${itemWidth}`}>
+        <li key={`${person.name || person.photo}-${i}`} className={`flex min-w-0 flex-col items-center px-2 text-center ${itemWidth}`}>
           <FramedPhoto
             src={person.photo}
             name={person.name}
@@ -34,7 +34,9 @@ export default function PeopleGrid({ group, themeColor, themeInk = null, nameCla
             className={photoWidth}
           />
           {person.role && <p className={`mt-3 text-xs uppercase tracking-[0.14em] opacity-80 [overflow-wrap:anywhere] ${roleClass}`}>{person.role}</p>}
-          <p className={`${person.role ? 'mt-0.5' : 'mt-3'} text-sm font-semibold leading-snug [overflow-wrap:anywhere] ${nameClass}`}>{person.name}</p>
+          {person.name && (
+            <p className={`${person.role ? 'mt-0.5' : 'mt-3'} text-sm font-semibold leading-snug [overflow-wrap:anywhere] ${nameClass}`}>{person.name}</p>
+          )}
         </li>
       ))}
     </ul>

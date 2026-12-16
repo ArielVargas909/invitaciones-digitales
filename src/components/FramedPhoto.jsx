@@ -111,7 +111,7 @@ export default function FramedPhoto({
   const picture = showPhoto ? (
     <img
       src={src}
-      alt={name ? `Foto de ${name}` : ''}
+      alt={name ? `Foto de ${name}` : 'Foto'}
       loading="lazy"
       decoding="async"
       draggable={false}
