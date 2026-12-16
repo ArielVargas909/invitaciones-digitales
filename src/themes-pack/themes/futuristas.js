@@ -15,7 +15,7 @@ export const FUTURISTAS = [
   T('boda-polaroid', 'bodas', 'Boda · Revelado Instantáneo',
     'Una cámara instantánea dispara el flash y la foto de los novios se revela ante tus ojos.',
     { mode: 'light', bg: 'linear-gradient(170deg,#fbf6ee 0%,#f1e6d4 60%,#e6d3b8 100%)', ink: '#2f2620', accent: '#c4553a', accent2: '#3f7d74' },
-    { font: 'hand', motif: 'orbs', colors: ['#f2b8a2', '#f6d9a8', '#a9d3c9'], icon: 'Camera', intro: 'polaroid', transition: 'blur', card: 'paper', frame: 'none' },
+    { font: 'hand', motif: 'orbs', colors: ['#f2b8a2', '#f6d9a8', '#a9d3c9'], icon: 'Camera', intro: 'polaroid', corners: 'flowers', sceneColors: ['#f2b8a2', '#f6e3c9', '#7f9a7a', '#c9a45c', '#fffaf3'], transition: 'blur', card: 'paper', frame: 'none' },
     { kicker: 'Guarda este momento', name: 'Mariana & Lucas', sub: 'Una foto, una promesa, para siempre', date: '2027-05-15T16:00:00', place: 'Casa de Campo Las Lomas', addr: 'Tiquipaya, Cochabamba' }),
 
   T('quince-galaxia', 'quince', '15 Años · Portal Galáctico',

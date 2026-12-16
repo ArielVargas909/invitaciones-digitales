@@ -91,7 +91,8 @@ export const PACK_SCENES = Object.fromEntries(
         date: fmtShort(t.content.date),
         font: { family: f.display, transform: f.transform, spacing: f.spacing, ns: f.ns },
         // Ilustración de la colección 2027 (si el tema la tiene) para la vista previa del catálogo
-        art: t.look.scene ? { name: t.look.scene, col: sceneColors(t) } : null
+        art: t.look.scene ? { name: t.look.scene, col: sceneColors(t), age: t.content.age } : null,
+        corners: t.look.corners ? { type: t.look.corners, col: sceneColors(t) } : null
       }
     ];
   })

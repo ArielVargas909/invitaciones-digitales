@@ -7,6 +7,7 @@ import { fmtDate } from './defaults';
 import useCountdown, { padCountdown } from '../../hooks/useCountdown';
 import LiveRsvpCard from './LiveRsvpCard';
 import SceneArt, { sceneColors } from './Scenes';
+import { BurstLayer, useBurst } from './Burst';
 
 const PackCountdown = memo(function PackCountdown({ target }) {
   const cd = useCountdown(target);
@@ -55,6 +56,29 @@ function InfoRow({ icon: Icon, title, children, delay }) {
   );
 }
 
+/** Pastel con las velas de la edad: al tocarlo se soplan las velas y sale confeti. */
+function BlowCake({ t }) {
+  const [blown, setBlown] = useState(false);
+  const [bursts, fire] = useBurst();
+  const blow = (e) => {
+    if (blown) return;
+    setBlown(true);
+    const r = e.currentTarget.getBoundingClientRect();
+    fire(r.left + r.width / 2, r.top + r.height * 0.3);
+  };
+  return (
+    <>
+      <button type="button" onClick={blow} className="eng-cake-btn" aria-label={blown ? '¡Feliz cumpleaños!' : 'Soplar las velas'}>
+        <span className="eng-scene block">
+          <SceneArt name="cake" col={sceneColors(t)} age={t.content.age} blown={blown} />
+        </span>
+      </button>
+      <span className="eng-cake-hint">{blown ? '¡Feliz cumpleaños! 🎉' : 'Toca el pastel para soplar las velas'}</span>
+      <BurstLayer bursts={bursts} colors={t.look.colors} />
+    </>
+  );
+}
+
 /* ------------------------------ Inicio ------------------------------ */
 export function Hero({ t, guestPass = null }) {
   const c = t.content;
@@ -67,9 +91,11 @@ export function Hero({ t, guestPass = null }) {
   return (
     <section className="eng-slide text-center">
       <div className="eng-rise" style={{ '--d': '0ms' }}>
-        {t.look.scene ? (
+        {t.look.scene === 'cake' ? (
+          <BlowCake t={t} />
+        ) : t.look.scene ? (
           <div className="eng-scene">
-            <SceneArt name={t.look.scene} col={sceneColors(t)} />
+            <SceneArt name={t.look.scene} col={sceneColors(t)} age={c.age} />
           </div>
         ) : (
           <span className="eng-emblem">

@@ -13,7 +13,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { PACK_SCENES } from '../../themes-pack/registry';
-import SceneArt from '../../themes-pack/engine/Scenes';
+import SceneArt, { CornerArt } from '../../themes-pack/engine/Scenes';
 import './shared.css';
 
 /**
@@ -185,10 +185,12 @@ const TemplatePreview = memo(function TemplatePreview({ scene: sceneKey, classNa
           />
         ))}
 
+      {scene.corners && <CornerArt type={scene.corners.type} col={scene.corners.col} />}
+
       <div className="tp-card">
         {scene.art ? (
           <span className="tp-scene">
-            <SceneArt name={scene.art.name} col={scene.art.col} paused={!inView || prefersReducedMotion} />
+            <SceneArt name={scene.art.name} col={scene.art.col} age={scene.art.age} paused={!inView || prefersReducedMotion} />
           </span>
         ) : (
           <span className="tp-ring">

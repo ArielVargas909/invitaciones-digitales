@@ -5,6 +5,7 @@ import '../../landing-options/shared/shared.css';
 import './engine.css';
 import './engine-future.css';
 import Particles from './Particles';
+import { CornerDecor } from './Scenes';
 import { Hero, Logistics, Gallery, Itinerary, Location, extraSlide, FamilySection, SponsorsSection } from './Sections';
 import { INTROS } from './Intros';
 import { FUTURE_INTROS } from './IntrosFuture';
@@ -99,6 +100,7 @@ export default function InvitationEngine({ theme, guestPass = null, liveSlug = n
       onTouchEnd={onTouchEnd}
     >
       <Particles t={theme} />
+      <CornerDecor t={theme} />
       {theme.look.frame !== 'none' && <div className={`eng-frame eng-frame--${theme.look.frame}`} aria-hidden="true" />}
 
       {theme.music && (

@@ -140,3 +140,70 @@
   margin: -2cqw 0 -1cqw;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.18));
 }
+
+/* Velas apagadas: humito que sube */
+.sc-smoke { animation: sc-smoke 1.6s ease-out infinite; }
+@keyframes sc-smoke {
+  0% { transform: translateY(0); opacity: 0; }
+  30% { opacity: 0.8; }
+  100% { transform: translateY(-14px); opacity: 0; }
+}
+
+/* ---------------- Adornos de borde ---------------- */
+.sc-corners {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+.sc-corner {
+  position: absolute;
+  width: min(34vw, 11rem);
+  height: min(34vw, 11rem);
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.12));
+}
+.sc-corner.is-big { width: min(54vw, 17rem); height: min(54vw, 17rem); }
+.sc-corner--tl { top: 0; left: 0; }
+.sc-corner--tr { top: 0; right: 0; transform: scaleX(-1); }
+.sc-corner--bl { bottom: 0; left: 0; transform: scaleY(-1); }
+.sc-corner--br { bottom: 0; right: 0; transform: scale(-1, -1); }
+.sc-corner g { transform-box: view-box; }
+.sc-bunting {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(100%, 34rem);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.18));
+}
+/* El adorno del celular no debe tapar el botón de volver ni la música */
+.eng-intro .sc-corners { z-index: 0; }
+
+/* Pastel que se sopla */
+.eng-cake-btn {
+  display: block;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.eng-cake-hint {
+  display: inline-block;
+  margin-top: -0.2rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--e-accent) 18%, transparent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--e-accent);
+  animation: eng-hint 2.2s ease-in-out infinite;
+}
+
+/* Adornos dentro de las vistas previas del catálogo (tamaño relativo a la tarjeta) */
+.tp .sc-corners { z-index: 1; }
+.tp .sc-corner { width: 30cqw; height: 30cqw; }
+.tp .sc-corner.is-big { width: 50cqw; height: 50cqw; }
+.tp .sc-bunting { width: 100%; }

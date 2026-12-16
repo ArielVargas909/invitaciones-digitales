@@ -164,6 +164,8 @@ export const invitationContentSchema = z
     musicUrl: safeMediaUrl.optional(),
     games: z.array(z.string().trim().min(1).max(140)).max(10).optional(),
     honorees: z.array(z.string().trim().min(1).max(160)).max(12).optional(),
+    // Edad que se cumple (cumpleaños): velas del pastel y globos con el número
+    age: z.number().int().min(1).max(120).optional(),
     // Familia (padres, hermanos…) y Padrinos, cada persona con foto opcional en un marco
     family: peopleGroupSchema.optional(),
     sponsors: peopleGroupSchema.optional(),
@@ -252,6 +254,7 @@ export function mergeThemeWithInvitation(baseTheme, validContent) {
       music: validContent.music ?? [],
       games: validContent.games ?? [],
       honorees: validContent.honorees ?? [],
+      age: validContent.age ?? null,
       gallery: validContent.gallery ?? [],
       extraSections: validContent.extraSections ?? [],
       family: validContent.family ?? null,

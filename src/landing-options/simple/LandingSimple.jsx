@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Heart, Crown, Cake, PartyPopper, Baby, GraduationCap, TreePine, Briefcase, Check, Eye, X,
-  MessageCircle, Link2, PenLine, QrCode, ChevronDown, Star
+  MessageCircle, Link2, PenLine, QrCode, ChevronDown, Star, Sparkles, Music, MapPin, Timer, MailOpen, Smartphone
 } from 'lucide-react';
 import { BRAND_LOGO, BRAND_LOGO_SRCSET, TIKTOK_URL, whatsappUrl } from '../shared/contact';
 import { CATEGORIES, CATALOG_TEMPLATES, inGroup } from '../shared/templates';
@@ -13,8 +13,18 @@ import { track } from '../shared/analytics';
 import '../shared/shared.css';
 import './landing-simple.css';
 
-const GROUP_ICONS = { Heart, Crown, Cake, PartyPopper, Baby, GraduationCap, TreePine, Briefcase };
+const GROUP_ICONS = { Heart, Crown, Cake, PartyPopper, Baby, GraduationCap, TreePine, Briefcase, Sparkles };
 const GROUPS = CATEGORIES.filter((c) => c.id !== 'todos');
+/** En "¿Qué vas a celebrar?" además aparece "Otro" para escribir el evento. */
+const EVENT_CHIPS = [...GROUPS, { id: 'otro', label: 'Otro', short: 'Otro', icon: 'Sparkles' }];
+
+/** Secciones del catálogo por precio (de menor a mayor). */
+const PLAN_SECTIONS = [
+  { id: 'basica', title: 'Plan Básica', text: 'Lo esencial, bonito y listo para WhatsApp.' },
+  { id: 'interactiva', title: 'Plan Interactiva', text: 'Con música y lista de quién confirma.' },
+  { id: 'premium', title: 'Plan Premium', text: 'Nuestros diseños más especiales, con todo incluido.' },
+  { id: 'exclusivo', title: 'Diseño exclusivo', text: 'Hecho a mano, con animaciones únicas.' },
+];
 const PLANS = PLAN_IDS.map((id) => PRICING_PACKAGES.find((p) => p.id === id)).filter(Boolean);
 
 /** Lo esencial de cada plan, en palabras simples (3 líneas como máximo). */
@@ -23,6 +33,19 @@ const PLAN_POINTS = {
   interactiva: ['Diseños Básica e Interactiva', 'Lista de quién confirma, hasta 100 invitados', 'Música de fondo y 6 fotos'],
   premium: ['Todos los diseños del catálogo', 'Hasta 250 invitados y lista en Excel', 'Música y hasta 8 fotos'],
 };
+
+/** Diseños que se muestran en los celulares de la portada. */
+const HERO_PHONES = ['quince-globos-esmeralda', 'boda-arco-floral', 'cumple-pastel-confeti'];
+
+/** Lo que trae cada invitación (franja de íconos). */
+const FEATURES = [
+  { icon: MailOpen, text: 'Apertura animada' },
+  { icon: Music, text: 'Música de fondo' },
+  { icon: MapPin, text: 'Ubicación con GPS' },
+  { icon: Timer, text: 'Cuenta regresiva' },
+  { icon: Check, text: 'Confirmación de asistencia' },
+  { icon: Smartphone, text: 'Sin instalar apps' },
+];
 
 const HOW_STEPS = [
   { icon: MessageCircle, title: 'Pides por WhatsApp', text: 'Eliges tu plan aquí arriba y nos escribes.' },
@@ -41,12 +64,11 @@ function normalizePhone(raw) {
   return digits;
 }
 
-function buildMessage({ name, group, planId, template }) {
+function buildMessage({ name, event, planId, template }) {
   const parts = [`Hola Eventos & Papel, soy ${name.trim()}.`];
-  const event = group ? GROUPS.find((g) => g.id === group)?.label : '';
   if (template) {
     parts.push(
-      `Quiero el diseño "${template.title}"${event ? ` para mi ${event.toLowerCase()}` : ''} (${template.exclusive ? 'diseño exclusivo, desde' : `plan ${planName(template.plan)},`} ${formatPriceBs(planPriceBs(template.plan))}).`
+      `Quiero el diseño "${template.title}"${event ? ` para: ${event}` : ''} (${template.exclusive ? 'diseño exclusivo, desde' : `plan ${planName(template.plan)},`} ${formatPriceBs(planPriceBs(template.plan))}).`
     );
   } else {
     const plan = PLANS.find((p) => p.id === planId);
@@ -60,7 +82,7 @@ function buildMessage({ name, group, planId, template }) {
  * Formulario corto de pedido: nombre + celular → guarda la solicitud (aviso al administrador)
  * y abre WhatsApp con el mensaje listo.
  */
-function OrderForm({ group, planId, template = null, onSent }) {
+function OrderForm({ event = '', planId, template = null, onSent }) {
   const uid = useId();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -79,7 +101,6 @@ function OrderForm({ group, planId, template = null, onSent }) {
       return;
     }
     const pkg = template ? (template.exclusive ? 'a-medida' : template.plan) : planId;
-    const event = GROUPS.find((g) => g.id === group)?.label || '';
     // Se guarda la solicitud (le llega el aviso al administrador) sin hacer esperar a la persona
     try {
       fetch('/api/request-invitation', {
@@ -89,7 +110,7 @@ function OrderForm({ group, planId, template = null, onSent }) {
         body: JSON.stringify({
           name: name.trim(),
           whatsapp,
-          event_type: event,
+          event_type: event.slice(0, 80),
           package_id: PLAN_IDS.includes(pkg) || pkg === 'a-medida' ? pkg : '',
           extra_animations: false,
           notes: template ? `Diseño elegido: ${template.title} (${template.id})` : '',
@@ -101,7 +122,7 @@ function OrderForm({ group, planId, template = null, onSent }) {
     }
     track('clic_whatsapp', { placement: template ? 'pedido_diseno' : 'pedido_plan', package_id: pkg || 'sin_elegir', template_slug: template?.id || '' });
     onSent?.();
-    window.location.href = whatsappUrl(buildMessage({ name, group, planId, template }));
+    window.location.href = whatsappUrl(buildMessage({ name, event, planId, template }));
   };
 
   return (
@@ -130,7 +151,7 @@ function OrderForm({ group, planId, template = null, onSent }) {
 }
 
 /** Ventana del diseño elegido en el catálogo (Opción A del flujo): vista previa + precio + pedido. */
-function TemplateSheet({ template, group, onClose }) {
+function TemplateSheet({ template, event, onClose }) {
   const closeRef = useRef(null);
   useEffect(() => {
     closeRef.current?.focus();
@@ -164,22 +185,38 @@ function TemplateSheet({ template, group, onClose }) {
           </div>
         </div>
         <p className="ls-sheet-desc">{template.description}</p>
-        <OrderForm group={group} template={template} />
+        <OrderForm event={event} template={template} />
       </div>
     </div>
   );
 }
 
 export default function LandingSimple() {
+  // Evento elegido en "Pídelo ahora" (puede ser "otro") y categoría que se ve en el catálogo
+  const [eventId, setEventId] = useState('bodas');
+  const [otherEvent, setOtherEvent] = useState('');
   const [group, setGroup] = useState('bodas');
   const [planId, setPlanId] = useState('interactiva');
   const [sheet, setSheet] = useState(null);
 
   const designs = useMemo(() => CATALOG_TEMPLATES.filter((t) => inGroup(t, group)).slice(0, 5), [group]);
+  const sections = useMemo(
+    () => PLAN_SECTIONS.map((sec) => ({ ...sec, items: designs.filter((t) => t.plan === sec.id) })).filter((sec) => sec.items.length),
+    [designs]
+  );
   const groupLabel = GROUPS.find((g) => g.id === group)?.label;
+  // Los celulares de la portada muestran 3 diseños del evento que eligió (o una mezcla si es "Otro")
+  const heroPhones = useMemo(() => {
+    if (eventId === 'otro') return HERO_PHONES;
+    const list = CATALOG_TEMPLATES.filter((t) => inGroup(t, eventId)).map((t) => t.scene);
+    return list.length >= 3 ? [list[2], list[0], list[1]] : HERO_PHONES;
+  }, [eventId]);
+  const eventLabel = eventId === 'otro' ? otherEvent.trim() || 'Otro evento' : GROUPS.find((g) => g.id === eventId)?.label || '';
 
-  const pickGroup = (id) => {
-    setGroup(id);
+  const pickGroup = (id) => setGroup(id);
+  const pickEvent = (id) => {
+    setEventId(id);
+    if (id !== 'otro') setGroup(id);
   };
 
   return (
@@ -204,8 +241,24 @@ export default function LandingSimple() {
         {/* ------------------ 1. Pídelo ahora (lo primero que se ve) ------------------ */}
         <section id="pedir" className="ls-hero">
           <div className="ls-hero-text">
-            <h1>Invitaciones digitales para enviar por WhatsApp</h1>
-            <p>Elige qué celebras y tu plan. Te enviamos tu enlace y armas tu invitación desde el celular.</p>
+            <p className="ls-kicker">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Invitaciones digitales · Bolivia
+            </p>
+            <h1>
+              Invitaciones que <em>emocionan</em> desde el primer toque
+            </h1>
+            <p>Elige qué celebras y tu plan. Te enviamos tu enlace y armas tu invitación desde el celular, lista para WhatsApp.</p>
+            <ul className="ls-trust">
+              <li>
+                <Check className="h-4 w-4" aria-hidden="true" /> Sin apps
+              </li>
+              <li>
+                <Check className="h-4 w-4" aria-hidden="true" /> Pago con QR
+              </li>
+              <li>
+                <Check className="h-4 w-4" aria-hidden="true" /> Desde Bs 70
+              </li>
+            </ul>
           </div>
 
           <div className="ls-order">
@@ -215,16 +268,29 @@ export default function LandingSimple() {
               <b>1</b> ¿Qué vas a celebrar?
             </h2>
             <div className="ls-chips" role="group" aria-label="Tipo de evento">
-              {GROUPS.map((g) => {
+              {EVENT_CHIPS.map((g) => {
                 const Icon = GROUP_ICONS[g.icon] ?? Heart;
                 return (
-                  <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => pickGroup(g.id)} className="ls-chip">
+                  <button key={g.id} type="button" aria-pressed={eventId === g.id} onClick={() => pickEvent(g.id)} className="ls-chip">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     <span>{g.short}</span>
                   </button>
                 );
               })}
             </div>
+
+            {eventId === 'otro' && (
+              <label className="ls-field mt-2">
+                <span>¿Qué vas a celebrar?</span>
+                <input
+                  value={otherEvent}
+                  onChange={(e) => setOtherEvent(e.target.value)}
+                  maxLength={70}
+                  autoFocus
+                  placeholder="Ej. Bodas de plata, inauguración, despedida…"
+                />
+              </label>
+            )}
 
             <h2 className="ls-step">
               <b>2</b> Elige tu plan
@@ -267,32 +333,59 @@ export default function LandingSimple() {
             <h2 className="ls-step">
               <b>3</b> Déjanos tu nombre
             </h2>
-            <OrderForm group={group} planId={planId} />
+            <OrderForm event={eventLabel} planId={planId} />
             <p className="ls-fine">Pago único con QR. ¿Quieres algo especial? Lo vemos por WhatsApp.</p>
+          </div>
+          <div className="ls-phones" aria-hidden="true">
+            {heroPhones.map((slug, i) => (
+              <div key={slug} className={`ls-phone ls-phone--${i}`}>
+                <span className="ls-phone-notch" />
+                <div className="ls-phone-screen">
+                  <TemplatePreview scene={slug} />
+                </div>
+              </div>
+            ))}
+            <span className="ls-spark ls-spark--a">✦</span>
+            <span className="ls-spark ls-spark--b">✧</span>
+            <span className="ls-spark ls-spark--c">✦</span>
           </div>
         </section>
 
+        {/* ------------------ Qué trae cada invitación ------------------ */}
+        <section className="ls-features" aria-label="Qué incluye cada invitación">
+          {FEATURES.map((f) => (
+            <span key={f.text} className="ls-feature">
+              <f.icon className="h-4 w-4" aria-hidden="true" />
+              {f.text}
+            </span>
+          ))}
+        </section>
+
         {/* ------------------ 2. Cómo funciona (4 pasos) ------------------ */}
-        <section className="ls-how" aria-label="Cómo funciona">
-          {HOW_STEPS.map((s, i) => (
-            <div key={s.title} className="ls-how-step">
-              <span className="ls-how-ico">
-                <s.icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="ls-how-title">
-                  {i + 1}. {s.title}
-                </p>
+        <section className="ls-how-wrap" aria-labelledby="ls-how-title">
+          <h2 id="ls-how-title" className="ls-h2">
+            Así de <em>fácil</em>
+          </h2>
+          <div className="ls-how">
+            {HOW_STEPS.map((s, i) => (
+              <div key={s.title} className="ls-how-step">
+                <span className="ls-how-num">{i + 1}</span>
+                <span className="ls-how-ico">
+                  <s.icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="ls-how-title">{s.title}</p>
                 <p className="ls-how-text">{s.text}</p>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </section>
 
         {/* ------------------ 3. Diseños: 5 por categoría ------------------ */}
         <section id="disenos" className="ls-catalog">
-          <h2 className="ls-h2">Mira los diseños</h2>
-          <p className="ls-sub">Toca tu tipo de evento. Cada diseño muestra su precio.</p>
+          <h2 className="ls-h2">
+            Mira los <em>diseños</em>
+          </h2>
+          <p className="ls-sub">Toca tu tipo de evento. Los diseños están ordenados por plan y precio.</p>
 
           <div className="ls-tabs" role="tablist" aria-label="Tipo de evento">
             {GROUPS.map((g) => {
@@ -306,8 +399,19 @@ export default function LandingSimple() {
             })}
           </div>
 
-          <div className="ls-grid" role="tabpanel" aria-label={groupLabel}>
-            {designs.map((t) => (
+          <div role="tabpanel" aria-label={groupLabel} className="ls-sections">
+            {sections.map((sec) => (
+              <div key={sec.id} className={`ls-plan-sec ls-plan-sec--${sec.id}`}>
+                <div className="ls-plan-sec-head">
+                  <h3>{sec.title}</h3>
+                  <span className="ls-plan-sec-price">
+                    {sec.id === 'exclusivo' ? 'desde ' : ''}
+                    {formatPriceBs(planPriceBs(sec.id))}
+                  </span>
+                  <p>{sec.text}</p>
+                </div>
+                <div className="ls-grid">
+            {sec.items.map((t) => (
               <article key={t.id} className="ls-card">
                 <Link to={t.route} className="ls-card-prev" aria-label={`Ver ${t.title}`} onClick={() => track('abrir_demo', { template_slug: t.id, placement: 'catalogo_imagen' })}>
                   <TemplatePreview scene={t.scene} />
@@ -338,6 +442,9 @@ export default function LandingSimple() {
                 </div>
               </article>
             ))}
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -356,7 +463,20 @@ export default function LandingSimple() {
         </section>
       </main>
 
+      <section className="ls-cta">
+        <h2>¿Lista tu fecha? Hagamos tu invitación</h2>
+        <p>Te respondemos por WhatsApp y en minutos tienes tu enlace para armarla.</p>
+        <a href="#pedir" className="ls-btn ls-btn--wa">
+          <WhatsAppIcon className="h-5 w-5" aria-hidden="true" />
+          <span>Pedir mi invitación</span>
+        </a>
+      </section>
+
       <footer className="ls-foot">
+        <span className="ls-foot-brand">
+          <img src={BRAND_LOGO} srcSet={BRAND_LOGO_SRCSET} width={28} height={28} alt="" className="ls-logo" />
+          Eventos &amp; Papel
+        </span>
         <a href={TIKTOK_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5">
           <TikTokIcon className="h-4 w-4" aria-hidden="true" /> TikTok
         </a>
@@ -377,7 +497,7 @@ export default function LandingSimple() {
         <WhatsAppIcon className="h-6 w-6" aria-hidden="true" />
       </a>
 
-      {sheet && <TemplateSheet template={sheet} group={group} onClose={() => setSheet(null)} />}
+      {sheet && <TemplateSheet template={sheet} event={groupLabel} onClose={() => setSheet(null)} />}
     </div>
   );
 }

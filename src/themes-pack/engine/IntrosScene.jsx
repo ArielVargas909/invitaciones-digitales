@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Particles from './Particles';
 import { useTimers } from './Intros';
-import SceneArt, { sceneColors } from './Scenes';
+import SceneArt, { CornerDecor, sceneColors } from './Scenes';
 
 /**
  * Apertura "Entrar por la escena": se muestra la ilustración grande del tema (arco de flores,
@@ -23,6 +23,7 @@ export function SceneIntro({ t, guestName = null, onReveal, onDone }) {
   return (
     <div className={`eng-intro is-scene ${open ? 'is-open' : ''}`} style={{ transition: 'opacity 0.6s ease 1.3s', opacity: open ? 0 : 1 }}>
       <Particles t={t} />
+      <CornerDecor t={t} />
       <div className="eng-intro-body">
         <button type="button" onClick={go} className="eng-scene-btn" aria-label="Abrir la invitación">
           {guestName && (
@@ -32,7 +33,7 @@ export function SceneIntro({ t, guestName = null, onReveal, onDone }) {
           )}
           <span className="eng-intro-title">{t.intro.title}</span>
           <span className="eng-scene-intro">
-            <SceneArt name={scene} col={sceneColors(t)} open={open} />
+            <SceneArt name={scene} col={sceneColors(t)} open={open} age={t.content.age} />
           </span>
           <span className="eng-intro-name">{t.content.name}</span>
           <span className="eng-intro-hint">{t.intro.hint}</span>

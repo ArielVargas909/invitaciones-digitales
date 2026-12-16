@@ -235,6 +235,7 @@ export default function InvitationWizard({ user, isAdmin = true, profile = null 
   const [loc2Time, setLoc2Time] = useState('');
   const [loc2MapsUrl, setLoc2MapsUrl] = useState('');
   // Institución y promoción (solo graduaciones)
+  const [age, setAge] = useState('');
   const [school, setSchool] = useState('');
   const [promo, setPromo] = useState('');
   // Cronograma opcional: filas del editor (vacío = la sección no aparece en la invitación)
@@ -327,6 +328,7 @@ export default function InvitationWizard({ user, isAdmin = true, profile = null 
         setFontId(c.style?.font || '');
         setFamilyState(groupToState(c.family));
         setSponsorsState(groupToState(c.sponsors));
+        setAge(c.age ? String(c.age) : '');
         setSchool(c.institution?.school || '');
         setPromo(c.institution?.promo || '');
         setTimelineRows(Array.isArray(c.timeline) ? c.timeline.map((item) => newTimelineRow(item)) : []);
@@ -349,6 +351,7 @@ export default function InvitationWizard({ user, isAdmin = true, profile = null 
 
   const baseTheme = useMemo(() => getTheme(themeSlug) || PACK_THEMES[0], [themeSlug]);
   const isGraduation = baseTheme.category === 'graduacion';
+  const isBirthday = ['cumpleanos', 'infantil', 'tematica'].includes(baseTheme.category);
 
   const filteredThemes = useMemo(() => {
     const q = templateSearch.trim().toLowerCase();
@@ -449,6 +452,8 @@ export default function InvitationWizard({ user, isAdmin = true, profile = null 
     if (Object.keys(logistics).length) {
       payload.logistics = logistics;
     }
+    const ageNum = Number.parseInt(age, 10);
+    if (isBirthday && ageNum >= 1 && ageNum <= 120) payload.age = ageNum;
     if (isGraduation && (school.trim() || promo.trim())) {
       payload.institution = {
         ...(school.trim() ? { school: school.trim() } : {}),
@@ -504,7 +509,7 @@ export default function InvitationWizard({ user, isAdmin = true, profile = null 
       return {};
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, rulesText, gifts, parking, hashtag, wifi, loc2Name, loc2Address, loc2Time, loc2MapsUrl, school, promo, isGraduation, familyState, sponsorsState, timelineRows, extraRows, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId, fontId]);
+  }, [kicker, name, sub, dateLocal, message, locName, locAddress, locTime, locMapsUrl, dress, rulesText, gifts, parking, hashtag, wifi, loc2Name, loc2Address, loc2Time, loc2MapsUrl, school, promo, isGraduation, age, isBirthday, familyState, sponsorsState, timelineRows, extraRows, hostWhatsapp, rsvpMode, gallery, musicUrl, exclusiveId, fontId]);
 
   const previewTheme = useMemo(() => mergeThemeWithInvitation(baseTheme, previewContent), [baseTheme, previewContent]);
 
@@ -778,9 +783,10 @@ export default function InvitationWizard({ user, isAdmin = true, profile = null 
         });
       }
       if (action === 'checkout') {
-        navigate(`/panel/invitacion/${saved.id}/pago`);
+        // Cliente: se genera el QR al llegar (sin otro toque)
+        navigate(`/panel/invitacion/${saved.id}/pago${isAdmin ? '' : '?generar=1'}`);
       } else {
-        navigate('/panel');
+        navigate(isAdmin ? '/panel' : '/panel?guardado=1');
       }
     } catch (err) {
       const code = Object.keys(SAVE_ERRORS).find((k) => err?.message?.includes(k));
@@ -1221,6 +1227,26 @@ export default function InvitationWizard({ user, isAdmin = true, profile = null 
             </div>
           </div>
 
+          {isBirthday && (
+            <div className="rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-3.5">
+              <label htmlFor="wiz-age" className="block text-sm font-extrabold">
+                ¿Cuántos años cumple?
+              </label>
+              <p className="mt-0.5 text-xs text-[#5d5470]">Aparece en las velas del pastel y en los globos de número.</p>
+              <input
+                id="wiz-age"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={120}
+                value={age}
+                onChange={(e) => setAge(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                placeholder="Ej. 30"
+                className="mt-2 w-32 rounded-xl border-2 border-[#1b1230] bg-white px-3 py-2 text-base font-bold"
+              />
+            </div>
+          )}
+
           {isGraduation && (
             <Fold title="Institución y promoción" hint="Colegio o universidad y nombre de la promoción." filled={Boolean(school || promo)}>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1578,7 +1604,7 @@ export default function InvitationWizard({ user, isAdmin = true, profile = null 
                 <p className="text-sm text-[#5d5470]">
                   {isPaid
                     ? 'Ya registramos tu pago. Guarda tus cambios; tu invitación se publica en cuanto confirmemos el pago.'
-                    : 'Puedes guardar y seguir editando cuando quieras (antes de pagar, los cambios son ilimitados). Cuando esté lista, pide el pago: te escribimos por WhatsApp con el QR.'}
+                    : 'Puedes guardar y volver a tu panel para seguir otro día (antes de pagar, los cambios son ilimitados). Cuando esté lista, genera el QR para pagarla.'}
                 </p>
                 <div className="grid gap-3 pt-1 sm:grid-cols-2">
                   <button
@@ -1598,7 +1624,7 @@ export default function InvitationWizard({ user, isAdmin = true, profile = null 
                       className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-5 py-3 text-sm font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
                     >
                       <QrCode className="h-4 w-4" aria-hidden="true" />
-                      <span>{saving ? 'Guardando...' : 'Guardar y pedir el pago'}</span>
+                      <span>{saving ? 'Guardando...' : 'Guardar y generar QR'}</span>
                     </button>
                   )}
                 </div>

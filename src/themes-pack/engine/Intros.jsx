@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ICONS } from './icons';
 import { fmtDate } from './defaults';
 import Particles from './Particles';
+import { CornerDecor } from './Scenes';
 import { BurstLayer, useBurst } from './Burst';
 
 /** Temporizadores que se limpian solos al desmontar. */
@@ -20,6 +21,7 @@ export function Shell({ t, leaving, children, withParticles = true, className = 
   return (
     <div className={`eng-intro ${leaving ? 'is-leaving' : ''} ${className}`}>
       {withParticles && <Particles t={t} />}
+      <CornerDecor t={t} />
       <div className="eng-intro-body">{children}</div>
     </div>
   );

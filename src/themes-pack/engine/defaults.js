@@ -215,6 +215,7 @@ function buildContent(category, c) {
     music: c.music ?? d.music,
     games: c.games ?? d.games,
     honorees: c.honorees ?? [],
+    age: c.age ?? null,
     gallery: c.gallery ?? [],
     logistics: {
       dress: c.dress ?? d.dress,

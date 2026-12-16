@@ -189,7 +189,29 @@ function BowDrape({ col }) {
 }
 
 /** Arco de globos alrededor de un aro luminoso (15 años, cumpleaños, infantil, navidad). */
-function BalloonArch({ col }) {
+/** Globos metálicos con forma de número (la edad que se cumple). */
+function FoilNumber({ age, col, y = 128, size = 78 }) {
+  const text = String(Math.round(age));
+  const fs = text.length > 2 ? size * 0.72 : size;
+  return (
+    <g className="sc-bob" style={{ animationDelay: '-0.7s' }}>
+      <defs>
+        <linearGradient id="sc-foil" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.95" />
+          <stop offset="0.35" stopColor={col.d} />
+          <stop offset="0.7" stopColor={col.d} />
+          <stop offset="1" stopColor="#7a5a1e" />
+        </linearGradient>
+      </defs>
+      <text x="120" y={y + fs * 0.34} textAnchor="middle" fontFamily="'Fredoka', 'Inter', sans-serif" fontWeight="700" fontSize={fs} fill="url(#sc-foil)" stroke="#fff" strokeOpacity="0.6" strokeWidth="1.4" letterSpacing="-2">
+        {text}
+      </text>
+      <path d={`M120 ${y + fs * 0.42} q-4 14 2 26 q5 10 -2 22`} fill="none" stroke={col.e} strokeWidth="0.8" opacity="0.7" />
+    </g>
+  );
+}
+
+function BalloonArch({ col, age = null }) {
   const rand = rnd(77);
   const colors = [col.a, col.b, col.d, col.e, col.a, col.d];
   const balloons = [];
@@ -215,6 +237,7 @@ function BalloonArch({ col }) {
             <Balloon key={b.i} x={b.x} y={b.y} r={b.r} fill={b.fill} />
           ))}
       </g>
+      {age ? <FoilNumber age={age} col={col} /> : null}
       <Leaf x={52} y={206} rot={-120} len={22} fill={col.c} />
       <Leaf x={60} y={210} rot={-60} len={20} fill={col.c} />
       <Leaf x={186} y={208} rot={-50} len={20} fill={col.c} />
@@ -311,7 +334,7 @@ function Fireplace({ col }) {
 }
 
 /** Brindis con champaña y fuegos artificiales (Año Nuevo, graduación, fiestas). */
-function Champagne({ col }) {
+function Champagne({ col, age = null }) {
   const burst = (x, y, r, color, delay) => (
     <g transform={`translate(${x} ${y})`}>
       <g className="sc-burst" style={{ animationDelay: delay }}>
@@ -340,6 +363,11 @@ function Champagne({ col }) {
       {burst(178, 40, 24, col.d, '-1.2s')}
       {burst(196, 104, 18, col.b, '-0.6s')}
       {burst(40, 120, 16, col.d, '-1.8s')}
+      {age ? (
+        <text x="120" y="190" textAnchor="middle" fontFamily="'Playfair Display', serif" fontWeight="800" fontSize="88" fill="none" stroke={col.d} strokeWidth="2" opacity="0.85" className="sc-glow">
+          {Math.round(age)}
+        </text>
+      ) : null}
       {flute(-14, 104)}
       {flute(14, 136)}
       <g className="sc-glow" style={{ transformOrigin: '120px 76px' }}>
@@ -365,8 +393,26 @@ function Bouquet({ col }) {
   );
 }
 
-/** Pastel de tres pisos con velas (cumpleaños, infantil). */
-function Cake({ col }) {
+/** Llama de vela (se apaga y sale humito cuando `blown`). */
+function Flame({ x, y, blown, i = 0 }) {
+  return blown ? (
+    <g className="sc-smoke" style={{ animationDelay: `${-i * 0.2}s` }}>
+      <path d={`M${x} ${y + 4} q-3 -6 0 -10 q3 -5 0 -10`} fill="none" stroke="#b9b3c4" strokeWidth="1.4" strokeLinecap="round" opacity="0.8" />
+    </g>
+  ) : (
+    <g>
+      <ellipse cx={x} cy={y} rx="7" ry="9" fill="#ffd34d" opacity="0.22" className="sc-twinkle" />
+      <ellipse cx={x} cy={y} rx="3.4" ry="6" fill="#ffcc4d" className="sc-flicker" style={{ transformOrigin: `${x}px ${y + 6}px`, animationDelay: `${-i * 0.3}s` }} />
+      <ellipse cx={x} cy={y + 1.5} rx="1.4" ry="2.6" fill="#fff6d0" />
+    </g>
+  );
+}
+
+/**
+ * Pastel de tres pisos (cumpleaños, infantil). Con `age`: hasta 10 años, una velita por año;
+ * desde 11, velas con forma de número. `blown` = velas apagadas (al soplar).
+ */
+function Cake({ col, age = null, blown = false }) {
   const tier = (y, w, h, fill, drip) => (
     <g>
       <rect x={120 - w / 2} y={y} width={w} height={h} rx="6" fill={fill} />
@@ -379,6 +425,36 @@ function Cake({ col }) {
     </g>
   );
   const rand = rnd(5);
+  const n = Number.isFinite(age) && age > 0 ? Math.round(age) : null;
+  let candles;
+  if (n && n > 10) {
+    const digits = String(n).split('');
+    const w = 24;
+    const x0 = 120 - ((digits.length - 1) * w) / 2;
+    candles = digits.map((d, i) => (
+      <g key={i}>
+        <text x={x0 + i * w} y="78" textAnchor="middle" fontFamily="'Fredoka', 'Inter', sans-serif" fontWeight="700" fontSize="34" fill={col.d} stroke="#fff" strokeWidth="1.5" paintOrder="stroke">
+          {d}
+        </text>
+        <rect x={x0 + i * w - 0.6} y="44" width="1.2" height="9" fill="#4a3b2a" />
+        <Flame x={x0 + i * w} y={38} blown={blown} i={i} />
+      </g>
+    ));
+  } else {
+    const count = n || 3;
+    const span = Math.min(64, 12 + count * 7);
+    candles = [...Array(count)].map((_, i) => {
+      const x = count === 1 ? 120 : 120 - span / 2 + (span * i) / (count - 1);
+      const y = 56 + (i % 2) * 3;
+      return (
+        <g key={i}>
+          <rect x={x - 2.2} y={y} width="4.4" height={78 - y} rx="1.5" fill={[col.a, col.d, col.c][i % 3]} />
+          <path d={`M${x - 2.2} ${y + 5} l4.4 -2 M${x - 2.2} ${y + 11} l4.4 -2`} stroke="#fff" strokeWidth="1" opacity="0.7" />
+          <Flame x={x} y={y - 6} blown={blown} i={i} />
+        </g>
+      );
+    });
+  }
   return (
     <>
       <ellipse cx="120" cy="214" rx="90" ry="9" fill={col.d} opacity="0.55" />
@@ -388,12 +464,10 @@ function Cake({ col }) {
       {[...Array(22)].map((_, i) => (
         <rect key={i} x={54 + rand() * 132} y={124 + rand() * 84} width="5" height="1.8" rx="1" fill={[col.a, col.d, col.c][i % 3]} transform={`rotate(${rand() * 180} ${60 + i * 6} 170)`} />
       ))}
-      {[100, 120, 140].map((x, i) => (
-        <g key={x}>
-          <rect x={x - 2.5} y="56" width="5" height="22" rx="1.5" fill={i === 1 ? col.a : col.d} />
-          <ellipse cx={x} cy="50" rx="3.4" ry="6" fill="#ffcc4d" className="sc-flicker" style={{ transformOrigin: `${x}px 56px`, animationDelay: `${-i * 0.3}s` }} />
-        </g>
+      {[...Array(9)].map((_, i) => (
+        <circle key={`p${i}`} cx={50 + i * 17.5} cy="164" r="3" fill={i % 2 ? col.d : col.e} stroke={col.d} strokeWidth="0.6" />
       ))}
+      {candles}
     </>
   );
 }
@@ -629,7 +703,7 @@ export function sceneColors(t) {
  * Ilustración de escena. `name` = clave de SCENE_COMPONENTS; `col` = colores {a,b,c,d,e}.
  * `open` (opcional) activa la animación de apertura (puertas que se abren, etc.).
  */
-const SceneArt = memo(function SceneArt({ name, col, className = '', open = false, paused = false }) {
+const SceneArt = memo(function SceneArt({ name, col, className = '', open = false, paused = false, age = null, blown = false }) {
   const Comp = SCENE_COMPONENTS[name];
   if (!Comp) return null;
   return (
@@ -639,9 +713,143 @@ const SceneArt = memo(function SceneArt({ name, col, className = '', open = fals
       aria-hidden="true"
       focusable="false"
     >
-      <Comp col={col} />
+      <Comp col={col} age={age} blown={blown} />
     </svg>
   );
 });
 
 export default SceneArt;
+
+/* ==========================================================================
+   Adornos de borde (look.corners): flores en las esquinas, encaje y banderines.
+   'flowers' | 'lace' | 'flowers-lace' | 'bunting'
+   ========================================================================== */
+
+/** Encaje: festón con calados a lo largo de los dos bordes de la esquina. */
+function LaceCorner({ col }) {
+  const items = [];
+  for (let i = 0; i < 12; i += 1) {
+    const x = i * 17;
+    // borde superior
+    items.push(
+      <g key={`t${i}`}>
+        <path d={`M${x} 16 a8.5 8.5 0 0 0 17 0`} fill={col.e} stroke={col.d} strokeWidth="0.9" />
+        <path d={`M${x + 3} 16 a5.5 5.5 0 0 0 11 0`} fill="none" stroke={col.d} strokeWidth="0.6" strokeDasharray="1.2 1.6" />
+        <circle cx={x + 8.5} cy="19" r="1.8" fill="none" stroke={col.d} strokeWidth="0.8" />
+        <circle cx={x + 8.5} cy="8" r="2.4" fill="none" stroke={col.d} strokeWidth="0.7" />
+        <path d={`M${x + 8.5} 3.5 l1.2 2.2 l-1.2 2.2 l-1.2 -2.2Z`} fill={col.d} opacity="0.8" />
+      </g>
+    );
+    // borde izquierdo
+    items.push(
+      <g key={`l${i}`}>
+        <path d={`M16 ${x} a8.5 8.5 0 0 1 0 17`} fill={col.e} stroke={col.d} strokeWidth="0.9" />
+        <path d={`M16 ${x + 3} a5.5 5.5 0 0 1 0 11`} fill="none" stroke={col.d} strokeWidth="0.6" strokeDasharray="1.2 1.6" />
+        <circle cx="19" cy={x + 8.5} r="1.8" fill="none" stroke={col.d} strokeWidth="0.8" />
+        <circle cx="8" cy={x + 8.5} r="2.4" fill="none" stroke={col.d} strokeWidth="0.7" />
+      </g>
+    );
+  }
+  return (
+    <g>
+      <rect x="0" y="0" width="204" height="16" fill={col.e} opacity="0.96" />
+      <rect x="0" y="0" width="16" height="204" fill={col.e} opacity="0.96" />
+      {items}
+      <path d="M0 16 H204 M16 0 V204" stroke={col.d} strokeWidth="0.8" opacity="0.9" />
+    </g>
+  );
+}
+
+/** Ramo de flores y hojas que nace en la esquina (rosas grandes, flores pequeñas y follaje). */
+function FlowerCorner({ col, seed }) {
+  const rand = rnd(seed);
+  const leaves = [];
+  for (let i = 0; i < 16; i += 1) {
+    const along = 30 + i * 9;
+    const side = i % 2;
+    const [x, y] = side ? [along, 14 + rand() * 14] : [14 + rand() * 14, along];
+    leaves.push(<Leaf key={i} x={x} y={y} rot={side ? (rand() - 0.5) * 70 : 90 + (rand() - 0.5) * 70} len={16 + rand() * 12} fill={col.c} opacity={0.7 + rand() * 0.3} />);
+  }
+  const roses = [
+    [26, 26, 17, col.a],
+    [58, 18, 12, col.b],
+    [18, 58, 12, col.b],
+    [52, 48, 10, col.a],
+    [86, 16, 8, col.a],
+    [16, 86, 8, col.a],
+  ];
+  return (
+    <g className="sc-sway" style={{ transformOrigin: '0px 0px' }}>
+      <FlowerRun cx={0} cy={0} r={96} from={2} to={88} seed={seed + 3} col={col} step={11} />
+      {leaves}
+      <Leaf x={40} y={40} rot={45} len={34} fill={col.c} />
+      <Leaf x={30} y={44} rot={70} len={28} fill={col.c} opacity="0.85" />
+      <Leaf x={44} y={30} rot={20} len={28} fill={col.c} opacity="0.85" />
+      {roses.map(([x, y, r, f], i) => (
+        <Rose key={i} x={x} y={y} r={r} fill={f} shade={col.c} />
+      ))}
+      <Blossom x={72} y={34} r={7} fill={col.e} center={col.d} />
+      <Blossom x={34} y={72} r={7} fill={col.e} center={col.d} />
+      <Blossom x={104} y={30} r={5} fill={col.e} center={col.d} />
+      <Blossom x={30} y={104} r={5} fill={col.e} center={col.d} />
+      <Pampas x={60} y={60} rot={45} len={46} fill={col.b} />
+    </g>
+  );
+}
+
+/** Banderines "FELIZ CUMPLE" de lado a lado (cumpleaños e infantiles). */
+function Bunting({ col }) {
+  const word = 'FELIZ CUMPLE'.split('');
+  const n = word.length;
+  return (
+    <svg viewBox="0 0 360 64" className="sc-bunting" aria-hidden="true" focusable="false">
+      <path d="M0 6 Q180 34 360 6" fill="none" stroke={col.d} strokeWidth="1.2" />
+      {word.map((ch, i) => {
+        if (ch === ' ') return null;
+        const x = 14 + i * ((360 - 28) / (n - 1));
+        const tt = x / 360;
+        const y = 6 + 56 * tt * (1 - tt) - 1;
+        return (
+          <g key={i} className="sc-swing" style={{ transformOrigin: `${x}px ${y}px`, animationDelay: `${-i * 0.25}s` }}>
+            <path d={`M${x - 12} ${y} L${x + 12} ${y} L${x} ${y + 30}Z`} fill={[col.a, col.d, col.b, col.c][i % 4]} />
+            <text x={x} y={y + 14} textAnchor="middle" fontFamily="'Fredoka', 'Inter', sans-serif" fontWeight="700" fontSize="11" fill="#fff">
+              {ch}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+const CORNER_POS = ['tl', 'tr', 'bl', 'br'];
+
+/** Capa de adornos de borde del tema (no recibe toques). */
+export function CornerDecor({ t }) {
+  if (!t.look.corners) return null;
+  return <CornerArt type={t.look.corners} col={sceneColors(t)} />;
+}
+
+/** Adornos de borde a partir del tipo y los colores (también en las vistas previas del catálogo). */
+export function CornerArt({ type, col }) {
+  if (!type) return null;
+  if (type === 'bunting') {
+    return (
+      <div className="sc-corners" aria-hidden="true">
+        <Bunting col={col} />
+      </div>
+    );
+  }
+  const lace = type === 'lace' || type === 'flowers-lace';
+  const flowers = type === 'flowers' || type === 'flowers-lace';
+  return (
+    <div className="sc-corners" aria-hidden="true">
+      {CORNER_POS.map((pos, i) => (
+        <svg key={pos} viewBox="0 0 200 200" className={`sc-corner sc-corner--${pos} ${flowers && (pos === 'tl' || pos === 'br') ? 'is-big' : ''}`} focusable="false">
+          {lace && <LaceCorner col={col} />}
+          {flowers && (pos === 'tl' || pos === 'br' || !lace) && <FlowerCorner col={col} seed={11 + i * 13} />}
+        </svg>
+      ))}
+    </div>
+  );
+}

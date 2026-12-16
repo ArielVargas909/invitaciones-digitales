@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ExternalLink, Share2, Copy, Check, Users, ListChecks, QrCode, CheckCircle2, MessageCircle, RefreshCw, PenLine, Plus, Clock,
+  Users, ListChecks, QrCode, CheckCircle2, MessageCircle, RefreshCw, PenLine, Plus, Clock,
 } from 'lucide-react';
 import { listMyInvitations, listOrdersForInvitation } from '../lib/panelApi';
 import { whatsappUrl } from '../landing-options/shared/contact';
 import TemplatePreview from '../landing-options/shared/TemplatePreview';
+import ShareInvitation from './ShareInvitation';
 import { EXTRA_EDIT_PRICE_BS, FREE_EDITS_AFTER_PUBLISH, formatPriceBs, planName } from '../landing-options/shared/pricing';
 import { clientPlanOf, planPriceBs } from '../lib/plans';
 
@@ -38,8 +39,18 @@ export default function ClientHome({ profile }) {
   const [orders, setOrders] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [copiedId, setCopiedId] = useState(null);
   const plan = clientPlanOf(profile);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Vuelve del asistente después de guardar: aviso de "guardado" que se cierra solo
+  const [savedNotice, setSavedNotice] = useState(() => new URLSearchParams(location.search).get('guardado') === '1');
+  useEffect(() => {
+    if (!savedNotice) return undefined;
+    navigate('/panel', { replace: true });
+    const id = setTimeout(() => setSavedNotice(false), 6000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const load = useCallback(async () => {
     setError('');
@@ -62,16 +73,6 @@ export default function ClientHome({ profile }) {
     load();
   }, [load]);
 
-  const copyLink = async (inv, url) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopiedId(inv.id);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      window.prompt('Copia el enlace de tu invitación:', url);
-    }
-  };
-
   const firstName = (profile?.full_name || '').split(' ')[0];
 
   return (
@@ -82,6 +83,13 @@ export default function ClientHome({ profile }) {
           Tu plan: <strong className="text-[#1b1230]">{planName(plan)} · {formatPriceBs(planPriceBs(plan))}</strong>
         </p>
       </div>
+
+      {savedNotice && (
+        <p role="status" className="flex items-center gap-2 rounded-2xl border-2 border-[#09726a] bg-[#e7fff3] p-4 text-base font-bold text-[#09726a]">
+          <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+          ¡Listo! Tu invitación se guardó.
+        </p>
+      )}
 
       {error && (
         <div role="alert" className="rounded-2xl border-2 border-[#c82848] bg-white p-4 text-sm font-bold text-[#c82848]">
@@ -115,9 +123,7 @@ export default function ClientHome({ profile }) {
             const isPublished = inv.status === 'published';
             const order = orders[inv.id];
             const st = statusOf(inv, order);
-            const url = `${window.location.origin}/i/${inv.slug}`;
             const date = formatDate(inv.content?.date);
-            const shareText = `${name}: te comparto mi invitación. ${url}`;
             const freeEdits = typeof inv.free_edits === 'number' ? inv.free_edits : FREE_EDITS_AFTER_PUBLISH;
             const editsLeft = Math.max(0, freeEdits - (inv.edits_used || 0));
             const waitingPayment = !inv.is_paid && order && ['pending', 'review'].includes(order.status);
@@ -138,33 +144,9 @@ export default function ClientHome({ profile }) {
 
                   {isPublished ? (
                     <>
-                      <div className="grid gap-2.5 sm:grid-cols-2">
-                        <a href={`/i/${inv.slug}`} target="_blank" rel="noopener noreferrer" className={`${BTN} bg-[#6742f5] text-white`}>
-                          <ExternalLink className="h-5 w-5" aria-hidden="true" />
-                          <span>Ver mi invitación</span>
-                        </a>
-                        <a
-                          href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`${BTN} bg-[#25d366] text-[#1b1230]`}
-                        >
-                          <Share2 className="h-5 w-5" aria-hidden="true" />
-                          <span>Compartir por WhatsApp</span>
-                        </a>
-                        <button type="button" onClick={() => copyLink(inv, url)} className={`${BTN} bg-white text-[#1b1230] sm:col-span-2`}>
-                          {copiedId === inv.id ? (
-                            <>
-                              <Check className="h-5 w-5 text-[#09726a]" aria-hidden="true" />
-                              <span>¡Enlace copiado!</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-5 w-5" aria-hidden="true" />
-                              <span>Copiar el enlace</span>
-                            </>
-                          )}
-                        </button>
+                      <div>
+                        <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-[#5d5470]">Comparte tu invitación</p>
+                        <ShareInvitation name={name} slug={inv.slug} />
                       </div>
 
                       <div className="rounded-2xl border-2 border-[#1b1230]/15 p-3.5">
@@ -212,16 +194,16 @@ export default function ClientHome({ profile }) {
                         <div className="rounded-2xl bg-[#fff8e1] p-3.5">
                           <p className="flex items-center gap-2 text-base font-bold text-[#1b1230]">
                             <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
-                            Ya pediste el pago. Te escribiremos por WhatsApp con el QR.
+                            Ya generaste tu QR. Cuando pagues, confirmamos y tu invitación se publica sola.
                           </p>
                           <Link to={`/panel/invitacion/${inv.id}/pago`} className="mt-2 inline-block text-sm font-bold text-[#6742f5] underline">
-                            Ver detalle del pago
+                            Ver mi QR de pago
                           </Link>
                         </div>
                       ) : (
                         <Link to={`/panel/invitacion/${inv.id}/pago`} className={`${BTN} w-full bg-[#25d366] text-[#1b1230]`}>
                           <QrCode className="h-5 w-5" aria-hidden="true" />
-                          <span>Ya está lista: pedir el pago</span>
+                          <span>Generar QR para pagar</span>
                         </Link>
                       )}
                     </div>
