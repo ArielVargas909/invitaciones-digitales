@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Clock, ExternalLink, MessageCircle, QrCode, Upload, AlertCircle } from 'lucide-react';
-import { getMyInvitation, listOrdersForInvitation } from '../lib/panelApi';
+import { getMyInvitation, listOrdersForInvitation, notifyPaymentRequest } from '../lib/panelApi';
+import { amountToPayBs, clientPlanOf, orderPackageFor, templatePlanFor } from '../lib/plans';
 import {
   BUSINESS_QR_CONFIG,
   PRICING_DISCLAIMER,
@@ -14,7 +15,7 @@ import { whatsappUrl } from '../landing-options/shared/contact';
 import { getPaymentProvider, ORDER_STATUS_META } from '../lib/payments/PaymentProvider';
 import { track } from '../landing-options/shared/analytics';
 
-export default function OrderCheckout({ user }) {
+export default function OrderCheckout({ user, isAdmin = true, profile = null }) {
   const { id } = useParams();
   const provider = getPaymentProvider();
 
@@ -58,6 +59,12 @@ export default function OrderCheckout({ user }) {
   const forClient = Boolean(invitation?.organizer_id && user?.id && invitation.organizer_id !== user.id);
   const activeMeta = activeOrder ? ORDER_STATUS_META[activeOrder.status] ?? ORDER_STATUS_META.pending : null;
 
+  // Cliente: el monto sale solo (el mayor entre su plan y el precio del diseño que eligió)
+  const clientPlan = clientPlanOf(profile);
+  const templatePlan = invitation ? templatePlanFor(invitation.theme_slug, invitation.content?.exclusiveDesign) : 'basica';
+  const clientAmount = amountToPayBs(templatePlan, clientPlan);
+  const clientPkg = getPackageById(orderPackageFor(templatePlan, clientPlan)) || PRICING_PACKAGES[0];
+
   const handleSelectPackage = async (pkg) => {
     setError('');
     setNotice('');
@@ -75,10 +82,11 @@ export default function OrderCheckout({ user }) {
         pkg,
       });
       setOrders((prev) => [order, ...prev]);
+      if (!isAdmin) notifyPaymentRequest();
       setNotice(
         forClient
           ? 'Pedido creado a nombre del cliente. Cuando te pague, márcalo como pagado en "Pagos".'
-          : 'Pedido creado. Escanea el QR bancario y sube tu comprobante para activarlo.'
+          : 'Listo, ya nos avisó el sistema. Te escribiremos por WhatsApp con el QR. También puedes escribirnos tú con el botón verde.'
       );
     } catch (err) {
       setError(err?.message || 'No pudimos crear el pedido.');
@@ -140,10 +148,10 @@ export default function OrderCheckout({ user }) {
       <div>
         <Link to="/panel" className="inline-flex items-center gap-1 text-xs font-bold text-[#6742f5] underline">
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Mis invitaciones</span>
+          <span>{isAdmin ? 'Mis invitaciones' : 'Volver a mi panel'}</span>
         </Link>
         <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-extrabold">
-          Activar con QR · {invitation.content?.name || invitation.slug}
+          {isAdmin ? 'Activar con QR' : 'Pagar mi invitación'} · {invitation.content?.name || invitation.slug}
         </h1>
         <p className="mt-1 text-sm text-[#5d5470]">
           Pago local en Bolivia mediante <strong>{provider.label}</strong> (en Bs, sin datos de tarjetas).
@@ -162,7 +170,7 @@ export default function OrderCheckout({ user }) {
       )}
 
       {/* Diseño exclusivo: precio superior (la diferencia se coordina por WhatsApp; el pedido no la cobra) */}
-      {invitation.content?.exclusiveDesign && (
+      {isAdmin && invitation.content?.exclusiveDesign && (
         <p role="note" className="flex items-start gap-2.5 rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-4 text-sm font-bold text-[#1b1230]">
           <AlertCircle className="h-5 w-5 shrink-0 text-[#c82848]" aria-hidden="true" />
           <span>Este diseño es exclusivo y tiene un precio superior. Te contactaremos por WhatsApp para coordinar la diferencia.</span>
@@ -205,7 +213,43 @@ export default function OrderCheckout({ user }) {
       )}
 
       {/* Paso A: Elegir paquete si todavía no existe pedido activo */}
-      {canCreateNewOrder && (
+      {canCreateNewOrder && !isAdmin && (
+        <div className="space-y-4 rounded-3xl border-2 border-[#1b1230] bg-white p-5 shadow-[5px_5px_0_#1b1230]">
+          <h2 className="font-serif text-xl font-extrabold">Resumen de tu pedido</h2>
+          <dl className="space-y-2 text-base">
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#5d5470]">Tu plan</dt>
+              <dd className="font-bold">
+                {getPackageById(clientPlan)?.name} · {formatPriceBs(getPackageById(clientPlan)?.priceBs)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#5d5470]">Diseño elegido</dt>
+              <dd className={`font-bold ${clientAmount > (getPackageById(clientPlan)?.priceBs ?? 0) ? 'text-[#c82848]' : ''}`}>
+                {templatePlan === 'exclusivo' ? 'Exclusivo' : getPackageById(templatePlan)?.name} · {formatPriceBs(amountToPayBs(templatePlan, 'basica'))}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3 border-t-2 border-[#1b1230]/10 pt-2 text-lg">
+              <dt className="font-extrabold">Total a pagar</dt>
+              <dd className="font-serif text-2xl font-extrabold">{formatPriceBs(clientAmount)}</dd>
+            </div>
+          </dl>
+          <p className="text-sm text-[#5d5470]">
+            Al tocar el botón nos llega el aviso. Te escribimos por WhatsApp con el QR; cuando confirmemos tu pago, tu invitación se publica sola.
+          </p>
+          <button
+            type="button"
+            disabled={Boolean(creatingPkg)}
+            onClick={() => handleSelectPackage({ ...clientPkg, priceBs: clientAmount })}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-5 py-3 text-base font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230] disabled:opacity-60"
+          >
+            <QrCode className="h-5 w-5" aria-hidden="true" />
+            <span>{creatingPkg ? 'Enviando…' : 'Pedir el pago'}</span>
+          </button>
+        </div>
+      )}
+
+      {canCreateNewOrder && isAdmin && (
         <div className="space-y-4">
           <div>
             <h2 className="font-serif text-xl font-extrabold">1. Elige tu paquete</h2>

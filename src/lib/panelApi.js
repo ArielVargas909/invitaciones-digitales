@@ -11,7 +11,7 @@ function client() {
 export async function getMyProfile(userId) {
   const { data, error } = await client()
     .from('organizers')
-    .select('id, full_name, email, whatsapp, is_admin')
+    .select('*') // incluye plan_id si la migración 20261218000100 ya se ejecutó
     .eq('id', userId)
     .maybeSingle();
   if (error) throw error;
@@ -203,4 +203,21 @@ export async function adminGetUsage() {
   const { data, error } = await client().rpc('admin_usage');
   if (error) throw error;
   return data;
+}
+
+/** Avisa al administrador (push) que el cliente pidió pagar. No falla si no hay avisos configurados. */
+export async function notifyPaymentRequest() {
+  try {
+    const { data } = await client().auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token) return;
+    await fetch('/api/payment-request', { method: 'POST', headers: { authorization: `Bearer ${token}` } });
+  } catch {
+    /* el aviso es opcional */
+  }
+}
+
+/** El administrador habilita más ediciones gratis en una invitación publicada (edición extra pagada). */
+export async function addFreeEdits(invitationId, currentFreeEdits, amount = 1) {
+  return updateInvitation(invitationId, { free_edits: Math.min(100, (currentFreeEdits ?? 4) + amount) });
 }

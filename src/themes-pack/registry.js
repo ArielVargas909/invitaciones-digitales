@@ -1,12 +1,17 @@
-import { ALL_THEME_DEFS, RETIRED_SLUGS, NEW_SLUGS } from './themes/index';
+import { ALL_THEME_DEFS, RETIRED_SLUGS, NEW_SLUGS, PLAN_OVERRIDES } from './themes/index';
 import { ICONS } from './engine/icons';
 import { FONTS, fmtShort } from './engine/defaults';
+import { sceneColors } from './engine/Scenes';
 
 /**
  * Todos los temas del paquete, incluidos los retirados (para que las invitaciones ya vendidas sigan abriendo).
  * Para agregar uno nuevo, defínelo en themes/*.js con theme(...) y, si es un archivo nuevo, impórtalo en themes/index.js.
  */
-export const PACK_THEMES = ALL_THEME_DEFS.map((t) => ({ ...t, retired: RETIRED_SLUGS.has(t.slug) }));
+export const PACK_THEMES = ALL_THEME_DEFS.map((t) => ({
+  ...t,
+  plan: t.plan ?? PLAN_OVERRIDES[t.slug] ?? 'basica',
+  retired: RETIRED_SLUGS.has(t.slug)
+}));
 
 /** Temas que se ofrecen hoy: catálogo de la página principal y selector del panel. */
 export const ACTIVE_THEMES = PACK_THEMES.filter((t) => !t.retired);
@@ -64,6 +69,7 @@ export const PACK_TEMPLATES = ACTIVE_THEMES.map((t) => ({
   title: t.title,
   description: t.description,
   route: `${PACK_ROUTE_BASE}/${t.slug}`,
+  plan: t.plan,
   isNew: NEW_SLUGS.has(t.slug)
 }));
 
@@ -83,7 +89,9 @@ export const PACK_SCENES = Object.fromEntries(
         kicker: t.content.kicker,
         name: t.content.name,
         date: fmtShort(t.content.date),
-        font: { family: f.display, transform: f.transform, spacing: f.spacing, ns: f.ns }
+        font: { family: f.display, transform: f.transform, spacing: f.spacing, ns: f.ns },
+        // Ilustración de la colección 2027 (si el tema la tiene) para la vista previa del catálogo
+        art: t.look.scene ? { name: t.look.scene, col: sceneColors(t) } : null
       }
     ];
   })

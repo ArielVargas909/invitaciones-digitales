@@ -1,20 +1,24 @@
 /**
  * Cloudflare Pages Function: POST /api/client-access
  *
- * Genera un enlace de acceso personal para un cliente SIN enviar ningún correo,
- * para que el administrador se lo mande por WhatsApp.
+ * Crea (o reutiliza) la cuenta de un cliente y devuelve su enlace personal REUTILIZABLE
+ * (/panel?codigo=...) SIN enviar ningún correo, para que el administrador se lo mande por WhatsApp.
+ * El cliente puede entrar con ese enlace todas las veces que quiera y desde cualquier celular
+ * (ver /api/client-login). Si el enlace se filtra, el administrador genera uno nuevo y el anterior deja de servir.
+ *
+ * Datos: { name, whatsapp, email?, plan_id? ('basica' | 'interactiva' | 'premium') }
  *
  * Seguridad:
  *  - Solo responde si quien llama tiene sesión válida y es administrador (organizers.is_admin).
  *  - Usa la clave de servicio de Supabase solo aquí (secreto de Cloudflare); nunca llega al navegador.
- *  - Devuelve un enlace a NUESTRA página (/panel?acceso=...) que exige un clic para canjearlo,
- *    así las vistas previas de WhatsApp no consumen el enlace de un solo uso.
+ *  - El enlace solo lleva un código aleatorio; la sesión se crea recién al tocar "Entrar a mi panel",
+ *    así las vistas previas de WhatsApp no inician sesión.
  *
  * Variables (Cloudflare Pages → Settings → Variables and Secrets):
  *   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (secreto)
  */
 
-import { json, requireAdmin, serviceHeaders } from '../_lib/admin.js';
+import { json, requireAdmin, serviceHeaders, ensureAccessCode, accessLink, PLAN_IDS } from '../_lib/admin.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -38,6 +42,8 @@ export async function onRequestPost({ request, env }) {
   if (digits && (digits.length < 8 || digits.length > 15)) return json({ error: 'whatsapp_invalido' }, 400);
   if (rawEmail && (rawEmail.length > 254 || !EMAIL_RE.test(rawEmail))) return json({ error: 'correo_invalido' }, 400);
   if (!digits && !rawEmail) return json({ error: 'falta_contacto' }, 400);
+  const planId = String(body?.plan_id ?? '').trim().toLowerCase();
+  if (planId && !PLAN_IDS.has(planId)) return json({ error: 'plan_invalido' }, 400);
 
   // Sin correo real, se usa uno interno derivado del WhatsApp (nunca se le escribe a esa dirección).
   const email = rawEmail || `${digits}@wa.eventosypapel.com`;
@@ -50,19 +56,29 @@ export async function onRequestPost({ request, env }) {
   });
   if (!genRes.ok) return json({ error: 'no_se_pudo_generar' }, 424);
   const gen = await genRes.json().catch(() => null);
-  const tokenHash = gen?.hashed_token || gen?.properties?.hashed_token;
-  if (!tokenHash) return json({ error: 'respuesta_inesperada' }, 424);
-  // Con un cliente nuevo Supabase crea la cuenta y el enlace es de tipo "signup", no "magiclink":
-  // el panel necesita saberlo para canjearlo (si no, responde "ya se usó o venció").
-  const verificationType = String(gen?.verification_type || gen?.properties?.verification_type || 'magiclink');
-  const tipo = ['signup', 'magiclink', 'invite', 'email'].includes(verificationType) ? verificationType : 'magiclink';
+  let userId = gen?.id || gen?.user?.id || '';
+  if (!userId) {
+    // Respaldo: buscar la cuenta por correo
+    const r = await fetch(`${base}/rest/v1/organizers?email=eq.${encodeURIComponent(email)}&select=id&limit=1`, {
+      headers: serviceHeaders(ctx),
+    });
+    userId = r.ok ? (await r.json())?.[0]?.id || '' : '';
+  }
+  if (!userId) return json({ error: 'respuesta_inesperada' }, 424);
 
-  return json({
-    email,
-    token_hash: tokenHash,
-    verification_type: tipo,
-    link: `${url.origin}/panel?acceso=${encodeURIComponent(tokenHash)}&tipo=${tipo}`,
-  });
+  let code;
+  try {
+    code = await ensureAccessCode(ctx, userId, {
+      renew: body?.renew === true,
+      name: name || undefined,
+      whatsapp: digits || undefined,
+      planId: planId || undefined,
+    });
+  } catch (err) {
+    return json({ error: err?.message || 'no_se_pudo_guardar' }, 424);
+  }
+
+  return json({ email, user_id: userId, link: accessLink(url.origin, code) });
 }
 
 export const onRequest = () => json({ error: 'metodo_no_permitido' }, 405);

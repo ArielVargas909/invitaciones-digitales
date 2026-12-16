@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import LandingFiesta from './landing-options/fiesta/LandingFiesta';
+import LandingSimple from './landing-options/simple/LandingSimple';
 
 // Code Splitting: cada invitación se descarga bajo demanda solo al visitar su ruta
 const BotanicalTheme = lazy(() => import('./themes/botanical/BotanicalTheme'));
@@ -29,7 +29,7 @@ export const APP_ROUTES = [
   {
     path: '/',
     aliases: [],
-    component: LandingFiesta,
+    component: LandingSimple,
   },
   {
     path: '/boda',

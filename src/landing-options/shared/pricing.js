@@ -49,7 +49,7 @@ export const PRICING_PACKAGES = [
     includes: [
       'Cualquier diseño del catálogo (los marcados como Exclusivo se cotizan aparte)',
       'Tus invitados confirman por WhatsApp (tú llevas la lista)',
-      '1 cambio incluido antes de compartir',
+      'Tú armas tu invitación desde tu panel, con vista previa',
       'Galería de hasta 6 fotos',
       'Cuenta regresiva y ubicación GPS en Google Maps',
     ],
@@ -74,7 +74,7 @@ export const PRICING_PACKAGES = [
       'Confirmación de asistencia guardada: ves quién viene y cuántos son',
       'Hasta 100 invitados con control de cupos',
       'Música de fondo y galería (hasta 6 fotos)',
-      '2 cambios incluidos antes del evento',
+      'Tú armas tu invitación desde tu panel, con vista previa',
     ],
   },
   {
@@ -97,7 +97,7 @@ export const PRICING_PACKAGES = [
       'Todo lo incluido en el paquete Interactiva',
       'Hasta 250 invitados con enlaces personalizados',
       'Tablero de confirmaciones con exportación a Excel',
-      'Galería ampliada (hasta 8 fotos) y 3 cambios incluidos',
+      'Galería ampliada (hasta 8 fotos)',
     ],
   },
   {
@@ -124,6 +124,41 @@ export const PRICING_PACKAGES = [
     ],
   },
 ];
+
+/** Planes que el cliente puede elegir al pedir (de menor a mayor). */
+export const PLAN_IDS = ['basica', 'interactiva', 'premium'];
+
+/** Ediciones gratis que tiene el cliente después de publicar su invitación. */
+export const FREE_EDITS_AFTER_PUBLISH = 4;
+
+/** Precio de cada edición extra (cuando ya usó las gratis). Se cobra por WhatsApp. */
+export const EXTRA_EDIT_PRICE_BS = 20;
+
+/**
+ * Precio de un plan o de un diseño, en Bs.
+ * - 'basica' | 'interactiva' | 'premium' → precio del paquete.
+ * - 'exclusivo' → precio "desde" de los diseños exclusivos.
+ */
+export function planPriceBs(planId) {
+  if (planId === 'exclusivo') return EXCLUSIVE_FROM_BS ?? 0;
+  return PRICING_PACKAGES.find((p) => p.id === planId)?.priceBs ?? PRICING_PACKAGES[0].priceBs;
+}
+
+/** Nombre corto del plan para mostrar ("Básica", "Exclusivo"...). */
+export function planName(planId) {
+  if (planId === 'exclusivo') return 'Exclusivo';
+  return PRICING_PACKAGES.find((p) => p.id === planId)?.name ?? 'Básica';
+}
+
+/** ¿El diseño cuesta más que el plan que eligió el cliente? */
+export function isAbovePlan(templatePlan, clientPlan) {
+  return planPriceBs(templatePlan || 'basica') > planPriceBs(clientPlan || 'basica');
+}
+
+/** Monto a pagar: el mayor entre el plan del cliente y el precio del diseño elegido. */
+export function amountToPayBs(templatePlan, clientPlan) {
+  return Math.max(planPriceBs(templatePlan || 'basica'), planPriceBs(clientPlan || 'basica'));
+}
 
 /** Busca un paquete por id (incluyendo compatibilidad con ids previos). */
 export function getPackageById(packageId) {
@@ -210,9 +245,9 @@ export const ORDER_SUMMARY = {
 export const FAQ_ITEMS = [
   {
     id: 'cambios',
-    question: '¿Puedo pedir cambios después de ver la vista previa?',
+    question: '¿Puedo cambiar mi invitación después de publicarla?',
     answer:
-      'Sí. Cada paquete incluye rondas de cambios antes de compartir tu enlace (1 en Básica, 2 en Interactiva y 3 en Premium). Si más adelante cambia un horario o dirección, escríbenos por WhatsApp para coordinar la actualización.',
+      'Sí. Tú misma la editas desde tu panel con el enlace que te enviamos por WhatsApp. Antes de pagar puedes cambiarla todas las veces que quieras. Después de publicarla tienes 4 ediciones gratis; desde la quinta, cada edición tiene un costo pequeño que coordinamos por WhatsApp.',
   },
   {
     id: 'pago-qr',

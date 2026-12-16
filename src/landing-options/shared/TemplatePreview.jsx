@@ -13,6 +13,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { PACK_SCENES } from '../../themes-pack/registry';
+import SceneArt from '../../themes-pack/engine/Scenes';
 import './shared.css';
 
 /**
@@ -185,9 +186,15 @@ const TemplatePreview = memo(function TemplatePreview({ scene: sceneKey, classNa
         ))}
 
       <div className="tp-card">
-        <span className="tp-ring">
-          <Icon />
-        </span>
+        {scene.art ? (
+          <span className="tp-scene">
+            <SceneArt name={scene.art.name} col={scene.art.col} paused={!inView || prefersReducedMotion} />
+          </span>
+        ) : (
+          <span className="tp-ring">
+            <Icon />
+          </span>
+        )}
         <span className="tp-kicker">{scene.kicker}</span>
         <span
           className="tp-name"

@@ -6,20 +6,27 @@ import { PACK_TEMPLATES } from '../../themes-pack/registry';
 export const INCLUDE_NEW_THEMES = true;
 export const INCLUDE_PACK_THEMES = true;
 
+/**
+ * Categorías del catálogo (pensadas para quien no está familiarizado con la tecnología: pocas y claras).
+ * `cats` agrupa las categorías internas de los temas. Cada categoría muestra 5 diseños.
+ */
 export const CATEGORIES = [
-  { id: 'todos', label: 'Todos' },
-  { id: 'bodas', label: 'Bodas' },
-  { id: 'aniversario', label: 'Aniversario y Compromiso' },
-  { id: 'quince', label: '15 Años' },
-  { id: 'familia', label: 'Baby Shower y Bautizo' },
-  { id: 'infantil', label: 'Infantiles' },
-  { id: 'cumpleanos', label: 'Cumpleaños' },
-  { id: 'graduacion', label: 'Graduación' },
-  { id: 'tematica', label: 'Fiestas Temáticas' },
-  { id: 'festividades', label: 'Festividades' },
-  { id: 'navidad', label: 'Navidad' },
-  { id: 'corporativo', label: 'Corporativo' }
+  { id: 'todos', label: 'Todos', cats: [] },
+  { id: 'bodas', label: 'Bodas', short: 'Bodas', icon: 'Heart', cats: ['bodas', 'aniversario'] },
+  { id: 'quince', label: '15 Años', short: '15 Años', icon: 'Crown', cats: ['quince'] },
+  { id: 'cumpleanos', label: 'Cumpleaños', short: 'Cumpleaños', icon: 'Cake', cats: ['cumpleanos', 'tematica'] },
+  { id: 'infantil', label: 'Infantiles', short: 'Infantil', icon: 'PartyPopper', cats: ['infantil'] },
+  { id: 'familia', label: 'Bautizo y Baby Shower', short: 'Bebé', icon: 'Baby', cats: ['familia'] },
+  { id: 'graduacion', label: 'Graduación', short: 'Graduación', icon: 'GraduationCap', cats: ['graduacion'] },
+  { id: 'navidad', label: 'Navidad y Año Nuevo', short: 'Navidad', icon: 'TreePine', cats: ['festividades', 'navidad'] },
+  { id: 'corporativo', label: 'Empresas', short: 'Empresas', icon: 'Briefcase', cats: ['corporativo'] }
 ];
+
+/** Categoría del catálogo a la que pertenece un diseño (por su categoría interna). */
+export const groupOf = (category) => CATEGORIES.find((c) => c.cats.includes(category))?.id ?? 'todos';
+
+/** ¿El diseño pertenece a esta categoría del catálogo? */
+export const inGroup = (template, groupId) => groupId === 'todos' || groupOf(template.category) === groupId;
 
 export const STYLES = [
   { id: 'todos', label: 'Todos los estilos' },
@@ -148,13 +155,24 @@ const NEW_TEMPLATES = [
   }
 ];
 
-const markExclusive = (t) => ({ ...t, exclusive: true });
+/**
+ * Diseños exclusivos que siguen en el catálogo. Los demás se retiraron (siguen funcionando en sus rutas
+ * y en las invitaciones ya vendidas, pero no se ofrecen para invitaciones nuevas).
+ */
+export const ACTIVE_EXCLUSIVE_IDS = new Set(['graduacion-secundaria']);
 
+const markExclusive = (t) => ({ ...t, exclusive: true, plan: 'exclusivo', retired: !ACTIVE_EXCLUSIVE_IDS.has(t.id) });
+
+/** Todos los diseños (incluye exclusivos retirados, para poder editar invitaciones que ya los usan). */
 export const TEMPLATES = [
   ...BASE_TEMPLATES.map(markExclusive),
   ...(INCLUDE_NEW_THEMES ? NEW_TEMPLATES.map(markExclusive) : []),
   ...(INCLUDE_PACK_THEMES ? PACK_TEMPLATES : [])
 ];
 
-export const categoryLabel = (id) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
+/** Diseños que se ofrecen hoy en el catálogo (5 por categoría). */
+export const CATALOG_TEMPLATES = TEMPLATES.filter((t) => !t.retired);
+
+export const categoryLabel = (id) =>
+  CATEGORIES.find((c) => c.id === id)?.label ?? CATEGORIES.find((c) => c.id === groupOf(id))?.label ?? id;
 export const styleLabel = (id) => STYLES.find((s) => s.id === id)?.label ?? id;

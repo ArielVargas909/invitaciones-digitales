@@ -60,6 +60,17 @@ Catálogo web y colección de invitaciones digitales interactivas listas para co
 - **Retirar un tema:** agrega su slug a `RETIRED_SLUGS` en `themes/index.js`. **No lo borres**: las invitaciones ya vendidas que lo usan seguirían rompiéndose.
 - **Diseño exclusivo:** crea la carpeta en `src/themes/<nombre>/`, regístralo en `src/routes.js` y en `src/landing-options/shared/templates.js` (se marca "Exclusivo" automáticamente).
 
+## Flujo de venta (diciembre 2026)
+
+1. **Página principal** (`src/landing-options/simple/`): arriba de todo, el panel "Pídelo ahora" (tipo de evento + plan con precio + nombre y celular) abre WhatsApp y guarda la solicitud. Debajo, el catálogo: 5 diseños por categoría, cada uno con su precio ("La quiero" abre el mismo pedido con ese diseño).
+2. **Solicitudes** (panel admin): "Crear acceso" crea la cuenta del cliente con el plan que eligió y genera su **enlace personal reutilizable** (`/panel?codigo=...`). En "Clientes" se puede ver/cambiar ese enlace y el plan.
+3. **Panel del cliente**: elige diseño (los de precio mayor a su plan salen en rojo con ventana de aviso), llena sus datos, guarda y toca "Pedir el pago" (le llega un aviso push al administrador).
+4. **Pagos** (admin): se le pasa el QR por WhatsApp y se marca pagado → la invitación se publica sola.
+5. Publicada: el cliente comparte su enlace y tiene **4 ediciones gratis**; luego pide una edición extra (`EXTRA_EDIT_PRICE_BS` en `pricing.js`) y el admin la habilita con "+1 edición".
+
+Precios de cada diseño: el plan de cada tema (`{ plan }` en `themes/coleccion-2027.js` o `PLAN_OVERRIDES` en `themes/index.js`).
+Requiere ejecutar en Supabase `supabase/migrations/20261218000100_client_builds_invitation.sql`.
+
 ## Accesibilidad y SEO
 
 - Respeta `prefers-reduced-motion` de forma global (CSS + Framer Motion + temporizadores/canvas).

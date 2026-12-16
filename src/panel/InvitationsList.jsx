@@ -13,7 +13,8 @@ import {
   Trash2,
   QrCode,
 } from 'lucide-react';
-import { deleteInvitation, listMyInvitations, setClientCanCustomize, setInvitationStatus } from '../lib/panelApi';
+import { addFreeEdits, deleteInvitation, listMyInvitations, setClientCanCustomize, setInvitationStatus } from '../lib/panelApi';
+import { EXTRA_EDIT_PRICE_BS, formatPriceBs } from '../landing-options/shared/pricing';
 import TemplatePreview from '../landing-options/shared/TemplatePreview';
 import { callAdmin } from './adminApi';
 
@@ -39,6 +40,21 @@ export default function InvitationsList() {
           ? 'Falta ejecutar en Supabase el SQL del permiso para personalizar (archivo 20261216000100_client_can_customize.sql).'
           : 'No pudimos cambiar el permiso. Intenta de nuevo.'
       );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  // Edición extra pagada por el cliente: se le habilita 1 edición más
+  const handleGrantEdit = async (inv) => {
+    if (!window.confirm(`¿El cliente ya pagó la edición extra (${formatPriceBs(EXTRA_EDIT_PRICE_BS)})? Se le habilitará 1 edición más.`)) return;
+    setBusyId(inv.id);
+    setError('');
+    try {
+      const updated = await addFreeEdits(inv.id, inv.free_edits, 1);
+      setItems((prev) => prev.map((it) => (it.id === inv.id ? { ...it, free_edits: updated.free_edits } : it)));
+    } catch {
+      setError('No se pudo habilitar la edición. Revisa que ejecutaste el SQL 20261218000100_client_builds_invitation.sql.');
     } finally {
       setBusyId(null);
     }
@@ -201,6 +217,21 @@ export default function InvitationsList() {
                       <p className="mt-1 text-[11px] font-semibold text-[#09726a]">
                         Cupo: {inv.max_guests} inv.
                         {inv.expires_at ? ` · Vigente hasta ${new Date(inv.expires_at).toLocaleDateString('es-BO')}` : ''}
+                      </p>
+                    )}
+                    {inv.status === 'published' && typeof inv.free_edits === 'number' && (
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#5d5470]">
+                        <span>
+                          Ediciones del cliente: {inv.edits_used || 0} de {inv.free_edits}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busyId === inv.id}
+                          onClick={() => handleGrantEdit(inv)}
+                          className="rounded-full border border-[#6742f5] px-2 py-0.5 text-[11px] font-extrabold text-[#6742f5]"
+                        >
+                          +1 edición (pagada)
+                        </button>
                       </p>
                     )}
                   </div>

@@ -13,8 +13,16 @@ import {
   Trash2,
 } from 'lucide-react';
 import { getTheme, PACK_THEMES, ACTIVE_THEMES } from '../themes-pack/registry';
-import { CATEGORIES, TEMPLATES } from '../landing-options/shared/templates';
-import { EXCLUSIVE_FROM_BS, formatPriceBs } from '../landing-options/shared/pricing';
+import { CATEGORIES, TEMPLATES, inGroup } from '../landing-options/shared/templates';
+import {
+  EXTRA_EDIT_PRICE_BS,
+  FREE_EDITS_AFTER_PUBLISH,
+  PRICING_PACKAGES,
+  formatPriceBs,
+  planName,
+} from '../landing-options/shared/pricing';
+import { clientPlanOf, isAbovePlan, planPriceBs, templatePlanFor } from '../lib/plans';
+import { whatsappUrl } from '../landing-options/shared/contact';
 import TemplatePreview from '../landing-options/shared/TemplatePreview';
 import { createInvitation, getMyInvitation, updateInvitation } from '../lib/panelApi';
 import { callAdmin } from './adminApi';
@@ -79,8 +87,8 @@ function toDatetimeLocal(iso) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-const EXCLUSIVE_PRICE_LABEL = EXCLUSIVE_FROM_BS
-  ? formatPriceBs(EXCLUSIVE_FROM_BS, { prefixDesde: true })
+const EXCLUSIVE_PRICE_LABEL = planPriceBs('exclusivo')
+  ? formatPriceBs(planPriceBs('exclusivo'), { prefixDesde: true })
   : 'Precio superior a los paquetes';
 
 /** Tema del motor que se usa para la vista previa y la invitación publicada de un diseño exclusivo. */
@@ -94,7 +102,70 @@ function formatKb(bytes) {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export default function InvitationWizard({ user }) {
+/** Ventana flotante de "cuesta más": precio en rojo y continuar / volver. */
+function PriceDialog({ title, text, price, note, confirmLabel, cancelLabel, onConfirm, onCancel, busy = false }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1b1230]/60 p-4 sm:items-center" onClick={onCancel}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="price-dialog-title"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md space-y-4 rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[6px_6px_0_#1b1230]"
+      >
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="h-6 w-6 text-[#c82848]" aria-hidden="true" />
+          <h2 id="price-dialog-title" className="font-serif text-xl font-extrabold">
+            {title}
+          </h2>
+        </div>
+        <p className="text-base text-[#1b1230]">{text}</p>
+        <div className="rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-4 text-center">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-[#5d5470]">Precio de este diseño</p>
+          <p className="mt-1 font-serif text-3xl font-extrabold text-[#c82848]">{price}</p>
+        </div>
+        <p className="text-sm text-[#5d5470]">{note}</p>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            autoFocus
+            onClick={onCancel}
+            className="min-h-11 rounded-full border-2 border-[#1b1230] bg-white px-5 py-2.5 text-sm font-extrabold text-[#1b1230]"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onConfirm}
+            className="min-h-11 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-5 py-2.5 text-sm font-extrabold text-[#1b1230] shadow-[3px_3px_0_#1b1230] disabled:opacity-60"
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Precio de un plan para mostrar ("Bs 120" o "desde Bs 250" en exclusivos). */
+const priceLabel = (plan) => (plan === 'exclusivo' ? EXCLUSIVE_PRICE_LABEL : formatPriceBs(planPriceBs(plan)));
+
+/** Mensajes claros para los errores del servidor al guardar. */
+const SAVE_ERRORS = {
+  edit_limit_reached: `Ya usaste tus ${FREE_EDITS_AFTER_PUBLISH} ediciones gratis. Pide una edición extra por WhatsApp y te la habilitamos.`,
+  slug_locked_after_publish: 'El enlace de una invitación ya publicada no se puede cambiar (tus invitados ya lo tienen).',
+  customize_not_allowed: 'Falta ejecutar en Supabase el archivo 20261218000100_client_builds_invitation.sql para que puedas editar tu invitación.',
+  edit_fields_restricted: 'No se pudo guardar. Recarga la página e intenta de nuevo.',
+};
+
+/**
+ * Asistente para crear o editar una invitación.
+ * - Administrador: elige el cliente dueño y puede publicar.
+ * - Cliente (diagrama de actividades): elige su diseño (los de precio superior a su plan salen en rojo
+ *   con aviso), llena sus datos, guarda y pide el pago. Después de publicada tiene ediciones gratis limitadas.
+ */
+export default function InvitationWizard({ user, isAdmin = true, profile = null }) {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
@@ -112,7 +183,15 @@ export default function InvitationWizard({ user }) {
   // Tipo de letra elegido ('' = el del diseño)
   const [fontId, setFontId] = useState('');
   const [isPaid, setIsPaid] = useState(false);
-  const [maxGuests, setMaxGuests] = useState(100);
+  const [isPublished, setIsPublished] = useState(false);
+  const [editsUsed, setEditsUsed] = useState(0);
+  const [freeEdits, setFreeEdits] = useState(FREE_EDITS_AFTER_PUBLISH);
+  // Plan del diseño con el que se pagó (para no dejar pasar a uno más caro sin pagar la diferencia)
+  const [paidTemplatePlan, setPaidTemplatePlan] = useState('basica');
+  const myPlan = clientPlanOf(profile);
+  const [maxGuests, setMaxGuests] = useState(
+    () => PRICING_PACKAGES.find((p) => p.id === (isAdmin ? 'interactiva' : myPlan))?.defaultMaxGuests ?? 100
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -125,8 +204,11 @@ export default function InvitationWizard({ user }) {
   const [templateSearch, setTemplateSearch] = useState('');
   // Diseño exclusivo elegido (id del catálogo) o null si es una plantilla normal del motor
   const [exclusiveId, setExclusiveId] = useState(null);
-  // Ventana de "este diseño cuesta más": guarda la acción pendiente ('publish' | 'checkout')
+  // Ventana de "este diseño cuesta más": guarda la acción pendiente ('draft' | 'publish' | 'checkout')
   const [priceConfirm, setPriceConfirm] = useState(null);
+  // Ventana al ELEGIR un diseño más caro que el plan: { kind: 'theme' | 'exclusive', t }
+  const [pickConfirm, setPickConfirm] = useState(null);
+  const [notice, setNotice] = useState('');
 
   // Paso 2: datos del evento
   const [slug, setSlug] = useState('');
@@ -172,8 +254,9 @@ export default function InvitationWizard({ user }) {
   const photoInputRef = useRef(null);
   const audioInputRef = useRef(null);
 
-  // Lista de clientes para elegir a quién pertenece la invitación
+  // Lista de clientes para elegir a quién pertenece la invitación (solo administrador)
   useEffect(() => {
+    if (!isAdmin) return undefined;
     let active = true;
     callAdmin('/api/admin-clients')
       .then(({ clients: list }) => {
@@ -185,7 +268,7 @@ export default function InvitationWizard({ user }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isAdmin]);
 
   // Cargar datos si estamos editando
   useEffect(() => {
@@ -205,6 +288,10 @@ export default function InvitationWizard({ user }) {
           setSavedOwnerId(inv.organizer_id);
         }
         setIsPaid(Boolean(inv.is_paid));
+        setIsPublished(inv.status === 'published');
+        if (typeof inv.edits_used === 'number') setEditsUsed(inv.edits_used);
+        if (typeof inv.free_edits === 'number') setFreeEdits(inv.free_edits);
+        if (inv.is_paid) setPaidTemplatePlan(templatePlanFor(inv.theme_slug, inv.content?.exclusiveDesign));
         if (typeof inv.max_guests === 'number') setMaxGuests(inv.max_guests);
         setThemeSlug(inv.theme_slug);
         const savedExclusive = inv.content?.exclusiveDesign;
@@ -268,7 +355,7 @@ export default function InvitationWizard({ user }) {
     // Los temas retirados solo se muestran si la invitación que se edita ya usa uno
     return PACK_THEMES.filter((t) => {
       if (t.retired && t.slug !== themeSlug) return false;
-      const catOk = templateCategory === 'todos' || t.category === templateCategory;
+      const catOk = inGroup(t, templateCategory);
       const searchOk = !q || t.title.toLowerCase().includes(q) || t.slug.includes(q);
       return catOk && searchOk;
     });
@@ -280,11 +367,45 @@ export default function InvitationWizard({ user }) {
     const q = templateSearch.trim().toLowerCase();
     return TEMPLATES.filter((t) => {
       if (!t.exclusive) return false;
-      const catOk = templateCategory === 'todos' || t.category === templateCategory;
+      // Exclusivos retirados: solo si la invitación que se edita ya usa uno
+      if (t.retired && t.id !== exclusiveId) return false;
+      const catOk = inGroup(t, templateCategory);
       const searchOk = !q || t.title.toLowerCase().includes(q) || t.id.includes(q);
       return catOk && searchOk;
     });
-  }, [templateCategory, templateSearch]);
+  }, [templateCategory, templateSearch, exclusiveId]);
+
+  // Plan del dueño de la invitación: el del cliente que entra, o (administrador) el del cliente elegido
+  const ownerPlan = isAdmin ? clients.find((c) => c.id === ownerId)?.plan_id || 'premium' : myPlan;
+  const currentTemplatePlan = templatePlanFor(themeSlug, exclusiveId);
+  const aboveOwnerPlan = isAbovePlan(currentTemplatePlan, ownerPlan);
+  // Ya pagada: el cliente no puede pasar a un diseño más caro que lo que pagó (eso se coordina por WhatsApp)
+  const paidLevelPlan = planPriceBs(paidTemplatePlan) > planPriceBs(ownerPlan) ? paidTemplatePlan : ownerPlan;
+  const lockedByPayment = (plan) => !isAdmin && isPaid && isAbovePlan(plan, paidLevelPlan);
+  const editsLeft = Math.max(0, freeEdits - editsUsed);
+  const outOfEdits = !isAdmin && isPublished && editsLeft <= 0;
+
+  /** Elegir un diseño: si cuesta más que el plan, primero se avisa (ventana con su precio). */
+  const pickTemplate = (kind, t, { confirmed = false } = {}) => {
+    setNotice('');
+    const plan = kind === 'exclusive' ? 'exclusivo' : t.plan || 'basica';
+    if (lockedByPayment(plan)) {
+      setNotice(`"${t.title}" cuesta más de lo que pagaste. Si lo quieres, escríbenos por WhatsApp y te ayudamos con la diferencia.`);
+      return;
+    }
+    if (!confirmed && isAbovePlan(plan, ownerPlan)) {
+      setPickConfirm({ kind, t, plan });
+      return;
+    }
+    setPickConfirm(null);
+    if (kind === 'exclusive') {
+      setExclusiveId(t.id);
+      setThemeSlug(engineSlugForExclusive(t));
+    } else {
+      setExclusiveId(null);
+      setThemeSlug(t.slug);
+    }
+  };
 
   const buildContentPayload = () => {
     const payload = {};
@@ -553,9 +674,14 @@ export default function InvitationWizard({ user }) {
 
   const handleSave = async (action, { priceAccepted = false } = {}) => {
     setError('');
-    // Diseño de precio superior: antes de publicar o pagar se pide confirmar que cuesta más
-    if (selectedExclusive && action !== 'draft' && !priceAccepted) {
+    // Diseño de precio superior al plan: antes de guardar se pide confirmar que cuesta más
+    // (el cliente, siempre; el administrador, solo al publicar o pagar)
+    if (aboveOwnerPlan && !priceAccepted && (!isAdmin || action !== 'draft')) {
       setPriceConfirm(action);
+      return;
+    }
+    if (outOfEdits) {
+      setError(SAVE_ERRORS.edit_limit_reached);
       return;
     }
     setPriceConfirm(null);
@@ -628,21 +754,23 @@ export default function InvitationWizard({ user }) {
     }
 
     const targetStatus = action === 'publish' && isPaid ? 'published' : 'draft';
+    // El cliente no cambia el estado: una invitación publicada sigue publicada al guardar cambios
+    const statusPatch = isAdmin ? { status: targetStatus } : {};
 
     setSaving(true);
     try {
       let saved;
       if (isEdit) {
         saved = await updateInvitation(id, {
-          slug: cleanSlug,
+          ...(isAdmin || !isPublished ? { slug: cleanSlug } : {}),
           theme_slug: themeSlug,
           content: parsed.data,
-          status: targetStatus,
-          ...(ownerId && ownerId !== savedOwnerId ? { organizer_id: ownerId } : {}),
+          ...statusPatch,
+          ...(isAdmin && ownerId && ownerId !== savedOwnerId ? { organizer_id: ownerId } : {}),
         });
       } else {
         saved = await createInvitation({
-          organizerId: ownerId || user.id,
+          organizerId: isAdmin ? ownerId || user.id : user.id,
           slug: cleanSlug,
           themeSlug,
           content: parsed.data,
@@ -655,10 +783,15 @@ export default function InvitationWizard({ user }) {
         navigate('/panel');
       }
     } catch (err) {
-      const msg = err?.message?.includes('duplicate key')
+      const code = Object.keys(SAVE_ERRORS).find((k) => err?.message?.includes(k));
+      const msg = code
+        ? SAVE_ERRORS[code]
+        : err?.message?.includes('duplicate key')
         ? `El enlace "/i/${cleanSlug}" ya está en uso. Prueba otro.`
         : err?.message?.includes('row-level security')
-          ? 'Tu cuenta no tiene permiso para guardar esta invitación. Si eres el administrador, falta ejecutar en Supabase el permiso de administrador (archivo 20261215000100_admin_manages_all_invitations.sql).'
+          ? isAdmin
+            ? 'Tu cuenta no tiene permiso para guardar esta invitación. Falta ejecutar en Supabase el permiso de administrador (archivo 20261215000100_admin_manages_all_invitations.sql).'
+            : 'No pudimos guardar tu invitación. Escríbenos por WhatsApp y lo revisamos (falta un permiso en el sistema).'
           : err?.message || 'No pudimos guardar la invitación.';
       setError(msg);
     } finally {
@@ -679,11 +812,18 @@ export default function InvitationWizard({ user }) {
       <div>
         <Link to="/panel" className="inline-flex items-center gap-1 text-xs font-bold text-[#6742f5] underline">
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Mis invitaciones</span>
+          <span>{isAdmin ? 'Mis invitaciones' : 'Volver a mi panel'}</span>
         </Link>
         <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-extrabold">
-          {isEdit ? 'Editar invitación' : 'Crear nueva invitación'}
+          {isEdit ? (isAdmin ? 'Editar invitación' : 'Editar mi invitación') : isAdmin ? 'Crear nueva invitación' : 'Arma tu invitación'}
         </h1>
+        {!isAdmin && isPublished && (
+          <p className={`mt-2 inline-block rounded-full border-2 px-3 py-1 text-xs font-extrabold ${outOfEdits ? 'border-[#c82848] bg-[#fff1f3] text-[#c82848]' : 'border-[#1b1230] bg-[#e7fff3] text-[#09726a]'}`}>
+            {outOfEdits
+              ? 'Ya usaste tus ediciones gratis'
+              : `Te ${editsLeft === 1 ? 'queda 1 edición gratis' : `quedan ${editsLeft} ediciones gratis`} (cada vez que guardas cambios se usa 1)`}
+          </p>
+        )}
       </div>
 
       {/* Barra de pasos mobile-first */}
@@ -711,14 +851,33 @@ export default function InvitationWizard({ user }) {
       </nav>
 
       {error && (
-        <p role="alert" className="rounded-2xl border-2 border-[#c82848] bg-white p-3.5 text-xs font-bold text-[#c82848]">
+        <p role="alert" className="rounded-2xl border-2 border-[#c82848] bg-white p-3.5 text-sm font-bold text-[#c82848]">
           {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="rounded-2xl border-2 border-[#1b1230] bg-[#fff1c2] p-3.5 text-sm font-bold text-[#1b1230]">
+          {notice}{' '}
+          <a href={whatsappUrl('Hola Eventos & Papel, quiero cambiar el diseño de mi invitación a uno de otro precio.')} target="_blank" rel="noopener noreferrer" className="underline">
+            Escribir por WhatsApp
+          </a>
         </p>
       )}
 
       {/* PASO 1: Elegir plantilla */}
       {step === 1 && (
         <div className="space-y-4">
+          {!isAdmin && (
+            <div className="rounded-2xl border-2 border-[#1b1230] bg-white p-4">
+              <p className="text-base font-extrabold">
+                Tu plan: {planName(myPlan)} · {priceLabel(myPlan)}
+              </p>
+              <p className="mt-1 text-sm text-[#5d5470]">
+                Toca el diseño que más te guste. Los que tienen el precio en <strong className="text-[#c82848]">rojo</strong> cuestan más que tu plan.
+              </p>
+            </div>
+          )}
+          {isAdmin && (
           <div className="rounded-2xl border-2 border-[#1b1230] bg-white p-3.5">
             <label htmlFor="wizard-owner" className="block text-sm font-extrabold">
               ¿Para qué cliente es esta invitación?
@@ -747,12 +906,13 @@ export default function InvitationWizard({ user }) {
               ¿Cliente nuevo? Crea primero su acceso
             </Link>
           </div>
-          {selectedExclusive && (
-            <div role="note" className="flex items-start gap-2.5 rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-3.5 text-xs font-semibold text-[#1b1230]">
+          )}
+          {aboveOwnerPlan && (
+            <div role="note" className="flex items-start gap-2.5 rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-3.5 text-sm font-semibold text-[#1b1230]">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#c82848]" aria-hidden="true" />
               <span>
-                <strong>{selectedExclusive.title}</strong> es un diseño exclusivo con <strong>precio superior a los paquetes ({EXCLUSIVE_PRICE_LABEL})</strong>.
-                Puedes editar todos los datos y verlos en este diseño en la vista previa (Paso 4).
+                El diseño elegido cuesta <strong className="text-[#c82848]">{priceLabel(currentTemplatePlan)}</strong>, más que{' '}
+                {isAdmin ? 'el plan del cliente' : 'tu plan'} ({priceLabel(ownerPlan)}). Puedes seguir con él o elegir otro.
               </span>
             </div>
           )}
@@ -782,14 +942,13 @@ export default function InvitationWizard({ user }) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {filteredThemes.map((t) => {
               const selected = !exclusiveId && t.slug === themeSlug;
+              const above = isAbovePlan(t.plan, ownerPlan);
+              const locked = lockedByPayment(t.plan);
               return (
                 <button
                   key={t.slug}
                   type="button"
-                  onClick={() => {
-                    setExclusiveId(null);
-                    setThemeSlug(t.slug);
-                  }}
+                  onClick={() => pickTemplate('theme', t)}
                   aria-pressed={selected}
                   className={`overflow-hidden rounded-2xl border-2 text-left transition ${
                     selected
@@ -805,8 +964,13 @@ export default function InvitationWizard({ user }) {
                       </span>
                     )}
                   </div>
-                  <div className="p-2.5">
-                    <p className="font-serif text-xs font-extrabold leading-snug line-clamp-2">{t.title}</p>
+                  <div className="space-y-1 p-2.5">
+                    <p className="font-serif text-sm font-extrabold leading-snug line-clamp-2">{t.title}</p>
+                    <p className={`text-xs font-extrabold ${above ? 'text-[#c82848]' : 'text-[#09726a]'}`}>
+                      {locked ? '🔒 ' : ''}
+                      {planName(t.plan)} · {priceLabel(t.plan)}
+                      {above ? ' · cuesta más' : ''}
+                    </p>
                   </div>
                 </button>
               );
@@ -825,10 +989,7 @@ export default function InvitationWizard({ user }) {
                 >
                   <button
                     type="button"
-                    onClick={() => {
-                      setExclusiveId(t.id);
-                      setThemeSlug(engineSlugForExclusive(t));
-                    }}
+                    onClick={() => pickTemplate('exclusive', t)}
                     aria-pressed={selected}
                     className="block w-full text-left"
                   >
@@ -844,8 +1005,8 @@ export default function InvitationWizard({ user }) {
                       )}
                     </div>
                     <div className="space-y-1 px-2.5 pt-2.5">
-                      <p className="font-serif text-xs font-extrabold leading-snug line-clamp-2">{t.title}</p>
-                      <p className="text-[11px] font-extrabold text-[#c82848]">Precio superior · {EXCLUSIVE_PRICE_LABEL}</p>
+                      <p className="font-serif text-sm font-extrabold leading-snug line-clamp-2">{t.title}</p>
+                      <p className="text-xs font-extrabold text-[#c82848]">Exclusivo · {EXCLUSIVE_PRICE_LABEL}</p>
                     </div>
                   </button>
                   <a
@@ -893,6 +1054,7 @@ export default function InvitationWizard({ user }) {
                 required
                 maxLength={80}
                 value={slug}
+                disabled={!isAdmin && isPublished}
                 onChange={(e) => {
                   setSlugTouched(true);
                   setSlug(slugify(e.target.value));
@@ -1329,107 +1491,161 @@ export default function InvitationWizard({ user }) {
               <FontPicker value={fontId} onChange={setFontId} disabled={saving} />
             </div>
             <h2 className="font-serif text-2xl font-extrabold">¿Todo listo?</h2>
-            {selectedExclusive && (
-              <p role="note" className="flex items-start gap-2 rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-3 text-xs font-semibold text-[#1b1230]">
+            {aboveOwnerPlan && (
+              <p role="note" className="flex items-start gap-2 rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-3 text-sm font-semibold text-[#1b1230]">
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#c82848]" aria-hidden="true" />
                 <span>
-                  Elegiste el diseño exclusivo <strong>{selectedExclusive.title}</strong>, que tiene precio superior: <strong>{EXCLUSIVE_PRICE_LABEL}</strong>.
+                  El diseño elegido cuesta <strong className="text-[#c82848]">{priceLabel(currentTemplatePlan)}</strong>
+                  {isAdmin ? ' (más que el plan del cliente).' : `, más que tu plan (${priceLabel(ownerPlan)}).`}
                 </span>
               </p>
             )}
-            <p className="text-sm text-[#5d5470]">
-              {isPaid
-                ? `Tu invitación está pagada y lista. Puedes guardar cambios en borrador o publicarla en /i/${slugify(slug || name) || 'tu-invitacion'}.`
-                : 'Sin pago la invitación se guarda como borrador con marca de agua. Al guardar puedes pasar directamente al pago por QR bancario para activarla.'}
-            </p>
 
-            <div className="flex flex-wrap gap-3 pt-2">
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSave('draft')}
-                className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-white px-5 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
-              >
-                <Save className="h-4 w-4" aria-hidden="true" />
-                <span>{saving ? 'Guardando...' : 'Guardar borrador'}</span>
-              </button>
-
-              {isPaid ? (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => handleSave('publish')}
-                  className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-6 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
-                >
-                  <Globe className="h-4 w-4" aria-hidden="true" />
-                  <span>{saving ? 'Publicando...' : 'Guardar y publicar'}</span>
-                </button>
+            {isAdmin ? (
+              <>
+                <p className="text-sm text-[#5d5470]">
+                  {isPaid
+                    ? `La invitación está pagada. Puedes guardar cambios en borrador o publicarla en /i/${slugify(slug || name) || 'tu-invitacion'}.`
+                    : 'Sin pago la invitación se guarda como borrador con marca de agua. Al guardar puedes pasar directamente al pago por QR bancario para activarla.'}
+                </p>
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleSave('draft')}
+                    className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-white px-5 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
+                  >
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    <span>{saving ? 'Guardando...' : 'Guardar borrador'}</span>
+                  </button>
+                  {isPaid ? (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleSave('publish')}
+                      className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-6 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
+                    >
+                      <Globe className="h-4 w-4" aria-hidden="true" />
+                      <span>{saving ? 'Publicando...' : 'Guardar y publicar'}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleSave('checkout')}
+                      className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-6 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
+                    >
+                      <QrCode className="h-4 w-4" aria-hidden="true" />
+                      <span>{saving ? 'Guardando...' : 'Guardar y pagar con QR'}</span>
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : isPublished ? (
+              outOfEdits ? (
+                <div className="space-y-3 rounded-2xl border-2 border-[#c82848] bg-[#fff1f3] p-4">
+                  <p className="text-sm font-bold text-[#1b1230]">
+                    Ya usaste tus {freeEdits} ediciones gratis. Cada edición extra cuesta {formatPriceBs(EXTRA_EDIT_PRICE_BS)}.
+                  </p>
+                  <a
+                    href={whatsappUrl(`Hola Eventos & Papel, quiero una edición extra (${formatPriceBs(EXTRA_EDIT_PRICE_BS)}) para mi invitación "${name || slug}".`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-5 py-3 text-sm font-extrabold text-[#1b1230] shadow-[3px_3px_0_#1b1230]"
+                  >
+                    Pedir una edición extra por WhatsApp
+                  </a>
+                </div>
               ) : (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => handleSave('checkout')}
-                  className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-6 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
-                >
-                  <QrCode className="h-4 w-4" aria-hidden="true" />
-                  <span>{saving ? 'Guardando...' : 'Guardar y pagar con QR'}</span>
-                </button>
-              )}
-            </div>
+                <>
+                  <p className="text-sm text-[#5d5470]">
+                    Tu invitación ya está publicada: los cambios se ven al instante en el mismo enlace. Guardar usa 1 de tus ediciones gratis
+                    (te {editsLeft === 1 ? 'queda 1' : `quedan ${editsLeft}`}).
+                  </p>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleSave('draft')}
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-6 py-3 text-sm font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
+                  >
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    <span>{saving ? 'Guardando...' : 'Guardar cambios'}</span>
+                  </button>
+                </>
+              )
+            ) : (
+              <>
+                <p className="text-sm text-[#5d5470]">
+                  {isPaid
+                    ? 'Ya registramos tu pago. Guarda tus cambios; tu invitación se publica en cuanto confirmemos el pago.'
+                    : 'Puedes guardar y seguir editando cuando quieras (antes de pagar, los cambios son ilimitados). Cuando esté lista, pide el pago: te escribimos por WhatsApp con el QR.'}
+                </p>
+                <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleSave('draft')}
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-white px-5 py-3 text-sm font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
+                  >
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    <span>{saving ? 'Guardando...' : 'Guardar'}</span>
+                  </button>
+                  {!isPaid && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleSave('checkout')}
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-5 py-3 text-sm font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]"
+                    >
+                      <QrCode className="h-4 w-4" aria-hidden="true" />
+                      <span>{saving ? 'Guardando...' : 'Guardar y pedir el pago'}</span>
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
 
-      {priceConfirm && selectedExclusive && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1b1230]/60 p-4 sm:items-center"
-          onClick={() => setPriceConfirm(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="price-confirm-title"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md space-y-4 rounded-3xl border-2 border-[#1b1230] bg-white p-6 shadow-[6px_6px_0_#1b1230]"
-          >
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-6 w-6 text-[#c82848]" aria-hidden="true" />
-              <h2 id="price-confirm-title" className="font-serif text-xl font-extrabold">
-                Este diseño cuesta más
-              </h2>
-            </div>
-            <p className="text-sm text-[#1b1230]">
-              <strong>{selectedExclusive.title}</strong> es un diseño exclusivo y tiene un precio superior a los paquetes normales.
-            </p>
-            <div className="rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-4 text-center">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#5d5470]">Precio del diseño exclusivo</p>
-              <p className="mt-1 font-serif text-3xl font-extrabold text-[#c82848]">{EXCLUSIVE_PRICE_LABEL}</p>
-            </div>
-            <p className="text-xs text-[#5d5470]">
-              {priceConfirm === 'publish'
-                ? 'Si continúas, la invitación se guarda y se publica con este diseño. La diferencia de precio se coordina por WhatsApp.'
-                : 'Si continúas, la invitación se guarda y pasas al pago. El monto final del diseño exclusivo se confirma por WhatsApp.'}
-            </p>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                autoFocus
-                onClick={() => setPriceConfirm(null)}
-                className="rounded-full border-2 border-[#1b1230] bg-white px-5 py-2.5 text-xs font-extrabold text-[#1b1230]"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSave(priceConfirm, { priceAccepted: true })}
-                className="rounded-full border-2 border-[#1b1230] bg-[#25d366] px-5 py-2.5 text-xs font-extrabold text-[#1b1230] shadow-[3px_3px_0_#1b1230] disabled:opacity-60"
-              >
-                {priceConfirm === 'publish' ? 'Continuar y publicar' : 'Continuar al pago'}
-              </button>
-            </div>
-          </div>
-        </div>
+      {priceConfirm && (
+        <PriceDialog
+          title="Esta invitación cuesta más"
+          text={
+            isAdmin
+              ? 'El diseño elegido tiene un precio superior al plan del cliente.'
+              : `El diseño que elegiste cuesta más que tu plan ${planName(ownerPlan)} (${priceLabel(ownerPlan)}).`
+          }
+          price={priceLabel(currentTemplatePlan)}
+          note={
+            priceConfirm === 'checkout'
+              ? 'Si continúas, se guarda y pasas a pedir el pago con este precio.'
+              : priceConfirm === 'publish'
+                ? 'Si continúas, la invitación se guarda y se publica con este diseño.'
+                : 'Si continúas, se guarda con este diseño. Puedes cambiarlo antes de pagar.'
+          }
+          confirmLabel={priceConfirm === 'checkout' ? 'Continuar al pago' : priceConfirm === 'publish' ? 'Continuar y publicar' : 'Continuar y guardar'}
+          cancelLabel="Elegir otro diseño"
+          busy={saving}
+          onCancel={() => {
+            setPriceConfirm(null);
+            setStep(1);
+          }}
+          onConfirm={() => handleSave(priceConfirm, { priceAccepted: true })}
+        />
+      )}
+
+      {pickConfirm && (
+        <PriceDialog
+          title="Este diseño cuesta más"
+          text={`"${pickConfirm.t.title}" es de ${pickConfirm.plan === 'exclusivo' ? 'diseño exclusivo' : `plan ${planName(pickConfirm.plan)}`}. ${isAdmin ? 'El plan del cliente' : 'Tu plan'} es ${planName(ownerPlan)} (${priceLabel(ownerPlan)}).`}
+          price={priceLabel(pickConfirm.plan)}
+          note="Si continúas, tu invitación costará este precio. Puedes cambiar de diseño cuando quieras antes de pagar."
+          confirmLabel="Sí, usar este diseño"
+          cancelLabel="No, ver otros"
+          onCancel={() => setPickConfirm(null)}
+          onConfirm={() => pickTemplate(pickConfirm.kind, pickConfirm.t, { confirmed: true })}
+        />
       )}
 
       {/* Navegación inferior del asistente */}

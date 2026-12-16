@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Bell, BellOff, Check, Download, MessageCircle, Sparkles, X } from 'lucide-react';
 import { callAdmin } from './adminApi';
+import { adminListOrders } from '../lib/panelApi';
 import { PRICING_PACKAGES, EXTRA_ANIMATIONS_SURCHARGE_BS } from '../landing-options/shared/pricing';
 
 const ERRORS = {
@@ -192,7 +193,33 @@ function DevicePanel() {
 }
 
 const accessMessage = (name, link) =>
-  `Hola${name ? ` ${name}` : ''}, gracias por tu pedido en Eventos & Papel. Este es tu acceso personal para armar tu invitación:\n${link}\n\nAbre el enlace, toca "Entrar a mi panel" y completa los datos de tu evento. Es de un solo uso y no lo compartas. Cualquier duda me escribes por aquí.`;
+  `Hola${name ? ` ${name}` : ''}, gracias por tu pedido en Eventos & Papel. Este es tu acceso personal para armar tu invitación:\n${link}\n\nAbre el enlace, toca "Entrar a mi panel", elige tu diseño y completa los datos de tu evento. Puedes volver a entrar con este mismo enlace cuando quieras; no lo compartas con nadie. Cualquier duda me escribes por aquí.`;
+
+/** Aviso de clientes que pidieron pagar (pedidos pendientes): para contactarlos con el QR. */
+function PendingPaymentsNotice() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let active = true;
+    adminListOrders('pending')
+      .then((list) => active && setCount((list || []).length))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (!count) return null;
+  return (
+    <Link
+      to="/panel/admin/pagos"
+      className="mt-4 flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1b1230] bg-[#e7fff3] p-4 text-sm font-extrabold text-[#09726a] shadow-[3px_3px_0_#1b1230]"
+    >
+      <span>
+        {count === 1 ? '1 cliente quiere pagar' : `${count} clientes quieren pagar`}: escríbeles con el QR y márcalo pagado.
+      </span>
+      <span aria-hidden="true">→</span>
+    </Link>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Bandeja de solicitudes                                              */
@@ -233,7 +260,12 @@ export default function AdminRequests() {
     try {
       const out = await callAdmin('/api/client-access', {
         method: 'POST',
-        body: JSON.stringify({ name: r.name, whatsapp: r.whatsapp }),
+        body: JSON.stringify({
+          name: r.name,
+          whatsapp: r.whatsapp,
+          // El plan que eligió en la página (si eligió uno). Así los diseños de un plan mayor le salen en rojo
+          ...(['basica', 'interactiva', 'premium'].includes(r.package_id) ? { plan_id: r.package_id } : {}),
+        }),
       });
       setLinks((m) => ({ ...m, [r.id]: { link: out.link } }));
     } catch (err) {
@@ -256,6 +288,7 @@ export default function AdminRequests() {
       </p>
 
       <DevicePanel />
+      <PendingPaymentsNotice />
 
       {error && <p role="alert" className="mt-4 text-sm font-bold text-[#c82848]">{error}</p>}
       {items === null && <p className="mt-6 text-sm text-[#5d5470]">Cargando…</p>}
@@ -319,7 +352,7 @@ export default function AdminRequests() {
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" /> Enviar acceso por WhatsApp
                   </a>
-                  <p className="text-[11px] text-[#5d5470]">Sirve una sola vez. Si falla, vuelve a tocar "Crear acceso".</p>
+                  <p className="text-[11px] text-[#5d5470]">El cliente puede usarlo todas las veces que quiera. Su plan quedó guardado (lo cambias en "Clientes").</p>
                 </div>
               )}
             </li>

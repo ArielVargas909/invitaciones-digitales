@@ -8,8 +8,8 @@ self.addEventListener('fetch', () => {});
 
 self.addEventListener('push', (event) => {
   event.waitUntil(
-    self.registration.showNotification('Nueva solicitud de invitación', {
-      body: 'Alguien pidió una invitación. Toca para verla y enviarle su enlace.',
+    self.registration.showNotification('Aviso nuevo en Eventos & Papel', {
+      body: 'Alguien pidió una invitación o quiere pagar la suya. Toca para verlo.',
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       tag: 'solicitud-invitacion',

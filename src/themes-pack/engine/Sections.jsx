@@ -6,6 +6,7 @@ import { ICONS } from './icons';
 import { fmtDate } from './defaults';
 import useCountdown, { padCountdown } from '../../hooks/useCountdown';
 import LiveRsvpCard from './LiveRsvpCard';
+import SceneArt, { sceneColors } from './Scenes';
 
 const PackCountdown = memo(function PackCountdown({ target }) {
   const cd = useCountdown(target);
@@ -66,9 +67,15 @@ export function Hero({ t, guestPass = null }) {
   return (
     <section className="eng-slide text-center">
       <div className="eng-rise" style={{ '--d': '0ms' }}>
-        <span className="eng-emblem">
-          <Icon />
-        </span>
+        {t.look.scene ? (
+          <div className="eng-scene">
+            <SceneArt name={t.look.scene} col={sceneColors(t)} />
+          </div>
+        ) : (
+          <span className="eng-emblem">
+            <Icon />
+          </span>
+        )}
       </div>
       {guestPass?.name && (
         <p className="eng-guest-pill eng-rise" style={{ '--d': '60ms' }}>

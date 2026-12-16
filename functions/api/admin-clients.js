@@ -2,13 +2,16 @@
  * Cloudflare Pages Function: /api/admin-clients  (solo administradores)
  *
  *  GET  → lista de clientes con cuántas invitaciones y pedidos tienen.
+ *  POST → { action: 'access_link', id, renew? } devuelve el enlace personal reutilizable del cliente
+ *         (renew: true crea uno nuevo y el anterior deja de funcionar).
+ *  POST → { action: 'set_plan', id, plan_id } cambia el plan del cliente (basica | interactiva | premium).
  *  POST → { action: 'delete', id, confirm: 'ELIMINAR' } elimina un cliente:
  *         borra sus archivos (fotos y comprobantes) y su cuenta; la base de datos
  *         elimina en cascada sus invitaciones, invitados, confirmaciones y pedidos.
  *
  * No permite eliminar administradores ni la propia cuenta.
  */
-import { json, requireAdmin, serviceHeaders } from '../_lib/admin.js';
+import { json, requireAdmin, serviceHeaders, ensureAccessCode, accessLink, PLAN_IDS } from '../_lib/admin.js';
 
 const BUCKETS = ['invitation-media', 'order-receipts'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -66,7 +69,7 @@ export async function onRequestGet({ request, env }) {
   const { ctx } = auth;
   try {
     const [orgs, invs, orders] = await Promise.all([
-      restGet(ctx, 'organizers?select=id,full_name,email,whatsapp,is_admin,created_at&order=created_at.desc&limit=500'),
+      restGet(ctx, 'organizers?select=id,full_name,email,whatsapp,is_admin,created_at,plan_id&order=created_at.desc&limit=500'),
       restGet(ctx, 'invitations?select=organizer_id&limit=5000'),
       restGet(ctx, 'orders?select=organizer_id,status,price_bs&limit=5000'),
     ]);
@@ -83,6 +86,7 @@ export async function onRequestGet({ request, env }) {
       full_name: o.full_name,
       email: o.email,
       whatsapp: o.whatsapp,
+      plan_id: o.plan_id || 'basica',
       is_admin: !!o.is_admin,
       is_self: o.id === ctx.user.id,
       created_at: o.created_at,
@@ -107,9 +111,30 @@ export async function onRequestPost({ request, env }) {
   } catch {
     return json({ error: 'datos_invalidos' }, 400);
   }
-  if (body?.action !== 'delete') return json({ error: 'accion_invalida' }, 400);
   const id = String(body?.id ?? '');
   if (!UUID_RE.test(id)) return json({ error: 'id_invalido' }, 400);
+
+  if (body?.action === 'access_link') {
+    try {
+      const code = await ensureAccessCode(ctx, id, { renew: body?.renew === true });
+      return json({ link: accessLink(new URL(request.url).origin, code) });
+    } catch (err) {
+      return json({ error: err?.message || 'no_se_pudo_generar' }, 424);
+    }
+  }
+
+  if (body?.action === 'set_plan') {
+    const planId = String(body?.plan_id ?? '');
+    if (!PLAN_IDS.has(planId)) return json({ error: 'plan_invalido' }, 400);
+    try {
+      await ensureAccessCode(ctx, id, { planId });
+      return json({ ok: true, plan_id: planId });
+    } catch (err) {
+      return json({ error: err?.message || 'no_se_pudo_guardar' }, 424);
+    }
+  }
+
+  if (body?.action !== 'delete') return json({ error: 'accion_invalida' }, 400);
   if (body?.confirm !== 'ELIMINAR') return json({ error: 'falta_confirmacion' }, 400);
   if (id === ctx.user.id) return json({ error: 'no_puedes_eliminarte' }, 400);
 

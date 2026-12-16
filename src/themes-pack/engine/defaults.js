@@ -37,6 +37,7 @@ export const INTRO_DEFAULTS = {
   scratch: { title: 'Tenemos un secreto', hint: 'Raspa la tarjeta con tu dedo' },
   vinyl: { title: 'Suena nuestra canción', hint: 'Toca el disco para ponerlo a girar' },
   polaroid: { title: 'Un momento para recordar', hint: 'Toca la cámara para tomar la foto' },
+  scene: { title: 'Estás invitado', hint: 'Toca la imagen para entrar' },
   none: { title: '', hint: '' }
 };
 
@@ -262,7 +263,9 @@ export function theme(slug, category, title, description, palette, look, content
       secret: look.introSecret ?? ''
     },
     content: buildContent(category, content),
-    music: extra.music ?? ''
+    music: extra.music ?? '',
+    // Plan al que pertenece el diseño (basica | interactiva | premium): define su precio en el panel
+    plan: extra.plan ?? null
   };
 }
 

@@ -8,11 +8,12 @@ import Particles from './Particles';
 import { Hero, Logistics, Gallery, Itinerary, Location, extraSlide, FamilySection, SponsorsSection } from './Sections';
 import { INTROS } from './Intros';
 import { FUTURE_INTROS } from './IntrosFuture';
+import { SCENE_INTROS } from './IntrosScene';
 import { TRANSITIONS } from './transitions';
 import { buildVars } from './defaults';
 
 const ALL_SLIDES = [Hero, Logistics, Gallery, Itinerary, Location];
-const ALL_INTROS = { ...INTROS, ...FUTURE_INTROS };
+const ALL_INTROS = { ...INTROS, ...FUTURE_INTROS, ...SCENE_INTROS };
 
 /**
  * Motor genérico de invitación. Recibe una definición de tema (ver themes-pack/themes/*)

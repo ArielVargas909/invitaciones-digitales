@@ -8,8 +8,10 @@ import { CUMPLEANOS, QUINCE, GRADUACION } from './cumple-quince-grad';
 import { TEMATICAS } from './tematicas';
 import { FESTIVIDADES, CORPORATIVO } from './festividades-corporativo';
 import { FUTURISTAS } from './futuristas';
+import { COLECCION_2027 } from './coleccion-2027';
 
 export const ALL_THEME_DEFS = [
+  ...COLECCION_2027,
   ...FUTURISTAS,
   ...BODAS_ANIVERSARIO,
   ...QUINCE,
@@ -23,35 +25,40 @@ export const ALL_THEME_DEFS = [
 ];
 
 /**
- * Temas retirados del catálogo por ser casi idénticos a otros (misma apertura, tarjeta y efecto, solo cambia el color).
+ * Colecciones anteriores (dic. 2026): se retiraron del catálogo para dejar solo 5 diseños por categoría.
  * NO se borran: siguen funcionando en /tema/<slug> y en las invitaciones ya vendidas (/i/...) que los usan.
  * Simplemente ya no aparecen en el catálogo, en el panel para invitaciones nuevas ni en el sitemap.
  */
-export const RETIRED_SLUGS = new Set([
-  'boda-vintage', // ≈ boda-rustica
-  'bodas-de-plata', // ≈ bodas-de-oro
-  'cumple-jardin', // ≈ boda-rustica / dia-de-la-madre
-  'cumple-dorado-50', // ≈ ano-nuevo / casino
-  'quince-rojo-pasion', // ≈ quince-mariposas
-  'safari', // ≈ unicornio (y usaba pétalos en un safari)
-  'superheroes', // ≈ futbol
-  'disfraces', // ≈ carnaval
-  'pool-party', // ≈ hawaiana / sirenas
-  'fiesta-blanca', // ≈ boda-minimal
-  'corp-networking', // ≈ corp-conferencia
-  'gender-reveal' // reemplazado por "revelacion-raspa" (raspa y descubre)
-]);
+const COLECCIONES_ANTERIORES = [
+  ...BODAS_ANIVERSARIO,
+  ...QUINCE,
+  ...FAMILIA,
+  ...INFANTIL,
+  ...CUMPLEANOS,
+  ...GRADUACION,
+  ...TEMATICAS,
+  ...FESTIVIDADES,
+  ...CORPORATIVO
+];
+
+export const RETIRED_SLUGS = new Set(COLECCIONES_ANTERIORES.map((t) => t.slug));
+
+/**
+ * Plan de los diseños que no lo traen en su definición (colección futurista).
+ * Los de coleccion-2027.js lo definen ellos mismos. Sin plan = 'basica'.
+ */
+export const PLAN_OVERRIDES = {
+  'boda-constelacion': 'premium',
+  'boda-polaroid': 'basica',
+  'aniversario-vinilo': 'interactiva',
+  'quince-galaxia': 'premium',
+  'cumple-synthwave': 'premium',
+  'fiesta-cyberpunk': 'interactiva',
+  'revelacion-raspa': 'premium',
+  'baby-shower-luna': 'interactiva',
+  'graduacion-futuro': 'premium',
+  'corp-lanzamiento': 'premium'
+};
 
 /** Temas que se marcan como "¡Nuevo!" en el catálogo. */
-export const NEW_SLUGS = new Set([
-  'boda-constelacion',
-  'boda-polaroid',
-  'quince-galaxia',
-  'cumple-synthwave',
-  'graduacion-futuro',
-  'fiesta-cyberpunk',
-  'revelacion-raspa',
-  'aniversario-vinilo',
-  'corp-lanzamiento',
-  'baby-shower-luna'
-]);
+export const NEW_SLUGS = new Set(COLECCION_2027.map((t) => t.slug));

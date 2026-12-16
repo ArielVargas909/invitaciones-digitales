@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { LogOut, Mail, Lock, Plus, Sparkles, ArrowLeft, CheckCircle2, ShieldCheck, BarChart3, Users, Inbox } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -22,21 +22,34 @@ const LOGIN_ERRORS = {
   'Email not confirmed': 'Esta cuenta aún no está confirmada.',
 };
 
-/** Enlace de acceso enviado por WhatsApp: /panel?acceso=<token> */
+/**
+ * Enlace de acceso enviado por WhatsApp:
+ *  - /panel?codigo=<código>  enlace personal REUTILIZABLE (actual)
+ *  - /panel?acceso=<token>   enlace de un solo uso (enlaces antiguos ya enviados)
+ */
 function readAccessToken() {
   try {
-    return new URLSearchParams(window.location.search).get('acceso') || '';
+    const q = new URLSearchParams(window.location.search);
+    return q.get('codigo') || q.get('acceso') || '';
   } catch {
     return '';
   }
 }
+
+const readAccessCode = () => {
+  try {
+    return new URLSearchParams(window.location.search).get('codigo') || '';
+  } catch {
+    return '';
+  }
+};
 
 /**
  * Inicio de sesión. Con un enlace de acceso de cliente y otra sesión ya abierta en este navegador
  * (por ejemplo la del administrador), primero se cierra esa sesión: así el enlace del cliente nunca
  * muestra el panel de otra cuenta.
  */
-function PanelLogin({ currentEmail = '', onAccessDone }) {
+function PanelLogin({ currentEmail = '', currentIsAdmin = false, onAccessDone }) {
   const [accessToken] = useState(readAccessToken);
   const [mode, setMode] = useState('password');
   const [email, setEmail] = useState('');
@@ -94,29 +107,59 @@ function PanelLogin({ currentEmail = '', onAccessDone }) {
     setBusy(true);
     try {
       if (currentEmail) await supabase.auth.signOut({ scope: 'local' });
+      // Enlace reutilizable: el servidor cambia el código por un inicio de sesión nuevo cada vez
+      let tokenHash = accessToken;
+      let tipo = '';
+      const code = readAccessCode();
+      if (code) {
+        const res = await fetch('/api/client-login', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ code }),
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok || !payload?.token_hash) throw new Error(payload?.error || 'codigo_invalido');
+        tokenHash = payload.token_hash;
+        tipo = payload.type || '';
+      } else {
+        try {
+          tipo = new URLSearchParams(window.location.search).get('tipo') || '';
+        } catch {
+          tipo = '';
+        }
+      }
       // Un cliente nuevo recibe un enlace de registro ("signup") y uno que ya existía, uno de inicio
       // de sesión ("magiclink"). "email" acepta los dos. Un intento con el tipo equivocado no gasta el enlace.
-      let tipo = '';
-      try {
-        tipo = new URLSearchParams(window.location.search).get('tipo') || '';
-      } catch {
-        tipo = '';
-      }
       const types = [...new Set([tipo, 'email', 'magiclink', 'signup'].filter((t) => ['email', 'magiclink', 'signup', 'invite'].includes(t)))];
       let authError = null;
       for (const type of types) {
-        ({ error: authError } = await supabase.auth.verifyOtp({ token_hash: accessToken, type }));
+        ({ error: authError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type }));
         if (!authError) break;
       }
       if (authError) throw authError;
       window.history.replaceState(null, '', '/panel');
       onAccessDone?.();
     } catch {
-      setError('Este enlace ya se usó o venció. Pídele uno nuevo a Eventos & Papel por WhatsApp.');
+      setError(
+        readAccessCode()
+          ? 'Este enlace ya no funciona (puede que te hayamos enviado uno nuevo). Escríbenos por WhatsApp y te lo reenviamos.'
+          : 'Este enlace ya se usó o venció. Pídele uno nuevo a Eventos & Papel por WhatsApp.'
+      );
     } finally {
       setBusy(false);
     }
   };
+
+  // Enlace reutilizable (?codigo=): entra solo, sin tocar nada (las vistas previas de WhatsApp no
+  // ejecutan esta página, así que no inician sesión). Si en este navegador está abierta la cuenta del
+  // administrador, se pregunta antes de cerrarla.
+  const autoTried = useRef(false);
+  useEffect(() => {
+    if (autoTried.current || !readAccessCode() || currentIsAdmin) return;
+    autoTried.current = true;
+    redeemAccess();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const keepSession = () => {
     window.history.replaceState(null, '', '/panel');
@@ -146,11 +189,12 @@ function PanelLogin({ currentEmail = '', onAccessDone }) {
           <>
             <h1 className="mt-5 font-serif text-3xl font-extrabold leading-tight">Tu acceso está listo</h1>
             <p className="mt-2 text-sm text-[#5d5470]">
-              Toca el botón para entrar a tu panel y ver tus invitaciones y confirmaciones.
+              Toca el botón para entrar a tu panel. Ahí eliges tu diseño, llenas tus datos y ves quién confirmó.
             </p>
             {currentEmail && (
               <p role="note" className="mt-4 rounded-2xl border-2 border-[#1b1230] bg-[#fff1c2] p-3 text-sm font-semibold">
-                En este celular o computadora ya está abierta la cuenta <strong>{currentEmail}</strong>. Al entrar con este
+                En este celular o computadora ya está abierta la cuenta{' '}
+                <strong>{/@wa\.eventosypapel\.com$/i.test(currentEmail) ? `+${currentEmail.split('@')[0]}` : currentEmail}</strong>. Al entrar con este
                 enlace se cerrará esa cuenta aquí y verás solo el panel del cliente.
               </p>
             )}
@@ -383,6 +427,7 @@ export default function PanelApp() {
     return (
       <PanelLogin
         currentEmail={accessPending ? session?.user?.email || '' : ''}
+        currentIsAdmin={Boolean(accessPending && session?.user && profile?.is_admin)}
         onAccessDone={() => setAccessPending(false)}
       />
     );
@@ -484,11 +529,11 @@ export default function PanelApp() {
       <main className="mx-auto max-w-6xl px-4 py-6 pb-16">
         <Routes>
           <Route index element={isAdmin ? <InvitationsList /> : <ClientHome profile={profile} />} />
-          <Route path="nueva" element={<AdminOnly isAdmin={isAdmin}><InvitationWizard user={session.user} /></AdminOnly>} />
-          <Route path="editar/:id" element={<AdminOnly isAdmin={isAdmin}><InvitationWizard user={session.user} /></AdminOnly>} />
+          <Route path="nueva" element={<InvitationWizard user={session.user} isAdmin={isAdmin} profile={profile} />} />
+          <Route path="editar/:id" element={<InvitationWizard user={session.user} isAdmin={isAdmin} profile={profile} />} />
           <Route path="invitacion/:id/invitados" element={<GuestsManager />} />
           <Route path="invitacion/:id/rsvp" element={<RsvpDashboard />} />
-          <Route path="invitacion/:id/pago" element={<OrderCheckout user={session.user} />} />
+          <Route path="invitacion/:id/pago" element={<OrderCheckout user={session.user} isAdmin={isAdmin} profile={profile} />} />
           <Route path="invitacion/:id/personalizar" element={<CustomizeFont isAdmin={isAdmin} />} />
           <Route path="metricas" element={<AdminOnly isAdmin={isAdmin}><MetricsView /></AdminOnly>} />
           <Route path="admin" element={<AdminOnly isAdmin={isAdmin}><AdminPayments /></AdminOnly>} />

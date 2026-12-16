@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, Copy, MessageCircle, Trash2, UserPlus } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Link2, MessageCircle, RefreshCw, Trash2, UserPlus } from 'lucide-react';
+import { PLAN_IDS, planName, planPriceBs, formatPriceBs } from '../landing-options/shared/pricing';
 import { supabase } from '../lib/supabase';
 import { callAdmin } from './adminApi';
 
@@ -17,10 +18,114 @@ const ERRORS = {
   cliente_no_encontrado: 'Ese cliente ya no existe.',
   no_se_pudo_eliminar: 'No se pudo eliminar. No se borró nada; intenta de nuevo.',
   consulta_fallida: 'No se pudo cargar la lista. Intenta de nuevo.',
+  plan_invalido: 'Elige un plan válido.',
+  no_se_pudo_guardar: 'No se pudo guardar. Revisa que ejecutaste en Supabase el archivo 20261218000100_client_builds_invitation.sql.',
+  no_se_da_acceso_a_administrador: 'Las cuentas de administrador no usan enlace de acceso.',
 };
 
+/** Lista de planes para los selectores ("Interactiva · Bs 120"). */
+const PLAN_OPTIONS = PLAN_IDS.map((id) => ({ id, label: `${planName(id)} · ${formatPriceBs(planPriceBs(id))}` }));
+
 const isInternalEmail = (e) => /@wa\.eventosypapel\.com$/i.test(e || '');
+const waText = (name, link) =>
+  `Hola${name ? ` ${name}` : ''}, este es tu enlace personal de Eventos & Papel para armar tu invitación:\n${link}\n\nÁbrelo, toca "Entrar a mi panel", elige tu diseño y llena tus datos. Puedes volver a entrar con este mismo enlace cuando quieras. No lo compartas con nadie.`;
+
 const fmtBs = (n) => `Bs ${new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 }).format(n || 0)}`;
+
+/** Plan del cliente y su enlace personal reutilizable (copiar, enviar por WhatsApp o renovar). */
+function ClientAccessTools({ client, onError, onSaved }) {
+  const [plan, setPlan] = useState(client.plan_id || 'basica');
+  const [link, setLink] = useState('');
+  const [busy, setBusy] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const savePlan = async (next) => {
+    const prev = plan;
+    setPlan(next);
+    setBusy('plan');
+    try {
+      await callAdmin('/api/admin-clients', { method: 'POST', body: JSON.stringify({ action: 'set_plan', id: client.id, plan_id: next }) });
+      onSaved?.();
+    } catch (err) {
+      setPlan(prev);
+      onError(ERRORS[err?.message] || 'No se pudo cambiar el plan.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const getLink = async (renew = false) => {
+    if (renew && !window.confirm('Se creará un enlace nuevo y el anterior dejará de funcionar. ¿Continuar?')) return;
+    setBusy(renew ? 'renew' : 'link');
+    try {
+      const res = await callAdmin('/api/admin-clients', { method: 'POST', body: JSON.stringify({ action: 'access_link', id: client.id, renew }) });
+      setLink(res.link);
+    } catch (err) {
+      onError(ERRORS[err?.message] || 'No se pudo obtener el enlace.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt('Copia el enlace:', link);
+    }
+  };
+
+  const digits = String(client.whatsapp || '').replace(/\D/g, '');
+  return (
+    <div className="mt-3 space-y-2">
+      <label className="flex items-center gap-2 text-xs font-extrabold">
+        Plan:
+        <select
+          value={plan}
+          disabled={busy === 'plan'}
+          onChange={(e) => savePlan(e.target.value)}
+          className="min-h-9 rounded-lg border-2 border-[#1b1230] bg-white px-2 py-1 text-xs font-bold"
+        >
+          {PLAN_OPTIONS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {link ? (
+        <div className="space-y-2 rounded-xl border-2 border-[#1b1230]/15 bg-[#fff8f1] p-2.5">
+          <input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Enlace de acceso" className="w-full rounded-lg border border-[#1b1230]/30 bg-white px-2 py-1.5 text-[11px]" />
+          <div className="flex flex-wrap gap-2">
+            {digits && (
+              <a
+                href={`https://wa.me/${digits}?text=${encodeURIComponent(waText(client.full_name || '', link))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-3 py-1.5 text-xs font-extrabold"
+              >
+                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> Enviar
+              </a>
+            )}
+            <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-white px-3 py-1.5 text-xs font-extrabold">
+              {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+              {copied ? 'Copiado' : 'Copiar'}
+            </button>
+            <button type="button" onClick={() => getLink(true)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#c82848] bg-white px-3 py-1.5 text-xs font-extrabold text-[#c82848]">
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> {busy === 'renew' ? 'Creando…' : 'Cambiar enlace'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => getLink(false)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1b1230] bg-[#efe9ff] px-3 py-1.5 text-xs font-extrabold text-[#4b2fc9]">
+          <Link2 className="h-3.5 w-3.5" aria-hidden="true" /> {busy === 'link' ? 'Cargando…' : 'Ver enlace de acceso'}
+        </button>
+      )}
+    </div>
+  );
+}
 
 function ClientsList() {
   const [clients, setClients] = useState(null);
@@ -90,6 +195,7 @@ function ClientsList() {
                   <p className="mt-1 text-xs font-semibold text-[#5d5470]">
                     {c.invitations} invitación(es) · {c.orders} pedido(s) · {fmtBs(c.paid_bs)} pagados
                   </p>
+                  {!c.is_admin && <ClientAccessTools client={c} onError={setError} onSaved={load} />}
                 </div>
                 {!c.is_admin && !c.is_self && (
                   <button
@@ -147,13 +253,19 @@ function ClientsList() {
   );
 }
 
-const waText = (name, link) =>
-  `Hola${name ? ` ${name}` : ''}, este es tu acceso personal al panel de Eventos & Papel:\n${link}\n\nAbre el enlace, toca "Entrar a mi panel" y ahí verás tus invitaciones y confirmaciones. Es de un solo uso y no lo compartas.`;
-
 export function NewClientForm() {
-  const [name, setName] = useState('');
-  const [whatsapp, setWhatsapp] = useState('');
+  const query = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+  const [name, setName] = useState(query.get('nombre') || '');
+  const [whatsapp, setWhatsapp] = useState(query.get('whatsapp') || '');
   const [email, setEmail] = useState('');
+  const [planId, setPlanId] = useState(() => {
+    try {
+      const p = new URLSearchParams(window.location.search).get('plan');
+      return PLAN_IDS.includes(p) ? p : 'basica';
+    } catch {
+      return 'basica';
+    }
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
@@ -172,7 +284,7 @@ export function NewClientForm() {
       const res = await fetch('/api/client-access', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-        body: JSON.stringify({ name, whatsapp, email }),
+        body: JSON.stringify({ name, whatsapp, email, plan_id: planId }),
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload?.error || 'no_se_pudo_generar');
@@ -220,6 +332,17 @@ export function NewClientForm() {
           <input id="cl-wa" className={field} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="591XXXXXXXX" inputMode="tel" autoComplete="off" />
         </div>
         <div>
+          <label htmlFor="cl-plan" className={label}>Plan que eligió</label>
+          <select id="cl-plan" className={field} value={planId} onChange={(e) => setPlanId(e.target.value)}>
+            {PLAN_OPTIONS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-[11px] text-[#5d5470]">Los diseños de un plan mayor le aparecerán en rojo con su precio.</p>
+        </div>
+        <div>
           <label htmlFor="cl-mail" className={label}>Correo (opcional)</label>
           <input id="cl-mail" type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Solo si el cliente quiere usarlo" autoComplete="off" />
         </div>
@@ -246,7 +369,7 @@ export function NewClientForm() {
             </button>
           </div>
           <p className="text-xs text-[#5d5470]">
-            Sirve una sola vez y vence en poco tiempo. Si deja de funcionar, genera otro. Para probarlo, ábrelo en una ventana privada.
+            El cliente puede usar este enlace todas las veces que quiera. Si lo comparte por error, en "Clientes" puedes cambiarlo y el anterior deja de servir.
           </p>
         </div>
       )}

@@ -52,3 +52,50 @@ export const serviceHeaders = (ctx, extra = {}) => ({
   ...(/^eyJ/.test(ctx.service) ? { authorization: `Bearer ${ctx.service}` } : {}),
   ...extra,
 });
+
+/** Código aleatorio para el enlace personal reutilizable del cliente (/panel?codigo=...). 32 hex = 128 bits. */
+export function newAccessCode() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export const ACCESS_CODE_RE = /^[0-9a-f]{32}$/;
+export const PLAN_IDS = new Set(['basica', 'interactiva', 'premium']);
+
+/**
+ * Devuelve el código de acceso del cliente; si no tiene (o `renew`), crea uno nuevo.
+ * También guarda nombre, WhatsApp y plan cuando se envían. Usa la clave de servicio.
+ */
+export async function ensureAccessCode(ctx, organizerId, { renew = false, name, whatsapp, planId } = {}) {
+  const res = await fetch(
+    `${ctx.base}/rest/v1/organizers?id=eq.${encodeURIComponent(organizerId)}&select=id,access_code,is_admin`,
+    { headers: serviceHeaders(ctx) }
+  );
+  if (!res.ok) throw new Error('consulta_fallida');
+  const row = (await res.json())?.[0];
+  if (!row) throw new Error('cliente_no_encontrado');
+  if (row.is_admin) throw new Error('no_se_da_acceso_a_administrador');
+
+  const patch = {};
+  let code = row.access_code;
+  if (!code || renew) {
+    code = newAccessCode();
+    patch.access_code = code;
+  }
+  if (name) patch.full_name = name;
+  if (whatsapp) patch.whatsapp = whatsapp;
+  if (planId && PLAN_IDS.has(planId)) patch.plan_id = planId;
+
+  if (Object.keys(patch).length) {
+    const up = await fetch(`${ctx.base}/rest/v1/organizers?id=eq.${encodeURIComponent(organizerId)}`, {
+      method: 'PATCH',
+      headers: serviceHeaders(ctx, { 'content-type': 'application/json', prefer: 'return=minimal' }),
+      body: JSON.stringify(patch),
+    });
+    if (!up.ok) throw new Error('no_se_pudo_guardar');
+  }
+  return code;
+}
+
+export const accessLink = (origin, code) => `${origin}/panel?codigo=${code}`;
