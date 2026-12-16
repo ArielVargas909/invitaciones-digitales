@@ -318,7 +318,7 @@ export default function InvitationsList() {
                       onClick={() => handleDelete(inv)}
                       disabled={busyId === inv.id}
                       aria-label={`Eliminar ${title}`}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#c82848] hover:bg-[#fff1f4]"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#c82848] hover:bg-[#fff1f4]"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>

@@ -18,7 +18,7 @@ export const LEGAL_META = {
 export const PRIVACY_SECTIONS = [
   {
     id: 'datos',
-    title: '1. Qué datos recogemos en el formulario RSVP',
+    title: '1. Qué datos pedimos al confirmar asistencia',
     body: 'Cuando confirmas tu asistencia en una invitación digital de Eventos & Papel guardamos únicamente los datos mínimos que tú completas: tu nombre, si asistirás o no, la cantidad de personas, restricciones alimentarias opcionales y el mensaje opcional para los anfitriones. No solicitamos correo electrónico, dirección personal ni número de teléfono en el formulario de confirmación, y no instalamos cookies de terceros para publicidad.',
   },
   {
@@ -39,7 +39,7 @@ export const PRIVACY_SECTIONS = [
   {
     id: 'borrado',
     title: '5. Cómo solicitar modificación o borrado por WhatsApp',
-    body: 'Si recibiste un enlace personalizado (?g=...) puedes modificar tu confirmación directamente desde la misma invitación. Para solicitar el borrado completo de tu registro de confirmación de asistencia (RSVP) en cualquier momento, escríbenos por WhatsApp indicando el enlace de la invitación y el nombre con el que confirmaste; procesaremos tu solicitud a la brevedad.',
+    body: 'Si recibiste un enlace personal (con tu nombre) puedes modificar tu confirmación directamente desde la misma invitación. Para solicitar el borrado completo de tu registro de confirmación de asistencia (RSVP) en cualquier momento, escríbenos por WhatsApp indicando el enlace de la invitación y el nombre con el que confirmaste; procesaremos tu solicitud a la brevedad.',
   },
 ];
 

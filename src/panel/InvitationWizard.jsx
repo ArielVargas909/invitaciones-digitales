@@ -561,7 +561,7 @@ export default function InvitationWizard({ user }) {
     setPriceConfirm(null);
     const cleanSlug = slugify(slug || name);
     if (cleanSlug.length < 3) {
-      setError('Define un enlace (slug) de al menos 3 caracteres en el Paso 2.');
+      setError('Escribe el enlace de la invitación (al menos 3 letras) en el Paso 2.');
       setStep(2);
       return;
     }
@@ -883,7 +883,7 @@ export default function InvitationWizard({ user }) {
 
             <div>
               <label htmlFor="wiz-slug" className="block text-xs font-extrabold mb-1">
-                Enlace público (/i/tu-slug) *
+                Enlace de la invitación (eventosypapel.com/i/…) *
               </label>
               <input
                 id="wiz-slug"
@@ -1214,9 +1214,11 @@ export default function InvitationWizard({ user }) {
                     <img src={url} alt={`Foto de galería ${idx + 1}`} className="h-full w-full object-cover" />
                     <button
                       type="button"
-                      onClick={() => setGallery((prev) => prev.filter((u) => u !== url))}
+                      onClick={() => {
+                        if (window.confirm(`¿Quitar la foto ${idx + 1} de la galería?`)) setGallery((prev) => prev.filter((u) => u !== url));
+                      }}
                       aria-label={`Quitar foto ${idx + 1}`}
-                      className="absolute right-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#1b1230] bg-white text-[#c82848]"
+                      className="absolute right-1.5 top-1.5 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#1b1230] bg-white text-[#c82848]"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -1274,8 +1276,10 @@ export default function InvitationWizard({ user }) {
                 <audio controls src={musicUrl} className="w-full" />
                 <button
                   type="button"
-                  onClick={() => setMusicUrl('')}
-                  className="text-xs font-bold text-[#c82848] underline"
+                  onClick={() => {
+                    if (window.confirm('¿Quitar la música de la invitación?')) setMusicUrl('');
+                  }}
+                  className="min-h-[44px] text-sm font-bold text-[#c82848] underline"
                 >
                   Quitar música
                 </button>
@@ -1333,7 +1337,7 @@ export default function InvitationWizard({ user }) {
             )}
             <p className="text-sm text-[#5d5470]">
               {isPaid
-                ? `Tu invitación está pagada y lista. Puedes guardar cambios en borrador o publicarla en /i/${slugify(slug || name) || 'tu-slug'}.`
+                ? `Tu invitación está pagada y lista. Puedes guardar cambios en borrador o publicarla en /i/${slugify(slug || name) || 'tu-invitacion'}.`
                 : 'Sin pago la invitación se guarda como borrador con marca de agua. Al guardar puedes pasar directamente al pago por QR bancario para activarla.'}
             </p>
 

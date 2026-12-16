@@ -9,7 +9,7 @@ const FUNNEL_STEPS = [
   { key: 'clic_whatsapp', label: 'Clic en WhatsApp', color: '#25d366' },
   { key: 'clic_paquete', label: 'Clic en paquete', color: '#c82848' },
   { key: 'abrir_invitacion', label: 'Abrieron invitación', color: '#09726a' },
-  { key: 'rsvp_enviado', label: 'RSVP enviado', color: '#1b1230' },
+  { key: 'rsvp_enviado', label: 'Confirmación enviada', color: '#1b1230' },
 ];
 
 export default function MetricsView() {
@@ -77,7 +77,7 @@ export default function MetricsView() {
             type="button"
             onClick={load}
             aria-label="Actualizar métricas"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#1b1230] bg-white"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#1b1230] bg-white"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -164,7 +164,7 @@ export default function MetricsView() {
                     <tr className="border-b-2 border-[#1b1230] uppercase tracking-wider text-[#5d5470]">
                       <th className="py-2 pr-3">Invitación</th>
                       <th className="py-2 px-2 text-right">Aperturas</th>
-                      <th className="py-2 px-2 text-right">RSVPs</th>
+                      <th className="py-2 px-2 text-right">Confirmaciones</th>
                       <th className="py-2 pl-2 text-right">Tasa</th>
                     </tr>
                   </thead>

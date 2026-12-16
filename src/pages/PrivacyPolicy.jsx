@@ -44,7 +44,7 @@ export default function PrivacyPolicy() {
 
         <div className="mt-7 rounded-2xl border-2 border-[#1b1230] bg-[#fff8f1] p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-xs text-[#1b1230]">
-            <p className="font-extrabold">¿Deseas solicitar el borrado de tus datos de RSVP?</p>
+            <p className="font-extrabold">¿Quieres que borremos tus datos de confirmación?</p>
             <p className="mt-0.5 text-[#5d5470]">
               Escríbenos directamente por WhatsApp indicando el enlace de la invitación y tu nombre.
             </p>

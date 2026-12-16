@@ -108,6 +108,7 @@ export default function GuestsManager() {
   };
 
   const handleDelete = async (guest) => {
+    if (!window.confirm(`¿Eliminar a ${guest.name} de la lista de invitados? Su enlace personal dejará de funcionar.`)) return;
     try {
       await deleteGuest(guest.id);
       setGuests((prev) => prev.filter((g) => g.id !== guest.id));
@@ -168,7 +169,7 @@ export default function GuestsManager() {
           className="inline-flex items-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#ffc93c] px-4 py-2 text-xs font-extrabold text-[#1b1230] shadow-[3px_3px_0_#1b1230]"
         >
           <BarChart3 className="h-4 w-4" aria-hidden="true" />
-          <span>Ver tablero RSVP</span>
+          <span>Ver quién confirmó</span>
         </Link>
       </div>
 
@@ -375,7 +376,7 @@ export default function GuestsManager() {
                       type="button"
                       onClick={() => handleDelete(g)}
                       aria-label={`Eliminar invitado ${g.name}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#c82848] hover:bg-[#fff1f4]"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#c82848] hover:bg-[#fff1f4]"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>

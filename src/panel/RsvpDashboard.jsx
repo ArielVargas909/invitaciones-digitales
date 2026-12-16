@@ -73,7 +73,7 @@ export default function RsvpDashboard() {
   if (loading) {
     return (
       <p role="status" className="text-sm font-semibold text-[#5d5470]">
-        Cargando tablero RSVP...
+        Cargando confirmaciones…
       </p>
     );
   }
@@ -98,7 +98,7 @@ export default function RsvpDashboard() {
             <span>Mis invitaciones</span>
           </Link>
           <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-extrabold">
-            Tablero RSVP · {invitation.content?.name || invitation.slug}
+            Quién confirmó · {invitation.content?.name || invitation.slug}
           </h1>
         </div>
 

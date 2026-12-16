@@ -387,7 +387,7 @@ export default function OrderCheckout({ user }) {
 
                   <label className="w-full cursor-pointer inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#1b1230] bg-[#25d366] px-5 py-3 text-xs font-extrabold text-[#1b1230] shadow-[4px_4px_0_#1b1230]">
                     <Upload className="h-4 w-4" aria-hidden="true" />
-                    <span>{uploading ? 'Subiendo comprobante...' : 'Subir comprobante (JPG, PNG o WebP, máx. 1 MB)'}</span>
+                    <span>{uploading ? 'Subiendo comprobante...' : 'Subir foto del comprobante (máx. 1 MB)'}</span>
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"

@@ -240,8 +240,10 @@ export default function ExtraSectionsEditor({ rows, onChange, maxSections, photo
                             <img src={src} alt={`Foto ${i + 1} de la sección ${n}`} className="h-full w-full object-cover" loading="lazy" />
                             <button
                               type="button"
-                              onClick={() => update(row.rowId, { photos: row.photos.filter((_, j) => j !== i) })}
-                              className="absolute right-1 top-1 inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#1b1230] bg-white"
+                              onClick={() => {
+                                if (window.confirm(`¿Quitar la foto ${i + 1} de esta sección?`)) update(row.rowId, { photos: row.photos.filter((_, j) => j !== i) });
+                              }}
+                              className="absolute right-1 top-1 inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#1b1230] bg-white"
                               aria-label={`Quitar foto ${i + 1} de la sección ${n}`}
                             >
                               <X className="h-4 w-4" aria-hidden="true" />

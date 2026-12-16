@@ -115,7 +115,7 @@ export async function compressImageInBrowser(
   file = withType(file, IMAGE_BY_EXT);
 
   if (!file || !ALLOWED_IMAGE_TYPES.has(file.type)) {
-    throw new Error('Formato no permitido. Sube únicamente imágenes JPG, PNG o WebP.');
+    throw new Error('Formato no permitido. Sube una foto (JPG o PNG), no un video ni un documento.');
   }
 
   if (file.size > MAX_RAW_IMAGE_BYTES) {
@@ -133,7 +133,7 @@ export async function compressImageInBrowser(
       }
     }
     throw new Error(
-      `La imagen supera el máximo de ${limitLabel} incluso después de comprimirla a WebP. Usa una foto más ligera.`
+      `La imagen supera el máximo de ${limitLabel} incluso después de achicarla. Usa una foto más ligera.`
     );
   }
 
@@ -207,7 +207,7 @@ export async function compressImageInBrowser(
   }
 
   throw new Error(
-    `La imagen sigue superando el máximo de ${limitLabel} tras comprimirla a WebP. Usa una imagen más ligera o recórtala antes de subirla.`
+    `La imagen sigue superando el máximo de ${limitLabel} incluso después de achicarla. Usa una foto más ligera o recórtala antes de subirla.`
   );
 }
 
@@ -216,7 +216,7 @@ export async function compressImageInBrowser(
  */
 export async function compressReceiptInBrowser(file, options = {}) {
   if (!file || !ALLOWED_IMAGE_TYPES.has(file.type)) {
-    throw new Error('Formato de comprobante no válido. Sube una captura en JPG, PNG o WebP (máx. 1 MB).');
+    throw new Error('El comprobante debe ser una foto o captura de pantalla (máx. 1 MB).');
   }
   return compressImageInBrowser(file, {
     maxDimension: MAX_PHOTO_DIMENSION,
@@ -269,7 +269,7 @@ export function storageErrorMessage(error, what = 'el archivo') {
  * Comprime la imagen en el navegador a WebP (<= 200 KB, máx. 1600 px) y la sube a Storage.
  */
 export async function uploadInvitationImage(userId, invitationId, file) {
-  if (!supabase) throw new Error('Supabase no está configurado.');
+  if (!supabase) throw new Error('No pudimos conectar con el servidor. Revisa tu internet e intenta de nuevo.');
   const compressed = await compressImageInBrowser(file);
   const ext = compressed.type === 'image/jpeg' ? 'jpg' : 'webp';
   const filePath = `${userId}/${invitationId}/photos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -298,7 +298,7 @@ export async function uploadInvitationImage(userId, invitationId, file) {
  * Valida y sube un archivo de audio bajo `<userId>/<invitationId>/music/`.
  */
 export async function uploadInvitationAudio(userId, invitationId, file) {
-  if (!supabase) throw new Error('Supabase no está configurado.');
+  if (!supabase) throw new Error('No pudimos conectar con el servidor. Revisa tu internet e intenta de nuevo.');
   file = withType(file, AUDIO_BY_EXT);
   validateAudioFile(file);
 
